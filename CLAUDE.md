@@ -1,6 +1,6 @@
 # Service Integrator
 
-Next.js 15 (App Router) app that reads Planning Center Services data, generates song copyright and service-schedule text, writes each song's hymnal numbers back to its plans as item notes, creates and edits songs, credits and tags in Planning Center, and emails a plan's songs to the staff.
+Next.js 15 (App Router) app that reads Planning Center Services data, generates song copyright and service-schedule text, creates and edits songs, credits and tags in Planning Center, puts a plan's items in order, and emails a plan's songs to the staff.
 
 ## Before you add or change a feature
 
