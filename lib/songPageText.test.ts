@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { TAGS_READ_ONLY_TEXT, describeAge, describeRead, leftOutNotice } from "./songPageText";
+import { TAGS_READ_ONLY_TEXT, describeAge, describeRead, leftOutNotice, noTagsText } from "./songPageText";
 
 const NOW = new Date("2026-12-06T12:00:00.000Z");
 const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
@@ -43,4 +43,15 @@ test("leftOutNotice names the song", () => {
 test("the read-only Tags card says why, and a live song's says Refresh reads its tags", () => {
     expect(TAGS_READ_ONLY_TEXT.deleted).toMatch(/deleted from Planning Center/);
     expect(TAGS_READ_ONLY_TEXT.live).toMatch(/Refresh reads them from Planning Center/);
+});
+
+describe("noTagsText", () => {
+    test("says a live song's tags are not read yet, never that it has none", () => {
+        expect(noTagsText("live")).toBe("Its tags have not been read yet.");
+    });
+
+    test("says a song the app has copied has no tags", () => {
+        expect(noTagsText(null)).toBe("No tags in Planning Center.");
+        expect(noTagsText("deleted")).toBe("No tags in Planning Center.");
+    });
 });

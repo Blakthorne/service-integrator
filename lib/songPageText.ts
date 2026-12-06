@@ -74,5 +74,14 @@ export const TAGS_READ_ONLY_TEXT = {
     live: "The app has not copied this song's tags yet. Refresh reads them from Planning Center, and then they can be changed.",
 } as const;
 
+/**
+ * What the Tags card says when it shows no tags: for a song read live, whose
+ * tags the app has not read, that they are not known yet, not that there are
+ * none.
+ */
+export function noTagsText(readOnlyReason: keyof typeof TAGS_READ_ONLY_TEXT | null): string {
+    return readOnlyReason === "live" ? "Its tags have not been read yet." : "No tags in Planning Center.";
+}
+
 /** What a Planning Center song's row says when it was left out of the catalog (linking it puts it back). */
 export const LEFT_OUT_OPTION_TEXT = "Left out of the catalog";

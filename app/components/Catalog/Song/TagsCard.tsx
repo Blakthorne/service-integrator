@@ -20,7 +20,7 @@ import {
 import type { PcoTag, PcoTagGroup } from "@/lib/domain";
 import { formStateKey } from "@/lib/forms";
 import type { ReadOnlyReason } from "@/lib/songPage";
-import { TAGS_READ_ONLY_TEXT } from "@/lib/songPageText";
+import { TAGS_READ_ONLY_TEXT, noTagsText } from "@/lib/songPageText";
 import CatalogCard, { NoValue } from "../CatalogCard";
 import { HINT_CLASS } from "../SongForm/Fields";
 import PendingButton from "./PendingButton";
@@ -229,7 +229,7 @@ export default function TagsCard({ pcoSongId, groups, songTags, editable, readOn
                         <div>
                             <dt className="sr-only">In Planning Center</dt>
                             <dd>
-                                <NoValue>No tags in Planning Center.</NoValue>
+                                <NoValue>{noTagsText(editable ? null : readOnlyReason)}</NoValue>
                             </dd>
                         </div>
                     ) : (
