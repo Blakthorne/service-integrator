@@ -271,3 +271,44 @@ describe("getPcoSongLabel", () => {
         expect(getPcoSongLabel("1050")).toBe("Song");
     });
 });
+
+describe("getSongPage's database queries", () => {
+    /** Measured: a catalog song with no link (settings, catalog read, books, mirror, history). A new read changes it on purpose. */
+    const CATALOG_QUERIES = 7;
+    /** Measured: an unmatched mirrored song (link, mirror, suggestions' catalog read, settings, tags, history). */
+    const PCO_QUERIES = 15;
+
+    /** How many statements a call prepares. */
+    async function queriesFor(address: Parameters<typeof getSongPage>[0]): Promise<number> {
+        const prepare = vi.spyOn(db, "prepare");
+        await getSongPage(address, NO_PLAN, NOW);
+        const count = prepare.mock.calls.length;
+        prepare.mockRestore();
+        return count;
+    }
+
+    test("asks the same number of queries however many songs there are, at a catalog address", async () => {
+        const { unlinked } = seed();
+        stubFetchRoutes({});
+        const before = await queriesFor({ kind: "catalog", songId: unlinked });
+        for (let index = 0; index < 5; index++) {
+            seedSong(db, { hymnId: seedHymn(db, { title: `Another Hymn ${index}` }) });
+            seedPcoSong(db, { title: `Another Song ${index}` });
+        }
+        expect(await queriesFor({ kind: "catalog", songId: unlinked })).toBe(before);
+        expect(before).toBe(CATALOG_QUERIES);
+    });
+
+    test("asks the same number of queries however many songs there are, at a Planning Center address", async () => {
+        seed();
+        stubFetchRoutes({});
+        const before = await queriesFor({ kind: "pco", pcoSongId: "1050" });
+        for (let index = 0; index < 5; index++) {
+            seedSong(db, { hymnId: seedHymn(db, { title: `Another Hymn ${index}` }) });
+            seedPcoSong(db, { title: `Another Song ${index}` });
+        }
+        expect(await queriesFor({ kind: "pco", pcoSongId: "1050" })).toBe(before);
+        expect(before).toBe(PCO_QUERIES);
+    });
+});
+
