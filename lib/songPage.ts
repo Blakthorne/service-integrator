@@ -2,6 +2,7 @@ import "server-only";
 import type {
     CatalogSongDetail,
     CatalogSongOption,
+    LinkReason,
     LinkSuggestion,
     MirroredPcoSong,
     PcoLibrarySong,
@@ -70,6 +71,20 @@ export type CatalogHalf =
     /** Left out of the catalog, when: Put back. */
     | { kind: "left-out"; leftOutAt: string };
 
+/** A Planning Center song a catalog song may be linked to, as the page's picker shows it. */
+export interface PcoSongOption {
+    id: string;
+    title: string;
+    author: string | null;
+    /** Left out of the catalog: linking it puts it back. */
+    leftOut: boolean;
+}
+
+/** A Planning Center song this catalog song may be, with why. */
+export interface PcoSongSuggestion extends PcoSongOption {
+    reason: LinkReason;
+}
+
 /** Planning Center's half of the song. */
 export type PcoHalf =
     /** The mirror has the song. `link` is null when no catalog song is linked to it. */
@@ -82,8 +97,16 @@ export type PcoHalf =
     | { kind: "live"; song: PcoLibrarySong }
     /** A catalog song is linked to a song the mirror lacks (a sync reads it). */
     | { kind: "missing"; pcoSongId: string }
-    /** A catalog song with no link: Create in Planning Center. */
-    | { kind: "none"; newPcoSongTitle: string };
+    /**
+     * A catalog song with no link: Create in Planning Center, or link a
+     * song: the ones it may be, best first, and every one that can be linked.
+     */
+    | {
+          kind: "none";
+          newPcoSongTitle: string;
+          suggestions: PcoSongSuggestion[];
+          pcoSongs: PcoSongOption[];
+      };
 
 /** Whether a card is shown, and whether its person may change what it holds. */
 export interface Offer {
@@ -110,6 +133,10 @@ export interface SongPageInput {
     suggestions: readonly LinkSuggestion[];
     /** For an unmatched song: every catalog song, for the search. */
     catalogSongs: readonly CatalogSongOption[];
+    /** For a catalog song with no link: the Planning Center songs it may be, best first. */
+    pcoSuggestions: readonly PcoSongSuggestion[];
+    /** For a catalog song with no link: every Planning Center song that can be linked, for the search. */
+    pcoSongs: readonly PcoSongOption[];
     /** The title "Create in Planning Center" starts with, for a catalog song with no link. */
     newPcoSongTitle: string;
     plan: PlanRef | null;
@@ -200,7 +227,12 @@ export function songPageModel(input: SongPageInput): SongPageModel {
         catalog = { kind: "in-catalog", song: catalogSong };
         pcoSongId = catalogSong.pcoSongId;
         if (catalogSong.pcoSongId === null) {
-            pco = { kind: "none", newPcoSongTitle: input.newPcoSongTitle };
+            pco = {
+                kind: "none",
+                newPcoSongTitle: input.newPcoSongTitle,
+                suggestions: [...input.pcoSuggestions],
+                pcoSongs: [...input.pcoSongs],
+            };
         } else if (mirrored === null) {
             pco = { kind: "missing", pcoSongId: catalogSong.pcoSongId };
         } else {

@@ -91,6 +91,9 @@ function pcoSong(overrides: Partial<MirroredPcoSong> = {}): MirroredPcoSong {
 const suggestion = { songId: 5, title: "Amazing Grace", reason: "exact" } as LinkSuggestion;
 const option = { songId: 5, title: "Amazing Grace" } as CatalogSongOption;
 
+const pcoOption = { id: "1050", title: "Amazing Grace (NEW BRITAIN)", author: null, leftOut: false };
+const pcoSuggestion = { ...pcoOption, reason: "tune-hint" as const };
+
 function input(overrides: Partial<SongPageInput>): SongPageInput {
     return {
         catalogSong: null,
@@ -98,6 +101,8 @@ function input(overrides: Partial<SongPageInput>): SongPageInput {
         live: null,
         suggestions: [suggestion],
         catalogSongs: [option],
+        pcoSuggestions: [],
+        pcoSongs: [],
         newPcoSongTitle: "Amazing Grace (NEW BRITAIN)",
         plan: null,
         ...overrides,
@@ -106,13 +111,25 @@ function input(overrides: Partial<SongPageInput>): SongPageInput {
 
 describe("songPageModel", () => {
     test("a catalog song with no link: Create in Planning Center, nothing of Planning Center's", () => {
-        const model = songPageModel(input({ catalogSong: catalogSong(), plan: PLAN }));
+        const model = songPageModel(
+            input({
+                catalogSong: catalogSong(),
+                pcoSuggestions: [pcoSuggestion],
+                pcoSongs: [pcoOption],
+                plan: PLAN,
+            })
+        );
         expect(model).toMatchObject({
             title: "Amazing Grace",
             subtitle: "NEW BRITAIN · CM",
             pcoSongId: null,
             catalog: { kind: "in-catalog" },
-            pco: { kind: "none", newPcoSongTitle: "Amazing Grace (NEW BRITAIN)" },
+            pco: {
+                kind: "none",
+                newPcoSongTitle: "Amazing Grace (NEW BRITAIN)",
+                suggestions: [pcoSuggestion],
+                pcoSongs: [pcoOption],
+            },
             credits: { offered: false, editable: false },
             tags: { offered: false, editable: false },
             history: { offered: false },

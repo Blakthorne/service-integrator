@@ -3,18 +3,26 @@ import type { EntryEditorBook } from "@/lib/catalog/entryEditor";
 import { getDb } from "@/lib/db";
 import { listCatalogSongs } from "@/lib/db/catalog";
 import { findLinkedSong } from "@/lib/db/links";
-import { findPcoSong } from "@/lib/db/pcoSongs";
+import { findPcoSong, listLinkablePcoSongs } from "@/lib/db/pcoSongs";
 import { latestSuccessfulSyncRun } from "@/lib/db/syncRuns";
 import { withDeadline } from "@/lib/deadline";
 import type { CatalogSongDetail, MirroredPcoSong, PcoLibrarySong, PcoTag, PcoTagGroup } from "@/lib/domain";
 import { PcoError, getSong, parsePcoId } from "@/lib/pco";
-import { TOP_SUGGESTIONS, buildCatalogIndex, suggestLinks } from "@/lib/reconcile";
+import {
+    TOP_SUGGESTIONS,
+    buildCatalogIndex,
+    suggestLinks,
+    suggestPcoSongs,
+    type IndexableSong,
+} from "@/lib/reconcile";
 import type { SongHistory } from "@/lib/reports";
 import { routes } from "@/lib/routes";
 import type { CopyrightSettings, CreditSettings } from "@/lib/settings";
 import { PCO_WAIT_MS } from "@/lib/settingsText";
 import {
     songPageModel,
+    type PcoSongOption,
+    type PcoSongSuggestion,
     type PlanRef,
     type SongAddress,
     type SongPageModel,
@@ -158,6 +166,42 @@ function matchReads(title: string) {
     };
 }
 
+/**
+ * For a catalog song with no link: the Planning Center songs it may be (the
+ * reverse of `suggestLinks`, compared only against this song's titles and
+ * tune names), and every Planning Center song that can be linked, for the
+ * search. Each is cut to what the picker shows.
+ */
+function linkReads(song: CatalogSongDetail): {
+    pcoSuggestions: PcoSongSuggestion[];
+    pcoSongs: PcoSongOption[];
+} {
+    const library = listLinkablePcoSongs(getDb());
+    const options = new Map<string, PcoSongOption>(
+        library.map(({ id, title, author, ignoredAt }) => [
+            id,
+            { id, title, author, leftOut: ignoredAt !== null },
+        ])
+    );
+    const indexable: IndexableSong = {
+        id: song.id,
+        hymnId: song.hymnId,
+        title: song.hymn.title,
+        aliases: song.hymn.aliases,
+        tuneId: song.tuneId,
+        tuneName: song.tune?.name ?? null,
+        tuneAliases: song.tune?.aliases ?? [],
+        pcoSongId: song.pcoSongId,
+        entries: song.entries,
+    };
+    return {
+        pcoSuggestions: suggestPcoSongs(indexable, [...options.values()]).map(
+            ({ pcoSong, reason }) => ({ ...pcoSong, reason })
+        ),
+        pcoSongs: [...options.values()],
+    };
+}
+
 function catalogPage(song: CatalogSongDetail, plan: PlanRef | null, now: Date): SongPageResult {
     const mirrored = song.pcoSongId === null ? null : findPcoSong(getDb(), song.pcoSongId);
     const model = songPageModel({
@@ -166,6 +210,7 @@ function catalogPage(song: CatalogSongDetail, plan: PlanRef | null, now: Date): 
         live: null,
         suggestions: [],
         catalogSongs: [],
+        ...(song.pcoSongId === null ? linkReads(song) : { pcoSuggestions: [], pcoSongs: [] }),
         newPcoSongTitle: pcoSongTitleFor(
             song.hymn.title,
             song.tune?.name ?? null,
@@ -192,6 +237,8 @@ function pcoPage(
         mirrored,
         live,
         ...(leftOut ? { suggestions: [], catalogSongs: [] } : matchReads(song.title)),
+        pcoSuggestions: [],
+        pcoSongs: [],
         newPcoSongTitle: song.title,
         plan,
     });

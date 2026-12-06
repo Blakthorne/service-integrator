@@ -272,9 +272,32 @@ describe("getPcoSongLabel", () => {
     });
 });
 
+describe("getSongPage at the address of a catalog song with no link", () => {
+    test("suggests the Planning Center songs it may be, and offers those that can be linked, left-out ones included", async () => {
+        const { unlinked, grace } = seed();
+        seedPcoSong(db, { id: "1071", title: "Be Thou My Vision", author: "Ancient Irish" });
+        seedPcoSong(db, { id: "1072", title: "Be Thou My Vision", removedAt: "2026-12-05T00:00:00.000Z" });
+        seedPcoSong(db, { id: "1073", title: "Be Thou My Vision (Descant)", ignoredAt: "2026-12-02T00:00:00.000Z" });
+        const result = await getSongPage({ kind: "catalog", songId: unlinked }, NO_PLAN, NOW);
+        if (result.kind !== "page" || result.model.pco.kind !== "none") {
+            throw new Error("expected a page with no Planning Center song");
+        }
+        expect(result.model.pco.suggestions).toEqual([
+            { id: "1071", title: "Be Thou My Vision", author: "Ancient Irish", leftOut: false, reason: "exact" },
+            { id: "1073", title: "Be Thou My Vision (Descant)", author: null, leftOut: true, reason: "near" },
+        ]);
+        // Not 1001 (linked), not 1072 (removed); 1060 is left out, so it is offered.
+        expect(result.model.pco.pcoSongs.map(({ id }) => id).sort()).toEqual(["1050", "1060", "1071", "1073"]);
+        expect(Object.keys(result.model.pco.pcoSongs[0]).sort()).toEqual(["author", "id", "leftOut", "title"]);
+        // A catalog song with a link is offered none of it.
+        const linked = await getSongPage({ kind: "catalog", songId: grace }, NO_PLAN, NOW);
+        expect(linked).toMatchObject({ kind: "page", model: { pco: { kind: "mirrored" } } });
+    });
+});
+
 describe("getSongPage's database queries", () => {
-    /** Measured: a catalog song with no link (settings, catalog read, books, mirror, history). A new read changes it on purpose. */
-    const CATALOG_QUERIES = 7;
+    /** Measured: a catalog song with no link (settings, catalog read, the Planning Center songs it can be linked to, books, history). A new read changes it on purpose. */
+    const CATALOG_QUERIES = 8;
     /** Measured: an unmatched mirrored song (link, mirror, suggestions' catalog read, settings, tags, history). */
     const PCO_QUERIES = 15;
 
