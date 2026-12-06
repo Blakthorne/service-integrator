@@ -24,26 +24,27 @@ interface NotInCatalogCardProps {
  * catalog, or leave it out). Link replaces this page's address with the
  * song's catalog address, keeping the plan; Leave out refreshes the page,
  * which then shows the Left out card. A song Planning Center deleted cannot
- * be linked, and the card says so (a link would be refused).
+ * be linked: the card says so, and offers nothing else.
  */
 export default function NotInCatalogCard({ pcoSong, half, plan, onNotice }: NotInCatalogCardProps) {
     const router = useRouter();
     return (
         <CatalogCard title="Not in the catalog" headingId="not-in-catalog-heading">
-            {!half.linkable && (
-                <p className="mb-4 text-sm text-amber-700 dark:text-amber-300">{NOT_LINKABLE_TEXT}</p>
+            {half.linkable ? (
+                <MatchPanel
+                    pcoSong={pcoSong}
+                    suggestions={half.suggestions}
+                    catalogSongs={half.catalogSongs}
+                    returnTo={routes.catalogPcoSong(pcoSong.id, { plan })}
+                    onLinked={({ songId }) => router.replace(routes.catalogSong(songId, { plan }))}
+                    onLeftOut={() => {
+                        onNotice(leftOutNotice(pcoSong.title));
+                        router.refresh();
+                    }}
+                />
+            ) : (
+                <p className="text-sm text-amber-700 dark:text-amber-300">{NOT_LINKABLE_TEXT}</p>
             )}
-            <MatchPanel
-                pcoSong={pcoSong}
-                suggestions={half.suggestions}
-                catalogSongs={half.catalogSongs}
-                returnTo={routes.catalogPcoSong(pcoSong.id, { plan })}
-                onLinked={({ songId }) => router.replace(routes.catalogSong(songId, { plan }))}
-                onLeftOut={() => {
-                    onNotice(leftOutNotice(pcoSong.title));
-                    router.refresh();
-                }}
-            />
         </CatalogCard>
     );
 }
