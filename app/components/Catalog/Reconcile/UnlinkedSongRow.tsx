@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { formatLastScheduled } from "@/lib/catalog/lastScheduled";
 import type { CatalogSongOption, UnlinkedPcoSong } from "@/lib/domain";
 import { routes } from "@/lib/routes";
+import { LINK_CLASS } from "../CatalogCard";
 import MatchPanel from "../Song/MatchPanel";
 import PcoSongWebLink from "./PcoSongWebLink";
 
@@ -50,7 +52,14 @@ export default function UnlinkedSongRow({
                         tabIndex={-1}
                         className="text-lg font-semibold text-gray-900 dark:text-gray-100 focus:outline-none"
                     >
-                        {pcoSong.title}
+                        {/* No prefetch: a song the app has not copied is read from Planning Center (convention 13). */}
+                        <Link
+                            prefetch={false}
+                            href={routes.catalogPcoSong(pcoSong.id)}
+                            className={LINK_CLASS}
+                        >
+                            {pcoSong.title}
+                        </Link>
                     </h3>
                     <p className="text-sm text-gray-600 dark:text-gray-400">{details.join(" · ")}</p>
                 </div>

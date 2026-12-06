@@ -60,7 +60,18 @@ function SongCell({ report, row }: CellProps) {
     return (
         <td className="px-3 sm:px-6 py-3 text-sm align-top">
             {row.songId === null ? (
-                <span className={titleClass}>{row.title}</span>
+                row.pcoSongId === null ? (
+                    <span className={titleClass}>{row.title}</span>
+                ) : (
+                    // No prefetch: a song the app has not copied is read from Planning Center (convention 13).
+                    <Link
+                        prefetch={false}
+                        href={routes.catalogPcoSong(row.pcoSongId)}
+                        className={`${titleClass} after:absolute after:inset-0`}
+                    >
+                        {row.title}
+                    </Link>
+                )
             ) : (
                 // Default prefetch, as the songs list's rows have (convention 13).
                 // `after:` stretches the link over the row.

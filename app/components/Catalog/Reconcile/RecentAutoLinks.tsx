@@ -57,7 +57,13 @@ function AutoLinkRow({ link, onUndone }: AutoLinkRowProps) {
                         tabIndex={-1}
                         className="font-medium text-gray-900 dark:text-gray-100 focus:outline-none"
                     >
-                        {pcoTitle}
+                        <Link
+                            prefetch={false}
+                            href={routes.catalogPcoSong(link.pcoSongId)}
+                            className={LINK_CLASS}
+                        >
+                            {pcoTitle}
+                        </Link>
                         <span aria-hidden="true" className="text-gray-500 dark:text-gray-400">
                             {" "}
                             →{" "}
