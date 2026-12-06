@@ -1596,16 +1596,35 @@ describe("saveSongTags", () => {
         expect(assigned(fetchMock)).toEqual([["71"]]);
     });
 
+    test("reads a song the mirror lacks from Planning Center first, then tags it", async () => {
+        seedTags();
+        const fetchMock = stubFetchRoutes({
+            [urls.song("2003")]: { data: songResource("2003", { title: "Be Thou My Vision" }) },
+            [`${PCO_BASE}/songs/2003/tags?per_page=100`]: listPage([]),
+            [`POST ${PCO_BASE}/songs/2003/assign_tags`]: () => new Response(null, { status: 204 }),
+        });
+        await expect(saveSongTags("2003", [], ["72"], T0)).resolves.toMatchObject({
+            ok: true,
+            changed: true,
+            tagIds: ["72"],
+        });
+        expect(findPcoSong(db, "2003")).toMatchObject({ title: "Be Thou My Vision" });
+        expect(findSongTags(db, "2003").map(({ id }) => id)).toEqual(["72"]);
+        expect(writesSent(fetchMock)).toHaveLength(1);
+    });
+
     test("refuses a song that is not one, that the mirror lacks, or that Planning Center does not have", async () => {
         seedTags();
-        let fetchMock = stubFetchRoutes({});
+        let fetchMock = stubFetchRoutes({ [urls.song("2002")]: () => json({ errors: [] }, { status: 404 }) });
         await expect(saveSongTags("x", [], ["71"])).resolves.toMatchObject({ ok: false, reason: "not-found" });
         await expect(saveSongTags("2002", [], ["71"])).resolves.toEqual({
             ok: false,
             reason: "not-found",
             message: "There is no such Planning Center song.",
         });
-        expect(fetchMock).not.toHaveBeenCalled();
+        expect(calledRequests(fetchMock).map(({ url }) => url)).toEqual([urls.song("2002")]);
+        expect(findPcoSong(db, "2002")).toBeNull();
+        expect(writes()).toEqual([]);
 
         fetchMock = stubFetchRoutes({ [tagsUrl]: () => json({ errors: [] }, { status: 404 }) });
         await expect(saveSongTags(SONG, [], ["71"])).resolves.toMatchObject({ ok: false, reason: "not-found" });

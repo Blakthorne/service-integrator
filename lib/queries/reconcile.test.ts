@@ -34,8 +34,10 @@ import {
     RECENT_AUTO_LINK_DAYS,
     getReconcileData,
     ignorePcoSong,
+    leaveOutOfCatalog,
     linkCatalogSong,
     mirrorPcoSong,
+    putBackInCatalog,
     syncPcoSongsNow,
     undoAutoLink,
     unignorePcoSong,
@@ -376,6 +378,59 @@ describe("ignorePcoSong and unignorePcoSong", () => {
     test("refuse a song the mirror lacks", () => {
         expect(ignorePcoSong("404", NOW)).toMatchObject({ reason: "pco-song-not-found" });
         expect(unignorePcoSong("404")).toMatchObject({ reason: "pco-song-not-found" });
+    });
+});
+
+describe("leaveOutOfCatalog and putBackInCatalog", () => {
+    test("read a song the mirror lacks from Planning Center, then leave it out and put it back", async () => {
+        const fetchMock = stubFetchRoutes({
+            [`${PCO_BASE}/songs/1500`]: {
+                data: songResource("1500", { title: "Be Thou My Vision" }),
+            },
+        });
+        await expect(leaveOutOfCatalog("1500", NOW)).resolves.toEqual({ ok: true });
+        expect(calledUrls(fetchMock)).toEqual([`${PCO_BASE}/songs/1500`]);
+        expect(findPcoSong(db, "1500")).toMatchObject({
+            title: "Be Thou My Vision",
+            ignoredAt: NOW.toISOString(),
+        });
+        await expect(putBackInCatalog("1500")).resolves.toEqual({ ok: true });
+        expect(findPcoSong(db, "1500")?.ignoredAt).toBeNull();
+        expect(calledUrls(fetchMock)).toHaveLength(1);
+    });
+
+    test("read a mirrored song from the database alone, and keep ignorePcoSong's refusals", async () => {
+        seed();
+        const fetchMock = stubFetchRoutes({});
+        await expect(leaveOutOfCatalog("1050", NOW)).resolves.toEqual({ ok: true });
+        await expect(leaveOutOfCatalog("1001", NOW)).resolves.toMatchObject({
+            reason: "pco-song-linked",
+        });
+        await expect(putBackInCatalog("1050")).resolves.toEqual({ ok: true });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    test("refuse a song Planning Center does not have, writing nothing", async () => {
+        const fetchMock = stubFetchRoutes({
+            [`${PCO_BASE}/songs/404`]: () => json({ errors: [] }, { status: 404 }),
+        });
+        const refused = {
+            ok: false,
+            reason: "pco-song-not-found",
+            message: "There is no such Planning Center song.",
+        };
+        await expect(leaveOutOfCatalog("404", NOW)).resolves.toEqual(refused);
+        await expect(putBackInCatalog("404")).resolves.toEqual(refused);
+        await expect(leaveOutOfCatalog("../x", NOW)).resolves.toEqual(refused);
+        expect(calledUrls(fetchMock)).toEqual([`${PCO_BASE}/songs/404`, `${PCO_BASE}/songs/404`]);
+        expect(findPcoSong(db, "404")).toBeNull();
+    });
+
+    test("let a Planning Center failure through", async () => {
+        stubFetchRoutes({
+            [`${PCO_BASE}/songs/1500`]: () => json({ errors: [] }, { status: 500 }),
+        });
+        await expect(leaveOutOfCatalog("1500")).rejects.toMatchObject({ status: 500 });
     });
 });
 

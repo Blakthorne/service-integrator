@@ -40,6 +40,7 @@ import {
     type SongTag,
 } from "@/lib/pco";
 import { hasControlCharacter } from "@/lib/settings";
+import { mirrorPcoSong } from "./mirrorPcoSong";
 import { getSettings } from "./settings";
 
 /**
@@ -1061,7 +1062,8 @@ function idsNotIn(ids: Iterable<string>, without: ReadonlySet<string>): string[]
  * read too after a refusal that follows the read ("changed", or a 422,
  * which changed nothing), so that the page shows them once reloaded.
  *
- * Refused when the song id is not one, the mirror or Planning Center has
+ * The mirror is given the song first when it lacks it (`mirrorPcoSong`).
+ * Refused when the song id is not one, Planning Center has
  * no such song, a tag added is not a mirrored song tag, a group that takes
  * one tag would end with more (because one was chosen, or because the song
  * has another of its tags in Planning Center now), or Planning Center
@@ -1078,6 +1080,10 @@ export async function saveSongTags(
         return refusal("not-found", NO_SUCH_PCO_SONG);
     }
     const db = getDb();
+    // A song made in Planning Center since the last sync is read first.
+    if (!(await mirrorPcoSong(id, now))) {
+        return refusal("not-found", NO_SUCH_PCO_SONG);
+    }
     const mirrored = findPcoSong(db, id);
     if (mirrored === null) {
         return refusal("not-found", NO_SUCH_PCO_SONG);
