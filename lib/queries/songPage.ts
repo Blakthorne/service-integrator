@@ -11,7 +11,7 @@ import { PcoError, getSong, parsePcoId } from "@/lib/pco";
 import { TOP_SUGGESTIONS, buildCatalogIndex, suggestLinks } from "@/lib/reconcile";
 import type { SongHistory } from "@/lib/reports";
 import { routes } from "@/lib/routes";
-import type { CreditSettings } from "@/lib/settings";
+import type { CopyrightSettings, CreditSettings } from "@/lib/settings";
 import { PCO_WAIT_MS } from "@/lib/settingsText";
 import {
     songPageModel,
@@ -51,6 +51,8 @@ export interface SongPageData {
     /** Every book, for the Books card and its editor; empty for a song not in the catalog. */
     books: EntryEditorBook[];
     creditSettings: CreditSettings;
+    /** What the copyright block follows of the settings: the CCLI license number. */
+    copyrightSettings: CopyrightSettings;
     /** Planning Center's song tag groups, for the Tags card; none when it is not offered. */
     tagGroups: PcoTagGroup[];
     /** The song's tags as the mirror has them; none for a song the mirror lacks. */
@@ -107,7 +109,7 @@ function readPage(
     now: Date
 ): SongPageData {
     const db = getDb();
-    const { creditRoles, creditPhrases } = getSettings().settings;
+    const { creditRoles, creditPhrases, ccliLicenseNumber } = getSettings().settings;
     const catalogSong = model.catalog.kind === "in-catalog" ? model.catalog.song : null;
     return {
         model,
@@ -127,6 +129,7 @@ function readPage(
                       })
                   ),
         creditSettings: { creditRoles, creditPhrases },
+        copyrightSettings: { ccliLicenseNumber },
         tagGroups: model.tags.offered ? getSongTagGroups() : [],
         songTags: model.tags.offered && mirrored !== null ? getPcoSongTags(mirrored.id) : [],
         history:

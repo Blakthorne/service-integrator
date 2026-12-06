@@ -1,4 +1,5 @@
 import Link from "next/link";
+import LocalTime from "@/app/components/ui/LocalTime";
 import { formatPlanDateHeading } from "@/lib/format";
 import type { SongHistory } from "@/lib/reports";
 import {
@@ -50,6 +51,8 @@ interface HistoryCardProps {
     historyRead: boolean;
     /** Each service type's name by id; none when Planning Center did not answer, and the ids stand in. */
     serviceTypeNames: Readonly<Record<string, string>>;
+    /** When the last history sync finished, for "Plan history as of …"; null before the first. */
+    asOf?: string | null;
 }
 
 /**
@@ -61,7 +64,7 @@ interface HistoryCardProps {
  * under "Show earlier" (a `<details>`, so it needs no script). Before the
  * history's first sync it says it cannot tell. A server component.
  */
-export default function HistoryCard({ history, historyRead, serviceTypeNames }: HistoryCardProps) {
+export default function HistoryCard({ history, historyRead, serviceTypeNames, asOf = null }: HistoryCardProps) {
     const { times, lastSungOn, nextScheduledOn, entries } = history;
     const { shown, folded } = foldHistoryRows(historyRows(entries, serviceTypeNames));
 
@@ -81,6 +84,11 @@ export default function HistoryCard({ history, historyRead, serviceTypeNames }: 
                 </p>
             ) : (
                 <>
+                    {asOf !== null && (
+                        <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+                            Plan history as of <LocalTime iso={asOf} />.
+                        </p>
+                    )}
                     <dl className="grid gap-4 sm:grid-cols-3">
                         <CardField label="Times sung">{times}</CardField>
                         <CardField label="Last sung">

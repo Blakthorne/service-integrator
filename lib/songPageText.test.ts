@@ -1,0 +1,41 @@
+import { describe, expect, test } from "vitest";
+import { describeAge, describeRead, leftOutNotice } from "./songPageText";
+
+const NOW = new Date("2026-12-06T12:00:00.000Z");
+const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
+
+describe("describeAge", () => {
+    test.each([
+        [0, "just now"],
+        [59_000, "just now"],
+        [60_000, "1 minute ago"],
+        [14 * 60_000 + 5_000, "14 minutes ago"],
+        [60 * 60_000, "1 hour ago"],
+        [3 * 3_600_000, "3 hours ago"],
+        [24 * 3_600_000, "1 day ago"],
+        [50 * 3_600_000, "2 days ago"],
+        [-5_000, "just now"],
+    ])("%i ms is %s", (ms, text) => {
+        expect(describeAge(ago(ms), NOW)).toBe(text);
+    });
+
+    test("does not break on a time that does not parse", () => {
+        expect(describeAge("later", NOW)).toBe("a while ago");
+    });
+});
+
+describe("describeRead", () => {
+    test("says when a copied song was read", () => {
+        expect(describeRead(ago(14 * 60_000), NOW)).toBe("Read from Planning Center 14 minutes ago.");
+    });
+
+    test("says a live song was read just now, and why the app lacks it", () => {
+        expect(describeRead(null, NOW)).toBe(
+            "Read from Planning Center just now: the app copies new songs every 15 minutes."
+        );
+    });
+});
+
+test("leftOutNotice names the song", () => {
+    expect(leftOutNotice("Abba, Father")).toBe('Left "Abba, Father" out of the catalog.');
+});

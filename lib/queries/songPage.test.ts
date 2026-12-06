@@ -237,6 +237,7 @@ describe("getSongPage by a catalog address", () => {
                 credits: { offered: true, editable: true },
             },
             creditSettings: { creditRoles: expect.any(Array), creditPhrases: expect.anything() },
+            copyrightSettings: { ccliLicenseNumber: expect.any(String) },
             history: { historyRead: true, asOf: "2026-12-05T03:01:00.000Z", history: { times: 1 } },
         });
         if (result.kind !== "page") {
