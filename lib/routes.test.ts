@@ -78,9 +78,6 @@ describe("routes", () => {
         expect(routes.planSchedule("1405391", "98765")).toBe(
             "/plans/1405391/98765/schedule"
         );
-        expect(routes.planItem("1405391", "98765", "4321")).toBe(
-            "/plans/1405391/98765/items/4321"
-        );
     });
 
     test("no builder adds a trailing slash or a query string", () => {
@@ -89,7 +86,6 @@ describe("routes", () => {
             routes.plans(),
             routes.plan("1", "2"),
             routes.planSchedule("1", "2"),
-            routes.planItem("1", "2", "3"),
             routes.settings(),
             routes.reports(),
             routes.catalog(),

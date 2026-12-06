@@ -41,8 +41,6 @@ export const routes = {
         `/plans/${serviceTypeId}/${planId}` as const,
     planSchedule: (serviceTypeId: string, planId: string) =>
         `/plans/${serviceTypeId}/${planId}/schedule` as const,
-    planItem: (serviceTypeId: string, planId: string, itemId: string) =>
-        `/plans/${serviceTypeId}/${planId}/items/${itemId}` as const,
     settings: () => "/settings" as const,
     reports: () => "/reports" as const,
     catalog: () => "/catalog" as const,
