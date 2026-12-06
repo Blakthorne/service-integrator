@@ -264,16 +264,16 @@ export default function ScheduleSongCard({
                 />
             ) : view.kind === "ignored" ? (
                 <p className={NOTE_CLASS}>
-                    Left out of the catalog on{" "}
+                    Left out of the catalog.{" "}
                     {/* Underlined: in running text, its colour alone is under 3:1 against the text's. */}
                     <Link
-                        href={routes.catalogReconcile()}
+                        href={routes.catalogPcoSong(view.pcoSongId, { plan })}
                         prefetch={false}
                         className="text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                     >
-                        Unmatched
-                    </Link>
-                    .
+                        Open the song&rsquo;s page
+                    </Link>{" "}
+                    to put it back.
                 </p>
             ) : view.kind === "no-song" ? (
                 <p className={NOTE_CLASS}>No Planning Center song, so no numbers.</p>
