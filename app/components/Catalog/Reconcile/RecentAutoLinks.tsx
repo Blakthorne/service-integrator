@@ -1,20 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useCallback, useMemo } from "react";
-import {
-    undoAutoLinkAction,
-    type LinkActionState,
-} from "@/app/(app)/catalog/reconcile/actions";
+import { useCallback, useMemo } from "react";
+import { undoAutoLinkAction } from "@/app/(app)/catalog/songs/linkActions";
 import LocalTime from "@/app/components/ui/LocalTime";
-import SubmitButton from "@/app/components/ui/SubmitButton";
+import { buttonClasses } from "@/app/components/ui/buttonClasses";
 import { undoneMessage } from "@/lib/catalog/linkText";
 import { songOptionLabel } from "@/lib/catalog/pickers";
 import type { AutoLinkedSong } from "@/lib/domain";
-import { IDLE_FORM, formStateKey } from "@/lib/forms";
 import { routes } from "@/lib/routes";
 import { LINK_CLASS } from "../CatalogCard";
 import EntryLabels from "../EntryLabels";
+import ActionError from "../Song/ActionError";
+import { useClickAction } from "../Song/useClickAction";
 import RowNoticeText from "./RowNoticeText";
 import { useRowNotice } from "./useRowNotice";
 
@@ -41,16 +39,14 @@ interface AutoLinkRowProps {
 function AutoLinkRow({ link, onUndone }: AutoLinkRowProps) {
     const label = songOptionLabel(link);
     const pcoTitle = link.pcoTitle ?? `Planning Center song ${link.pcoSongId}`;
-    const [state, action] = useActionState(
-        async (previous: LinkActionState, formData: FormData): Promise<LinkActionState> => {
-            const next = await undoAutoLinkAction(previous, formData);
-            if (next.status === "success") {
-                onUndone(link.songId, undoneMessage(pcoTitle, label));
-            }
-            return next;
-        },
-        IDLE_FORM
-    );
+    const { pending, refusal, run } = useClickAction();
+
+    async function undo() {
+        const done = await run("undo", () => undoAutoLinkAction(link.songId, link.pcoSongId));
+        if (done) {
+            onUndone(link.songId, undoneMessage(pcoTitle, label));
+        }
+    }
 
     return (
         <li className="px-4 sm:px-6 py-3 space-y-2">
@@ -79,24 +75,26 @@ function AutoLinkRow({ link, onUndone }: AutoLinkRowProps) {
                         </span>
                     </div>
                 </div>
-                <form action={action} className="shrink-0">
-                    <input type="hidden" name="songId" value={link.songId} />
-                    <input type="hidden" name="pcoSongId" value={link.pcoSongId} />
-                    <SubmitButton variant="secondary" pendingLabel="Undoing…">
-                        Undo<span className="sr-only"> the link to {label}</span>
-                    </SubmitButton>
-                </form>
-            </div>
-            {state.status === "error" && (
-                // A new key per attempt: a repeated refusal is announced again.
-                <p
-                    key={formStateKey(state)}
-                    role="alert"
-                    className="text-sm text-red-600 dark:text-red-400"
+                <button
+                    type="button"
+                    aria-disabled={pending !== null}
+                    onClick={() => {
+                        if (pending === null) {
+                            void undo();
+                        }
+                    }}
+                    className={`${buttonClasses("secondary", pending !== null)} shrink-0`}
                 >
-                    {state.message}
-                </p>
-            )}
+                    {pending !== null ? (
+                        "Undoing…"
+                    ) : (
+                        <>
+                            Undo<span className="sr-only"> the link to {label}</span>
+                        </>
+                    )}
+                </button>
+            </div>
+            <ActionError refusal={refusal} />
         </li>
     );
 }

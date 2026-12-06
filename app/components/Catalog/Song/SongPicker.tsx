@@ -8,26 +8,28 @@ import {
 } from "@/lib/catalog/pickers";
 import type { CatalogSongOption } from "@/lib/domain";
 import OptionPicker from "../OptionPicker";
-import LinkForm from "./LinkForm";
+import LinkButton from "./LinkButton";
 
 interface SongPickerProps {
     /** The id of the panel, which the button that opens it controls. */
     id: string;
-    /** The row's Planning Center song. */
-    pcoSongId: string;
     /** Every catalog song, by title. */
     catalogSongs: readonly CatalogSongOption[];
-    /** The row's link action, from `useActionState`. */
-    linkAction: (formData: FormData) => void;
+    /** Called from a match's Link, with its catalog song's id. */
+    onLink: (songId: number, songLabel: string) => void;
+    /** The id of the catalog song being linked now, or null. */
+    pendingSongId: number | null;
+    /** True while any action of the panel runs. */
+    busy: boolean;
 }
 
 /**
  * "Choose another song": a search over every catalog song, by title, tune
- * or entry ("R-396", "396"), with a Link for each match. A match already
+ * or entry ("R-396", "396"), with a Link for each match (`LinkButton`). A match already
  * linked to another Planning Center song says so instead. Rendered only
  * while open; its search field takes focus when it opens.
  */
-export default function SongPicker({ id, pcoSongId, catalogSongs, linkAction }: SongPickerProps) {
+export default function SongPicker({ id, catalogSongs, onLink, pendingSongId, busy }: SongPickerProps) {
     const [query, setQuery] = useState("");
     const inputRef = useRef<HTMLInputElement>(null);
     const result = useMemo(() => searchSongOptions(catalogSongs, query), [catalogSongs, query]);
@@ -60,11 +62,11 @@ export default function SongPicker({ id, pcoSongId, catalogSongs, linkAction }: 
                             </p>
                         </div>
                         {song.pcoSongId === null ? (
-                            <LinkForm
-                                action={linkAction}
-                                songId={song.songId}
-                                pcoSongId={pcoSongId}
+                            <LinkButton
+                                onLink={() => onLink(song.songId, songOptionLabel(song))}
                                 songLabel={songOptionLabel(song)}
+                                pending={pendingSongId === song.songId}
+                                busy={busy}
                             />
                         ) : (
                             <p className="shrink-0 text-xs text-gray-500 dark:text-gray-400">

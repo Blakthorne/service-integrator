@@ -1,24 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { unlinkSongAction, type LinkActionState } from "@/app/(app)/catalog/reconcile/actions";
+import { startTransition, useEffect, useRef, useState } from "react";
+import { unlinkSongAction } from "@/app/(app)/catalog/songs/linkActions";
 import Dialog from "@/app/components/ui/Dialog";
 import LocalTime from "@/app/components/ui/LocalTime";
-import SubmitButton from "@/app/components/ui/SubmitButton";
 import { buttonClasses } from "@/app/components/ui/buttonClasses";
 import { formatLastScheduled } from "@/lib/catalog/lastScheduled";
 import { LINK_SOURCE_DESCRIPTIONS, LINK_SOURCE_LABELS } from "@/lib/catalog/linkText";
 import { createdSongStage, describeCreatedSong } from "@/lib/catalog/newPcoSong";
 import type { MirroredPcoSong, SongLinkSource } from "@/lib/domain";
-import { IDLE_FORM, formStateKey } from "@/lib/forms";
 import { routes } from "@/lib/routes";
 import type { CreditSettings } from "@/lib/settings";
 import CatalogCard, { CardField, NoValue } from "../CatalogCard";
 import PcoSongWebLink from "../Reconcile/PcoSongWebLink";
+import ActionError from "./ActionError";
 import AddToPlanAction from "./AddToPlanAction";
 import CreatePcoSongForm, { type CreatedPcoSong } from "./CreatePcoSongForm";
 import { WARNING_CLASS } from "./styles";
+import { useClickAction } from "./useClickAction";
 
 /**
  * The card's links to Reconcile, each in a line of text: underlined, since
@@ -168,8 +168,8 @@ function CardNoticeText({
  * while the page that shows the new link is on its way. Its notice sits at
  * the top of the card in either case, and takes focus when it appears,
  * rather than leave focus on the page's body when the button that had it
- * goes. Unlink's pending state is the dialog's submit button
- * (`useFormStatus`): it touches only the database (convention 15).
+ * goes. Unlink is called from the dialog's button, with its pending state in
+ * `useState` (convention 15).
  */
 export default function PcoLinkCard({
     songId,
@@ -187,20 +187,20 @@ export default function PcoLinkCard({
     const noticeRef = useRef<HTMLDivElement>(null);
     const pcoTitle = link?.pcoSong?.title ?? `Planning Center song ${link?.pcoSongId ?? ""}`;
 
-    const [state, action] = useActionState(
-        async (previous: LinkActionState, formData: FormData): Promise<LinkActionState> => {
-            const next = await unlinkSongAction(previous, formData);
-            if (next.status === "success") {
-                startTransition(() => {
-                    setUnlinkedTitle(pcoTitle);
-                    setCreated(null);
-                    setOpen(false);
-                });
-            }
-            return next;
-        },
-        IDLE_FORM
-    );
+    const { pending, refusal, run, reset } = useClickAction();
+
+    async function unlink(pcoSongId: string) {
+        const done = await run("unlink", () => unlinkSongAction(songId, pcoSongId));
+        if (done) {
+            startTransition(() => {
+                setUnlinkedTitle(pcoTitle);
+                setCreated(null);
+                setOpen(false);
+            });
+            // This card stays mounted, and may be linked again.
+            reset();
+        }
+    }
 
     const stage = createdSongStage(created, link?.pcoSongId ?? null);
     const unlinked = link === null && unlinkedTitle !== null && stage === null;
@@ -290,32 +290,28 @@ export default function PcoLinkCard({
                     description={`"${songLabel}" will no longer be linked to the Planning Center song "${pcoTitle}". Plan pages will not show its numbers for that song, and no sync will link the two again; you can link them by hand on Reconcile.`}
                     returnFocusRef={unlinkButtonRef}
                 >
-                    <form action={action}>
-                        <input type="hidden" name="songId" value={songId} />
-                        <input type="hidden" name="pcoSongId" value={link.pcoSongId} />
-                        {state.status === "error" && (
-                            // A new key per attempt: a repeated refusal is announced again.
-                            <p
-                                key={formStateKey(state)}
-                                role="alert"
-                                className="mb-4 text-sm text-red-600 dark:text-red-400"
-                            >
-                                {state.message}
-                            </p>
-                        )}
-                        <div className="flex justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setOpen(false)}
-                                className={buttonClasses("secondary")}
-                            >
-                                Cancel
-                            </button>
-                            <SubmitButton variant="danger" pendingLabel="Unlinking…">
-                                Unlink
-                            </SubmitButton>
-                        </div>
-                    </form>
+                    <ActionError refusal={refusal} className="mb-4" />
+                    <div className="flex justify-end gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setOpen(false)}
+                            className={buttonClasses("secondary")}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            aria-disabled={pending !== null}
+                            onClick={() => {
+                                if (pending === null) {
+                                    void unlink(link.pcoSongId);
+                                }
+                            }}
+                            className={buttonClasses("danger", pending !== null)}
+                        >
+                            {pending !== null ? "Unlinking…" : "Unlink"}
+                        </button>
+                    </div>
                 </Dialog>
             )}
         </CatalogCard>
