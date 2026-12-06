@@ -31,7 +31,11 @@ export interface SongPageLinkOptions {
 /** `?plan={serviceTypeId}-{planId}` for a plan (see `parsePlanRef`), or nothing. */
 function planQuery(options: SongPageLinkOptions | undefined): "" | `?plan=${string}-${string}` {
     const plan = options?.plan;
-    return plan ? `?plan=${plan.serviceTypeId}-${plan.planId}` : "";
+    if (!plan) {
+        return "";
+    }
+    const query = new URLSearchParams({ plan: `${plan.serviceTypeId}-${plan.planId}` });
+    return `?${query.toString()}` as `?plan=${string}-${string}`;
 }
 
 export const routes = {
