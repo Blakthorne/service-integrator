@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { WriteLogEntry } from "./db/writeLog";
 import type { EmailWritePayload, EmailWriteResult } from "./queries/email";
-import type { ItemNoteWritePayload, ItemNoteWriteResult } from "./queries/hymnNotes";
 import {
     NO_REASON_RECORDED,
     describeFailureLine,
@@ -10,100 +9,30 @@ import {
 } from "./writeLogText";
 
 const IDS = { serviceTypeId: "1405391", planId: "81234567", itemId: "555001" };
-const PLACE = { ...IDS };
 
-/** The payloads and results `lib/queries/hymnNotes.ts` records: `satisfies` keeps these in step with its types. */
-const CREATE = {
+const REORDER = {
     ...IDS,
-    action: "create",
-    categoryId: "5636370",
-    content: "R-396 / G-317",
-} satisfies ItemNoteWritePayload;
-const UPDATE = {
-    ...IDS,
-    action: "update",
-    noteId: "77001",
-    previous: "R-396",
-    content: "R-396 / G-317",
-} satisfies ItemNoteWritePayload;
-const DELETE_NOTHING = {
-    ...IDS,
-    action: "delete",
-    noteId: "77001",
-    previous: "R-396",
-    reason: "nothing-to-say",
-} satisfies ItemNoteWritePayload;
-const DELETE_EXTRA = {
-    ...IDS,
-    action: "delete",
-    noteId: "77002",
-    previous: "R-396 again",
-    reason: "duplicate",
-} satisfies ItemNoteWritePayload;
+    action: "reorder",
+    count: 12,
+    moved: 3,
+    from: ["1", "2", "3"],
+    to: ["3", "1", "2"],
+};
 
-const MADE = {
-    note: { id: "77001", categoryId: "5636370", categoryName: "Hymnal", content: "R-396 / G-317" },
-} satisfies ItemNoteWriteResult;
-const DELETED = { deleted: "77001" } satisfies ItemNoteWriteResult;
-
-/** A hymnal note row with these fields changed. */
+/** A plan items row (a reorder), with these fields changed. */
 function row(fields: Partial<WriteLogRow> = {}): WriteLogRow {
     return {
-        kind: "item-note",
+        kind: "item",
         target: "plan 81234567 item 555001",
         ok: true,
-        payload: CREATE,
-        result: MADE,
+        payload: REORDER,
+        result: { itemIds: ["3", "1", "2"] },
         ...fields,
     };
 }
 
-describe("describeWrite: a hymnal note that was made", () => {
-    test("created: says what the note says, and where", () => {
-        expect(describeWrite(row())).toEqual({
-            what: "Created a hymnal note",
-            detail: 'It says "R-396 / G-317".',
-            place: PLACE,
-            target: "plan 81234567 item 555001",
-            outcome: { ok: true },
-        });
-    });
-
-    test("changed: says what it said and what it says now", () => {
-        const described = describeWrite(row({ payload: UPDATE }));
-        expect(described.what).toBe("Changed a hymnal note");
-        expect(described.detail).toBe('Was "R-396"; now "R-396 / G-317".');
-        expect(described.place).toEqual(PLACE);
-    });
-
-    test("deleted because its song has no numbers: says so, and what it said", () => {
-        const described = describeWrite(row({ payload: DELETE_NOTHING, result: DELETED }));
-        expect(described.what).toBe("Deleted a hymnal note (its song has no numbers)");
-        expect(described.detail).toBe('It said "R-396".');
-    });
-
-    test("deleted because it was an extra: says so", () => {
-        const described = describeWrite(row({ payload: DELETE_EXTRA, result: DELETED }));
-        expect(described.what).toBe("Deleted an extra hymnal note");
-        expect(described.detail).toBe('It said "R-396 again".');
-    });
-
-    test("says what it can when the payload lacks parts", () => {
-        expect(
-            describeWrite(row({ payload: { ...IDS, action: "update", content: "R-1" } })).detail
-        ).toBe('Now "R-1".');
-        expect(
-            describeWrite(row({ payload: { ...IDS, action: "update", noteId: "1" } })).detail
-        ).toBeNull();
-        expect(describeWrite(row({ payload: { ...IDS, action: "delete" } }))).toMatchObject({
-            what: "Deleted a hymnal note",
-            detail: null,
-        });
-    });
-});
-
-describe("describeWrite: a hymnal note that failed", () => {
-    const failed = (result: unknown, payload: unknown = CREATE) =>
+describe("describeWrite: how a failed write is read", () => {
+    const failed = (result: unknown, payload: unknown = REORDER) =>
         describeWrite(row({ ok: false, payload, result }));
 
     test("gives Planning Center's reasons for a refusal, and its status", () => {
@@ -112,7 +41,7 @@ describe("describeWrite: a hymnal note that failed", () => {
                 error: "category: must exist",
                 status: 422,
                 details: ["category: must exist"],
-            } satisfies ItemNoteWriteResult).outcome
+            }).outcome
         ).toEqual({ ok: false, message: "category: must exist", status: 422 });
     });
 
@@ -130,13 +59,13 @@ describe("describeWrite: a hymnal note that failed", () => {
     test("gives the error when there are no reasons", () => {
         expect(
             failed({
-                error: "Planning Center API responded with status: 500 (/service_types/1405391/plans/1/items/2/item_notes)",
+                error: "Planning Center API responded with status: 500 (/service_types/1405391/plans/1/item_reorder)",
                 status: 500,
-            } satisfies ItemNoteWriteResult).outcome
+            }).outcome
         ).toEqual({
             ok: false,
             message:
-                "Planning Center API responded with status: 500 (/service_types/1405391/plans/1/items/2/item_notes)",
+                "Planning Center API responded with status: 500 (/service_types/1405391/plans/1/item_reorder)",
             status: 500,
         });
         expect(failed({ error: "The request timed out" }).outcome).toEqual({
@@ -144,34 +73,6 @@ describe("describeWrite: a hymnal note that failed", () => {
             message: "The request timed out",
             status: null,
         });
-    });
-
-    test("says in its headline that it failed, what it tried, and where", () => {
-        const described = failed({ error: "x" });
-        expect(described).toMatchObject({
-            what: "Creating a hymnal note failed",
-            detail: 'Tried to write "R-396 / G-317".',
-            place: PLACE,
-        });
-    });
-
-    test("words a change and a delete that failed as ones that did not happen", () => {
-        expect(failed({ error: "x" }, UPDATE)).toMatchObject({
-            what: "Changing a hymnal note failed",
-            detail: 'Tried to change "R-396" to "R-396 / G-317".',
-        });
-        expect(failed({ error: "x" }, { ...UPDATE, previous: undefined })).toMatchObject({
-            what: "Changing a hymnal note failed",
-            detail: 'Tried to set "R-396 / G-317".',
-        });
-        expect(failed({ error: "x" }, DELETE_NOTHING)).toMatchObject({
-            what: "Deleting a hymnal note (its song has no numbers) failed",
-            detail: 'The note says "R-396".',
-        });
-        expect(failed({ error: "x" }, DELETE_EXTRA).what).toBe("Deleting an extra hymnal note failed");
-        expect(failed({ error: "x" }, { ...DELETE_EXTRA, reason: undefined }).what).toBe(
-            "Deleting a hymnal note failed"
-        );
     });
 
     test.each([
@@ -872,12 +773,12 @@ describe("describeWrite: rows it cannot read", () => {
         ["a payload that is not an object", "x"],
         ["an array", [1]],
         ["an empty payload", {}],
-        ["ids that are not text", { serviceTypeId: 1, planId: 2, itemId: 3, action: "create" }],
-        ["a missing id", { serviceTypeId: "1", planId: "2", action: "create" }],
+        ["ids that are not text", { ...REORDER, serviceTypeId: 1, planId: 2 }],
+        ["a missing id", { ...REORDER, planId: undefined }],
         ["an action it does not know", { ...IDS, action: "archive" }],
     ])("falls back to the kind and the target for %s", (_name, payload) => {
         expect(describeWrite(row({ payload }))).toEqual({
-            what: "Hymnal note write",
+            what: "Plan item write",
             detail: null,
             place: null,
             target: "plan 81234567 item 555001",
@@ -891,8 +792,8 @@ describe("describeWrite: rows it cannot read", () => {
         expect(what).toEqual(["Song write", "Plan item write", "Song tags write", "Email write"]);
     });
 
-    test("does not take another kind's payload for a hymnal note's", () => {
-        expect(describeWrite(row({ kind: "song", payload: CREATE })).place).toBeNull();
+    test("does not take another kind's payload for a plan items write's", () => {
+        expect(describeWrite(row({ kind: "song", payload: REORDER })).place).toBeNull();
     });
 
     test("says the kind as it is for one this build does not know", () => {
@@ -910,7 +811,7 @@ describe("describeFailureLine", () => {
 
     test("does not repeat a status the reason already says", () => {
         const message =
-            "Planning Center API responded with status: 500 (/service_types/1/plans/2/items/3/item_notes)";
+            "Planning Center API responded with status: 500 (/service_types/1/plans/2/item_reorder)";
         expect(describeFailureLine({ ok: false, message, status: 500 })).toBe(message);
     });
 

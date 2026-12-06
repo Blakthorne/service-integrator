@@ -18,7 +18,6 @@ import type {
     ScheduleSelection,
     ServiceType,
 } from "@/lib/domain";
-import type { HymnNoteStatus } from "@/lib/hymnNotes";
 // Type-only, so nothing server-only reaches the client bundle.
 import type { PlanDetail } from "@/lib/queries/plans";
 import type { RepeatWarning } from "@/lib/repeatWarnings";
@@ -73,12 +72,6 @@ export interface PlanContextValue {
     scheduleSettings: PlanTextSettings;
     /** Why the settings could not be read, or null; `scheduleSettings` then holds the defaults. */
     settingsError: string | null;
-    /**
-     * The plan's hymnal notes against its service type's category, as the
-     * page was rendered (see `planHymnNoteStatus`): each song item's diff, or
-     * why there is none. A sync revalidates the plan, which refreshes it.
-     */
-    hymnNoteStatus: HymnNoteStatus;
     /**
      * The song items that repeat a song sung lately, by item ID, as the page
      * was rendered (see `PlanDetail.repeatWarnings`). They are worked out as
@@ -180,7 +173,6 @@ export default function PlanProvider({ detail, children }: PlanProviderProps) {
         selectionsError,
         scheduleSettings,
         settingsError,
-        hymnNoteStatus,
         repeatWarnings,
     } = detail;
     const [store] = useState(() => storeFor(detail));
@@ -225,7 +217,6 @@ export default function PlanProvider({ detail, children }: PlanProviderProps) {
             selectionsError,
             scheduleSettings,
             settingsError,
-            hymnNoteStatus,
             repeatWarnings,
             scheduleItems,
             saves,
@@ -243,7 +234,6 @@ export default function PlanProvider({ detail, children }: PlanProviderProps) {
             selectionsError,
             scheduleSettings,
             settingsError,
-            hymnNoteStatus,
             repeatWarnings,
             scheduleItems,
             saves,

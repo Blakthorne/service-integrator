@@ -1,27 +1,22 @@
 import "server-only";
 import { cache } from "react";
-import type { ItemNoteCategory, PlanItem, PlanItemWithSong } from "../domain";
+import type { PlanItem, PlanItemWithSong } from "../domain";
 import { pcoFetchAll, type PcoRequestOptions } from "./client";
 import { assertPcoId } from "./ids";
-import {
-    itemNotesByItem,
-    joinItemsToSongs,
-    toItemNoteCategory,
-    toPlanItem,
-} from "./mappers";
-import type { PcoItemNoteCategoryResource, PcoItemResource } from "./resources";
+import { joinItemsToSongs, toPlanItem } from "./mappers";
+import type { PcoItemResource } from "./resources";
 
 /** What getPlanItems returns. */
 export interface PlanItems {
-    /** The plan's items sorted by sequence, each joined to its song and its notes. */
+    /** The plan's items sorted by sequence, each joined to its song. */
     items: PlanItemWithSong[];
     /** PCO's `meta.total_count` for the plan's items. */
     totalCount: number;
 }
 
 /**
- * All of a plan's items with their songs and item notes
- * (`include=song,item_notes`), sorted by sequence, read afresh every time:
+ * All of a plan's items with their songs (`include=song`), sorted by
+ * sequence, read afresh every time:
  * for a write that must start from what Planning Center has now
  * (refresh-before-write). Pages and other reads use `getPlanItems`, which
  * is this, deduped within a request. Pages 100 at a time through
@@ -35,18 +30,11 @@ export async function fetchPlanItems(
     const st = assertPcoId(serviceTypeId);
     const id = assertPcoId(planId);
     const { data, included, totalCount } = await pcoFetchAll<PcoItemResource>(
-        `/service_types/${st}/plans/${id}/items?include=song,item_notes&per_page=100`,
+        `/service_types/${st}/plans/${id}/items?include=song&per_page=100`,
         "planItems"
     );
-    const notes = itemNotesByItem(data, included);
     const items = data.map(toPlanItem).sort((a, b) => a.sequence - b.sequence);
-    return {
-        items: joinItemsToSongs(items, included).map((item) => ({
-            ...item,
-            notes: notes.get(item.id) ?? [],
-        })),
-        totalCount,
-    };
+    return { items: joinItemsToSongs(items, included), totalCount };
 }
 
 /**
@@ -79,27 +67,8 @@ export async function fetchPlanSongItems(
 
 /**
  * `fetchPlanItems`, wrapped in React `cache()`: calls with the same IDs in
- * one request share one read. A write that must see the notes as they are
+ * one request share one read. A write that must see the items as they are
  * after an earlier write in the same request calls `fetchPlanItems`, since
  * this would hand back the first read.
  */
 export const getPlanItems = cache(fetchPlanItems);
-
-/**
- * A service type's item note categories ("Audio/Visual", "Band", ...), in
- * Planning Center's order, leaving out any it marks deleted. Each service
- * type has its own, with its own ids, and the API cannot create one.
- * Throws InvalidPcoIdError or PcoError (404 if the service type is missing).
- */
-export const getItemNoteCategories = cache(
-    async (serviceTypeId: string): Promise<ItemNoteCategory[]> => {
-        const st = assertPcoId(serviceTypeId);
-        const { data } = await pcoFetchAll<PcoItemNoteCategoryResource>(
-            `/service_types/${st}/item_note_categories?per_page=100`,
-            "itemNoteCategories"
-        );
-        return data
-            .filter((resource) => !resource.attributes.deleted_at)
-            .map(toItemNoteCategory);
-    }
-);

@@ -8,40 +8,30 @@ import { listPcoSongs } from "@/lib/db/pcoSongs";
 import { bookCoverage, countSongsSung, type BookCoverage } from "@/lib/db/history";
 import { latestSyncRun, type SyncRun } from "@/lib/db/syncRuns";
 import type { Plan, PlanItemWithSong, ServiceType } from "@/lib/domain";
-import {
-    hymnNoteDiffFor,
-    hymnNotesToSync,
-    planHymnNoteStatus,
-    type HymnNoteDiff,
-    type HymnNoteStatus,
-    type ItemNoteCategoriesRead,
-} from "@/lib/hymnNotes";
 import { addMonthsToYmd } from "@/lib/format";
 import { getNextPlan, getPlanItems, getServiceTypes } from "@/lib/pco";
 import { localYmd } from "@/lib/plansByDate";
 import { scheduleSongView, type ScheduleCatalogState, type ScheduleSongView } from "@/lib/scheduleCards";
 import { formatScheduleNumbers } from "@/lib/serviceSchedule";
 import type { AppSettings } from "@/lib/settings";
-import { readAppWrittenNoteIds, readItemNoteCategories } from "./hymnNotes";
 import { planCatalogLinks } from "./plans";
 import { getSettings } from "./settings";
 
 /**
  * The dashboard (`/`): each service type's next plan, with its songs, their
- * numbers, links and hymnal notes, and what needs doing.
+ * numbers and links, and what needs doing.
  *
  * Planning Center requests, kept low: one for the service types, then, for
  * each one that is not archived, in parallel, one for its next plan and,
- * when it has one, its items with their notes (one request per 100 items)
- * and its item note categories, in parallel: seven for the church's two
- * service types. The database: at most fourteen queries, however many plans:
- * seven for every plan's catalog links at once (`planCatalogLinks`), one for
- * which of all their notes the app wrote, one each for the settings, the
- * song sync's latest run and the catalog's size, and three for the history's
- * figures (the books' coverage, the songs sung this year and the history
- * sync's latest run); and, with labelling new songs on, three more for the
- * new songs whose credits need a person (the mirror, the app's own labels
- * and the labels waiting).
+ * when it has one, its items (one request per 100 items): five for the
+ * church's two service types. The database: at most thirteen queries,
+ * however many plans: seven for every plan's catalog links at once
+ * (`planCatalogLinks`), one each for the settings, the song sync's latest
+ * run and the catalog's size, and three for the history's figures (the
+ * books' coverage, the songs sung this year and the history sync's latest
+ * run); and, with labelling new songs on, three more for the new songs
+ * whose credits need a person (the mirror, the app's own labels and the
+ * labels waiting).
  */
 
 /** A song sync whose latest success is older than this is stale: it runs every 15 minutes. */
@@ -85,8 +75,6 @@ export interface DashboardSong {
     link: ScheduleSongView;
     /** Its numbers as the schedule text prints them ("R-396 / G-317"); "" when it has none. */
     numbers: string;
-    /** Its hymnal note against the category; null when the notes cannot be compared. */
-    note: HymnNoteDiff | null;
 }
 
 /** A service type that is not archived, and its next plan. */
@@ -97,10 +85,6 @@ export type DashboardServiceType =
           plan: Plan;
           /** Its song items, in sequence order. */
           songs: DashboardSong[];
-          /** Its hymnal notes against the category, or why they cannot be compared. */
-          hymnNotes: HymnNoteStatus;
-          /** How many song items' notes a sync would change. */
-          notesToSync: number;
       }
     /** It has no future plan. */
     | { status: "no-plan"; serviceType: ServiceType }
@@ -124,13 +108,6 @@ export type DashboardTodo =
      * `run` is its latest run, a success, or null when it never ran.
      */
     | { kind: "sync-stale"; run: SyncRun | null }
-    /** A service type with a next plan has no category for the hymnal notes. */
-    | {
-          kind: "missing-category";
-          serviceType: DashboardServiceTypeRef;
-          categoryName: string;
-          message: string;
-      }
     /** Songs of a next plan whose Planning Center songs are in no catalog song (and not set aside). */
     | {
           kind: "songs-not-in-catalog";
@@ -138,14 +115,6 @@ export type DashboardTodo =
           plan: DashboardPlanRef;
           /** Each Planning Center song once, at its first item. */
           songs: { itemId: string; title: string; pcoSongId: string }[];
-      }
-    /** Hymnal notes of a next plan that a sync would change. */
-    | {
-          kind: "notes-out-of-date";
-          serviceType: DashboardServiceTypeRef;
-          plan: DashboardPlanRef;
-          /** How many song items' notes. */
-          count: number;
       }
     /**
      * With labelling new songs on, the songs created since whose authors need
@@ -160,8 +129,8 @@ export interface Dashboard {
     /** Why the service types could not be read from Planning Center (then there are none), or null. */
     serviceTypesError: string | null;
     /**
-     * Why the database could not be read, or null. Links, numbers and notes
-     * are then unknown, and the to-dos that need it are left out.
+     * Why the database could not be read, or null. Links and numbers are
+     * then unknown, and the to-dos that need it are left out.
      */
     databaseError: string | null;
     /** The song sync's latest run, finished or not; null before the first, or when it cannot be read. */
@@ -179,28 +148,18 @@ type NextPlanRead =
           serviceType: ServiceType;
           plan: Plan | null;
           items: PlanItemWithSong[];
-          categories: ItemNoteCategoriesRead;
       }
     | { ok: false; serviceType: ServiceType; error: string };
 
-/** Read a service type's next plan, its items and its categories. Never rejects: a failure is logged. */
+/** Read a service type's next plan and its items. Never rejects: a failure is logged. */
 async function readNextPlan(serviceType: ServiceType): Promise<NextPlanRead> {
     try {
         const plan = await getNextPlan(serviceType.id);
         if (plan === null) {
-            return {
-                ok: true,
-                serviceType,
-                plan: null,
-                items: [],
-                categories: { ok: true, categories: [] },
-            };
+            return { ok: true, serviceType, plan: null, items: [] };
         }
-        const [{ items }, categories] = await Promise.all([
-            getPlanItems(serviceType.id, plan.id),
-            readItemNoteCategories(serviceType.id),
-        ]);
-        return { ok: true, serviceType, plan, items, categories };
+        const { items } = await getPlanItems(serviceType.id, plan.id);
+        return { ok: true, serviceType, plan, items };
     } catch (error) {
         console.error(`Failed to load the next plan of service type ${serviceType.id}:`, error);
         return { ok: false, serviceType, error: errorMessage(error) };
@@ -278,11 +237,10 @@ function readHistory(now: Date): DashboardHistory | null {
     }
 }
 
-/** A next plan's song items, with their links, numbers and notes. */
+/** A next plan's song items, with their links and numbers. */
 function dashboardSongs(
     items: readonly PlanItemWithSong[],
     links: ScheduleCatalogState,
-    hymnNotes: HymnNoteStatus,
     settings: AppSettings
 ): DashboardSong[] {
     return items
@@ -300,7 +258,6 @@ function dashboardSongs(
                     link.kind === "linked"
                         ? formatScheduleNumbers(link.match.entries, settings.numberSeparator)
                         : "",
-                note: hymnNoteDiffFor(hymnNotes, item.id),
             };
         });
 }
@@ -310,14 +267,6 @@ function planTodos(entry: Extract<DashboardServiceType, { status: "plan" }>): Da
     const serviceType = { id: entry.serviceType.id, name: entry.serviceType.name };
     const plan = { id: entry.plan.id, dates: entry.plan.dates, shortDates: entry.plan.shortDates };
     const todos: DashboardTodo[] = [];
-    if (entry.hymnNotes.kind === "no-category") {
-        todos.push({
-            kind: "missing-category",
-            serviceType,
-            categoryName: entry.hymnNotes.categoryName,
-            message: entry.hymnNotes.message,
-        });
-    }
     const unlinked = new Map<string, { itemId: string; title: string; pcoSongId: string }>();
     for (const song of entry.songs) {
         if (song.link.kind === "unlinked" && !unlinked.has(song.link.pcoSongId)) {
@@ -330,9 +279,6 @@ function planTodos(entry: Extract<DashboardServiceType, { status: "plan" }>): Da
     }
     if (unlinked.size > 0) {
         todos.push({ kind: "songs-not-in-catalog", serviceType, plan, songs: [...unlinked.values()] });
-    }
-    if (entry.notesToSync > 0) {
-        todos.push({ kind: "notes-out-of-date", serviceType, plan, count: entry.notesToSync });
     }
     return todos;
 }
@@ -385,7 +331,6 @@ export async function getDashboard(now: Date = new Date()): Promise<Dashboard> {
 
     const items = reads.flatMap((read) => (read.ok ? read.items : []));
     const links = readCatalogLinks(items);
-    const ownedNoteIds = readAppWrittenNoteIds(items);
     const { settings, error: settingsError } = getSettings();
     const state = readCatalogState(settings);
 
@@ -396,23 +341,11 @@ export async function getDashboard(now: Date = new Date()): Promise<Dashboard> {
         if (read.plan === null) {
             return { status: "no-plan", serviceType: read.serviceType };
         }
-        const hymnNotes = planHymnNoteStatus({
-            serviceTypeName: read.serviceType.name,
-            items: read.items,
-            catalog: links.catalog,
-            catalogError: links.catalogError,
-            categories: read.categories,
-            settings,
-            settingsError,
-            ownedNoteIds,
-        });
         return {
             status: "plan",
             serviceType: read.serviceType,
             plan: read.plan,
-            songs: dashboardSongs(read.items, links, hymnNotes, settings),
-            hymnNotes,
-            notesToSync: hymnNotes.kind === "ready" ? hymnNotesToSync(hymnNotes.items).length : 0,
+            songs: dashboardSongs(read.items, links, settings),
         };
     });
 

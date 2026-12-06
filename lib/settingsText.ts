@@ -1,7 +1,6 @@
 import { formatCopyrightText } from "./copyright";
 import { renderCreditLine } from "./credits";
 import type { ServiceType } from "./domain";
-import { formatHymnNote } from "./hymnNotes";
 import { formatPlanEmailSubject } from "./planEmail";
 import { recipientCount } from "./planEmailText";
 import { describeRepeatWarning } from "./repeatWarnings";
@@ -13,7 +12,6 @@ import {
     parseCreditRole,
     parseEmailAddress,
     parseSetting,
-    type HymnNoteSettings,
     type ScheduleHeaderLabels,
     type SettingIssue,
     type SettingKey,
@@ -22,8 +20,8 @@ import { splitRecipients } from "./settingsForms";
 
 /**
  * The Settings page's words: the previews of what a setting makes, the
- * header labels' defaults, how a service type's item note category stands,
- * and what a stored setting that no longer parses is. Pure and safe on both
+ * header labels' defaults, and what a stored setting that no longer parses
+ * is. Pure and safe on both
  * sides: the forms preview as the person types, and the cards are built from
  * what these return.
  */
@@ -32,7 +30,6 @@ import { splitRecipients } from "./settingsForms";
 export const SETTINGS_CARD_TITLES = {
     copyright: "Copyright",
     scheduleText: "Schedule text",
-    hymnalNotes: "Hymnal notes",
     credits: "Credits",
     email: "Email",
     repeatWarnings: "Repeat warnings",
@@ -49,14 +46,6 @@ export const SETTING_DESCRIPTIONS: Readonly<
         card: SETTINGS_CARD_TITLES.scheduleText,
     },
     numberSeparator: { label: "Number separator", card: SETTINGS_CARD_TITLES.scheduleText },
-    hymnNoteCategoryName: {
-        label: "Hymnal note category",
-        card: SETTINGS_CARD_TITLES.hymnalNotes,
-    },
-    hymnNoteIncludesTune: {
-        label: "Tune in hymnal notes",
-        card: SETTINGS_CARD_TITLES.hymnalNotes,
-    },
     creditRoles: { label: "Credit roles", card: SETTINGS_CARD_TITLES.credits },
     creditPhrases: { label: "Credit phrases", card: SETTINGS_CARD_TITLES.credits },
     emailRecipients: { label: "Email recipients", card: SETTINGS_CARD_TITLES.email },
@@ -76,8 +65,6 @@ function defaultInWords(key: SettingKey): string {
     switch (key) {
         case "scheduleHeaderLabels":
             return "no labels of its own, so each service type gets its default header";
-        case "hymnNoteIncludesTune":
-            return DEFAULT_SETTINGS.hymnNoteIncludesTune ? "yes" : "no";
         case "creditRoles":
             return DEFAULT_SETTINGS.creditRoles.join(", ");
         case "creditPhrases":
@@ -129,22 +116,14 @@ const SAMPLE_ENTRIES: readonly ScheduleEntry[] = [
     { label: "G-317", variantNote: null },
 ];
 
-/** The tune a preview names. */
-const SAMPLE_TUNE = "ST. ANNE";
-
 /**
- * A song's numbers as the schedule text and the hymnal notes write them,
+ * A song's numbers as the schedule text writes them,
  * with `separator` between: "R-396 / G-317". Null when `separator` is not
  * one the setting accepts (empty, too long), so there is nothing to show.
  */
 export function previewNumbers(separator: string): string | null {
     const parsed = parseSetting("numberSeparator", separator);
     return parsed.ok ? formatScheduleNumbers(SAMPLE_ENTRIES, parsed.value) : null;
-}
-
-/** A hymnal note as `settings` would write it: "R-396 / G-317", or "R-396 / G-317 · ST. ANNE" with the tune. */
-export function previewHymnNote(settings: HymnNoteSettings): string {
-    return formatHymnNote({ tuneName: SAMPLE_TUNE, entries: SAMPLE_ENTRIES }, settings) ?? "";
 }
 
 /**
@@ -225,8 +204,7 @@ export function headerLabelHint(defaultLabel: string | null): string {
  * How long the Settings page waits for Planning Center before it says so and
  * goes on without it. A page response that is still open holds up leaving
  * the page (the router's navigation waits for it), so a Planning Center
- * that hangs must not hold the page open for the 15 s of each of its
- * timeouts.
+ * that hangs must not hold the page open for the 15 s of its timeout.
  */
 export const PCO_WAIT_MS = 5000;
 
@@ -245,73 +223,6 @@ export const SERVICE_TYPES_UNAVAILABLE_TEXT =
 
 /** What the Schedule text card says when Planning Center has no service types. */
 export const NO_SERVICE_TYPES_TEXT = "Planning Center has no service types.";
-
-/** What the Hymnal notes card says when Planning Center could not give it the service types or their categories. */
-export const CATEGORIES_UNAVAILABLE_TEXT =
-    "Could not read the item note categories from Planning Center, so it is not known whether each service type has one. Reload the page to try again.";
-
-/** How a service type's item note category stands: what `describeCategoryLookup` reads. */
-export type CategoryLookupText =
-    | { status: "found"; category: { name: string } }
-    | { status: "missing"; message: string }
-    | { status: "ambiguous"; message: string }
-    | { status: "unavailable"; error: string };
-
-/** Shown as a state: fine, to be fixed, or not known. */
-export type CategoryTone = "ok" | "warning" | "error";
-
-/** How a service type's category is shown: a short status, and the sentence under it. */
-export interface CategoryStateText {
-    tone: CategoryTone;
-    /** A word or two that does not rely on colour: `Found as "Hymnal"`, "Missing". */
-    status: string;
-    /** What to know or do, or null when the status says it all. */
-    detail: string | null;
-}
-
-/** `text` as a sentence: a full stop is added unless it ends with one, or a ! or ?. */
-function withFullStop(text: string): string {
-    const trimmed = text.trim();
-    return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
-}
-
-/**
- * A service type's item note category for the hymnal notes, in words: found
- * (as Planning Center spells its name), missing (`lookup.message`, which
- * names the service type and the category), more than one of the name
- * (`lookup.message`, which names them; the sync refuses until all but one
- * are renamed), or not known because Planning Center would not say.
- */
-export function describeCategoryLookup(lookup: CategoryLookupText): CategoryStateText {
-    switch (lookup.status) {
-        case "found":
-            return { tone: "ok", status: `Found as "${lookup.category.name}"`, detail: null };
-        case "missing":
-            return { tone: "warning", status: "Missing", detail: lookup.message };
-        case "ambiguous":
-            return { tone: "warning", status: "More than one", detail: lookup.message };
-        case "unavailable":
-            return {
-                tone: "error",
-                status: "Could not be checked",
-                detail: `Its item note categories could not be read: ${withFullStop(lookup.error)}`,
-            };
-    }
-}
-
-/** The sentence over the list of service types: which category is being looked for. */
-export function categoryLookupIntro(categoryName: string): string {
-    return `Looking for an item note category named "${categoryName}" in each service type.`;
-}
-
-/**
- * How to make the category the hymnal notes go in, for a service type that
- * lacks it: the API cannot create one, so it is done in Planning Center's
- * web app, once for each service type. Says only what is known of where.
- */
-export function missingCategoryHelp(categoryName: string): string {
-    return `Planning Center does not let this app create an item note category, so create it in Planning Center's web app (Services › Plans › item notes): add one named "${categoryName}" to each service type marked Missing, then reload this page.`;
-}
 
 /** What each credit role's fieldset is called: the first two are the words' and the music's. */
 export function creditRoleLegend(index: number): string {

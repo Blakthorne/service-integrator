@@ -38,7 +38,6 @@ import {
     saveCopyrightAction,
     saveCreditsAction,
     saveEmailAction,
-    saveHymnalNotesAction,
     saveNewSongCreditsAction,
     saveRepeatWarningsAction,
     saveScheduleTextAction,
@@ -312,12 +311,6 @@ const FORM_ACTIONS = [
         "saveScheduleTextAction",
         saveScheduleTextAction,
         { numberSeparator: " / ", "headerLabel-1405391": "Sunday AM" },
-        SETTINGS_PAGES,
-    ],
-    [
-        "saveHymnalNotesAction",
-        saveHymnalNotesAction,
-        { hymnNoteCategoryName: "Hymnal", hymnNoteIncludesTune: "no" },
         SETTINGS_PAGES,
     ],
     [
@@ -638,58 +631,6 @@ describe("saveScheduleTextAction", () => {
         });
         expect(saveSettings).not.toHaveBeenCalled();
         expect(revalidatePath).not.toHaveBeenCalled();
-    });
-});
-
-describe("saveHymnalNotesAction", () => {
-    test("saves the category trimmed and the tune as a yes or no", async () => {
-        const state = await saveHymnalNotesAction(
-            formWith({ hymnNoteCategoryName: " Hymn Numbers ", hymnNoteIncludesTune: "yes" })
-        );
-
-        expect(saveSettings).toHaveBeenCalledWith({
-            hymnNoteCategoryName: "Hymn Numbers",
-            hymnNoteIncludesTune: true,
-        });
-        expect(state).toEqual({
-            status: "success",
-            message: "Saved.",
-            values: { hymnNoteCategoryName: "Hymn Numbers", hymnNoteIncludesTune: "yes" },
-        });
-    });
-
-    test("refuses a blank category, on its field, and saves nothing", async () => {
-        const state = await saveHymnalNotesAction(
-            formWith({ hymnNoteCategoryName: "   ", hymnNoteIncludesTune: "no" })
-        );
-
-        expect(state).toEqual({
-            status: "error",
-            message: FIX_FIELDS,
-            fieldErrors: {
-                hymnNoteCategoryName: {
-                    message: "Enter the name of the item note category, such as Hymnal.",
-                },
-            },
-            values: { hymnNoteCategoryName: "   ", hymnNoteIncludesTune: "no" },
-        });
-        expect(saveSettings).not.toHaveBeenCalled();
-    });
-
-    test("refuses a tune that is neither yes nor no", async () => {
-        const state = await saveHymnalNotesAction(
-            formWith({ hymnNoteCategoryName: "Hymnal", hymnNoteIncludesTune: "maybe" })
-        );
-
-        expect(state).toMatchObject({
-            status: "error",
-            fieldErrors: {
-                hymnNoteIncludesTune: {
-                    message: "Whether the note names the tune must be yes or no.",
-                },
-            },
-        });
-        expect(saveSettings).not.toHaveBeenCalled();
     });
 });
 

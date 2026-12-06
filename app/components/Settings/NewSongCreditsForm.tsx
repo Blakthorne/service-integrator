@@ -15,8 +15,9 @@ interface NewSongCreditsFormProps {
 
 /**
  * The New songs' credits card's form: whether the app labels new songs'
- * authors by itself. The yes or no is posted through a hidden field, as the
- * Hymnal notes form's is; the action turns it into when it was turned on.
+ * authors by itself. The yes or no is posted through a hidden field, since
+ * an unchecked box posts nothing; the action turns it into when it was
+ * turned on.
  * While it is on, the form says since when.
  */
 export default function NewSongCreditsForm({ since }: NewSongCreditsFormProps) {

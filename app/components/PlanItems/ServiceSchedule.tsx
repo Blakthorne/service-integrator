@@ -7,8 +7,6 @@ import type {
     PlanItemWithSong,
     ScheduleSelection,
 } from "@/lib/domain";
-import { cardNoteBadge } from "@/lib/hymnNoteText";
-import { hymnNoteDiffFor, type HymnNoteStatus } from "@/lib/hymnNotes";
 import type { RepeatWarning } from "@/lib/repeatWarnings";
 import {
     catalogUnavailableMessage,
@@ -41,8 +39,6 @@ export interface ServiceScheduleProps {
     selectionsError: string | null;
     /** Why the settings could not be read, or null; the tab then says the text uses the defaults. */
     settingsError: string | null;
-    /** The plan's hymnal notes against its category, for each card's note status. */
-    hymnNoteStatus: HymnNoteStatus;
     /** How the saves of the changed songs stand, by item ID (see `SelectionSaveState`). */
     saves: Readonly<Record<string, SelectionSaveState>>;
     /**
@@ -72,13 +68,13 @@ export interface ServiceScheduleProps {
 
 /**
  * The Service Schedule tab: a card per song item, in sequence order, with
- * its numbers from its catalog link or a way to link it, its hymnal note's
- * status, a warning when its song was sung lately, and the choices for its
- * line (see `ScheduleSongCard`); a "Copy All" button for the schedule
- * text, with the header and separator from the settings; and quiet banners
- * when the catalog, the saved choices or the settings cannot be read. It
- * holds no selections itself; they come in with `items`, with how
- * their saves stand in `saves`, and changes go out through the callbacks.
+ * its numbers from its catalog link or a way to link it, a warning when its
+ * song was sung lately, and the choices for its line (see
+ * `ScheduleSongCard`); a "Copy All" button for the schedule text, with the
+ * header and separator from the settings; and quiet banners when the
+ * catalog, the saved choices or the settings cannot be read. It holds no
+ * selections itself; they come in with `items`, with how their saves stand
+ * in `saves`, and changes go out through the callbacks.
  */
 export default function ServiceSchedule({
     items,
@@ -87,7 +83,6 @@ export default function ServiceSchedule({
     catalogError,
     selectionsError,
     settingsError,
-    hymnNoteStatus,
     saves,
     repeatWarnings,
     serviceTypeName,
@@ -140,7 +135,6 @@ export default function ServiceSchedule({
                             key={item.id}
                             item={item}
                             view={scheduleSongView(item, catalogState)}
-                            noteBadge={cardNoteBadge(hymnNoteDiffFor(hymnNoteStatus, item.id))}
                             saveState={saves[item.id] ?? null}
                             repeatWarning={
                                 Object.hasOwn(repeatWarnings, item.id) ? repeatWarnings[item.id] : null

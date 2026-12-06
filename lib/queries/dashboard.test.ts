@@ -16,12 +16,9 @@ import {
 import {
     PCO_BASE,
     calledUrls,
-    itemNoteCategoryResource,
-    itemNoteResource,
     itemResource,
     json,
     listPage,
-    noteLinks,
     planResource,
     serviceTypeResource,
     songResource,
@@ -42,7 +39,6 @@ const EVENING = "1486055";
 const ARCHIVED = "1300000";
 const AM_PLAN = "81234567";
 const PM_PLAN = "81234568";
-const HYMNAL = "503";
 
 const NOW = new Date("2026-10-04T12:00:00.000Z");
 const MINUTE_MS = 60 * 1000;
@@ -51,16 +47,15 @@ const urls = {
     serviceTypes: `${PCO_BASE}/service_types?per_page=100`,
     next: (st: string) => `${PCO_BASE}/service_types/${st}/plans?filter=future&order=sort_date&per_page=25`,
     items: (st: string, plan: string) =>
-        `${PCO_BASE}/service_types/${st}/plans/${plan}/items?include=song,item_notes&per_page=100`,
-    categories: (st: string) => `${PCO_BASE}/service_types/${st}/item_note_categories?per_page=100`,
+        `${PCO_BASE}/service_types/${st}/plans/${plan}/items?include=song&per_page=100`,
 };
 
 const songLink = (id: string) => ({ song: { data: { type: "Song" as const, id } } });
 
 /**
  * Sunday morning's next plan:
- * 1. O God, Our Help (song 77, at R-396 and G-317), its hymnal note in step;
- * 2. Amazing Grace (song 88, at R-12), with no note;
+ * 1. O God, Our Help (song 77, at R-396 and G-317);
+ * 2. Amazing Grace (song 88, at R-12);
  * 3. and 4. a song not in the catalog (99), twice;
  * 5. a song set aside on Reconcile (66);
  * 6. a song item with no Planning Center song;
@@ -69,10 +64,7 @@ const songLink = (id: string) => ({ song: { data: { type: "Song" as const, id } 
 function morningItems() {
     return listPage(
         [
-            itemResource("1", { title: "O God, Our Help", sequence: 1 }, {
-                ...songLink("77"),
-                ...noteLinks("9001"),
-            }),
+            itemResource("1", { title: "O God, Our Help", sequence: 1 }, songLink("77")),
             itemResource("2", { title: "Amazing Grace", sequence: 2 }, songLink("88")),
             itemResource("3", { title: "New Song", sequence: 3 }, songLink("99")),
             itemResource("4", { title: "New Song (reprise)", sequence: 4 }, songLink("99")),
@@ -86,7 +78,6 @@ function morningItems() {
                 songResource("88", { title: "Amazing Grace" }),
                 songResource("99", { title: "New Song" }),
                 songResource("66", { title: "Ignored Chorus" }),
-                itemNoteResource("9001", { category_name: "Hymnal", content: "R-396 / G-317" }, HYMNAL),
             ],
         }
     );
@@ -99,15 +90,7 @@ function eveningItems() {
     });
 }
 
-function categories(...names: string[]) {
-    return listPage(
-        names.map((name, i) =>
-            itemNoteCategoryResource(name === "Hymnal" ? HYMNAL : String(510 + i), { name })
-        )
-    );
-}
-
-/** Two service types and an archived one; the evening has no Hymnal category. */
+/** Two service types and an archived one. */
 function routes(): Record<string, unknown> {
     return {
         [urls.serviceTypes]: listPage([
@@ -123,8 +106,6 @@ function routes(): Record<string, unknown> {
         ]),
         [urls.items(MORNING, AM_PLAN)]: morningItems(),
         [urls.items(EVENING, PM_PLAN)]: eveningItems(),
-        [urls.categories(MORNING)]: categories("Band", "Hymnal"),
-        [urls.categories(EVENING)]: categories("Band"),
     };
 }
 
@@ -186,7 +167,7 @@ afterEach(() => {
 });
 
 describe("getDashboard", () => {
-    test("loads each service type's next plan, its items and its categories in seven requests", async () => {
+    test("loads each service type's next plan, and its items in five requests", async () => {
         const fetchMock = stubFetchRoutes(routes());
 
         const dashboard = await getDashboard(NOW);
@@ -198,8 +179,6 @@ describe("getDashboard", () => {
                 urls.next(EVENING),
                 urls.items(MORNING, AM_PLAN),
                 urls.items(EVENING, PM_PLAN),
-                urls.categories(MORNING),
-                urls.categories(EVENING),
             ].sort()
         );
         expect(dashboard.serviceTypes.map(({ status, serviceType }) => [serviceType.name, status])).toEqual([
@@ -212,31 +191,28 @@ describe("getDashboard", () => {
         expect(dashboard.lastSync).toMatchObject({ kind: "pco-songs", ok: true, message: "Synced 397 songs" });
     });
 
-    test("gives each song item its link, numbers and note, in sequence order", async () => {
+    test("gives each song item its link and numbers, in sequence order", async () => {
         stubFetchRoutes(routes());
 
         const morning = planEntry(await getDashboard(NOW), MORNING);
 
         expect(
-            morning.songs.map(({ itemId, title, pcoSongId, link, numbers, note }) => [
+            morning.songs.map(({ itemId, title, pcoSongId, link, numbers }) => [
                 itemId,
                 title,
                 pcoSongId,
                 link.kind,
                 numbers,
-                note?.action ?? null,
             ])
         ).toEqual([
-            ["1", "O God, Our Help", "77", "linked", "R-396 / G-317", "unchanged"],
-            ["2", "Amazing Grace", "88", "linked", "R-12", "create"],
-            ["3", "New Song", "99", "unlinked", "", "none"],
-            ["4", "New Song (reprise)", "99", "unlinked", "", "none"],
-            ["5", "Ignored Chorus", "66", "ignored", "", "none"],
-            ["6", "Offering", null, "no-song", "", "none"],
+            ["1", "O God, Our Help", "77", "linked", "R-396 / G-317"],
+            ["2", "Amazing Grace", "88", "linked", "R-12"],
+            ["3", "New Song", "99", "unlinked", ""],
+            ["4", "New Song (reprise)", "99", "unlinked", ""],
+            ["5", "Ignored Chorus", "66", "ignored", ""],
+            ["6", "Offering", null, "no-song", ""],
         ]);
         expect(morning.songs[0].link).toMatchObject({ kind: "linked", match: { title: "O God, Our Help in Ages Past", tuneName: "ST. ANNE" } });
-        expect(morning.hymnNotes).toMatchObject({ kind: "ready", category: { id: HYMNAL } });
-        expect(morning.notesToSync).toBe(1);
     });
 
     test("an unlinked song carries its suggestions, for a Link", async () => {
@@ -256,11 +232,9 @@ describe("getDashboard", () => {
         stubFetchRoutes(routes());
         const morning = planEntry(await getDashboard(NOW), MORNING);
         expect(morning.songs[0].numbers).toBe("R-396, G-317");
-        // The note in step said "R-396 / G-317": with the new separator it differs.
-        expect(morning.songs[0].note?.action).toBe("update");
     });
 
-    test("lists what needs doing: songs not in the catalog, notes to sync, a missing category", async () => {
+    test("lists what needs doing: songs not in the catalog", async () => {
         stubFetchRoutes(routes());
 
         const { todos } = await getDashboard(NOW);
@@ -273,18 +247,6 @@ describe("getDashboard", () => {
                 serviceType: { id: MORNING, name: "Sunday Morning" },
                 plan: am,
                 songs: [{ itemId: "3", title: "New Song", pcoSongId: "99" }],
-            },
-            {
-                kind: "notes-out-of-date",
-                serviceType: { id: MORNING, name: "Sunday Morning" },
-                plan: am,
-                count: 1,
-            },
-            {
-                kind: "missing-category",
-                serviceType: { id: EVENING, name: "Sunday Evening" },
-                categoryName: "Hymnal",
-                message: 'Create an item note category named "Hymnal" in Planning Center for Sunday Evening.',
             },
             {
                 kind: "songs-not-in-catalog",
@@ -304,8 +266,8 @@ describe("getDashboard", () => {
             status: "no-plan",
             serviceType: expect.objectContaining({ id: EVENING }),
         });
-        expect(calledUrls(fetchMock)).not.toContain(urls.categories(EVENING));
-        expect(calledUrls(fetchMock)).toHaveLength(5);
+        expect(calledUrls(fetchMock)).not.toContain(urls.items(EVENING, PM_PLAN));
+        expect(calledUrls(fetchMock)).toHaveLength(4);
     });
 
     test("a service type that fails is a warning, never an exception", async () => {
@@ -323,7 +285,7 @@ describe("getDashboard", () => {
             serviceType: expect.objectContaining({ id: EVENING }),
             error: expect.stringContaining("status: 500"),
         });
-        expect(dashboard.todos.map(({ kind }) => kind)).toEqual(["songs-not-in-catalog", "notes-out-of-date"]);
+        expect(dashboard.todos.map(({ kind }) => kind)).toEqual(["songs-not-in-catalog"]);
         expect(consoleError).toHaveBeenCalledWith(
             `Failed to load the next plan of service type ${EVENING}:`,
             expect.objectContaining({ status: 500 })
@@ -335,19 +297,6 @@ describe("getDashboard", () => {
         stubFetchRoutes({ ...routes(), [urls.next(MORNING)]: () => json({}, { status: 503 }) });
         const dashboard = await getDashboard(NOW);
         expect(dashboard.serviceTypes.map(({ status }) => status)).toEqual(["failed", "plan"]);
-    });
-
-    test("categories that cannot be read leave the plan, without its notes", async () => {
-        vi.spyOn(console, "error").mockImplementation(() => {});
-        stubFetchRoutes({ ...routes(), [urls.categories(MORNING)]: () => json({}, { status: 500 }) });
-
-        const dashboard = await getDashboard(NOW);
-        const morning = planEntry(dashboard, MORNING);
-
-        expect(morning.hymnNotes).toMatchObject({ kind: "unavailable", reason: "categories" });
-        expect(morning.songs.map(({ note }) => note)).toEqual([null, null, null, null, null, null]);
-        expect(morning.notesToSync).toBe(0);
-        expect(dashboard.todos.map(({ kind }) => kind)).not.toContain("notes-out-of-date");
     });
 
     test("never throws when the service types cannot be read: says why, and keeps the database's to-dos", async () => {
@@ -363,15 +312,14 @@ describe("getDashboard", () => {
         expect(dashboard.todos).toEqual([{ kind: "empty-catalog" }]);
     });
 
-    test("asks the database fourteen queries at most, however many plans and songs", async () => {
+    test("asks the database thirteen queries at most, however many plans and songs", async () => {
         stubFetchRoutes(routes());
         const prepare = vi.spyOn(db, "prepare");
         await getDashboard(NOW);
         // Seven for the links of both plans' songs (suggestions included),
-        // one for which of their notes the app wrote, one each for the
-        // settings, the song sync and the catalog's size, and three for the
-        // plan history's figures.
-        expect(prepare).toHaveBeenCalledTimes(14);
+        // one each for the settings, the song sync and the catalog's size,
+        // and three for the plan history's figures.
+        expect(prepare).toHaveBeenCalledTimes(13);
     });
 
     test("asks three more with labelling new songs on, for the new songs that need a person", async () => {
@@ -379,7 +327,7 @@ describe("getDashboard", () => {
         stubFetchRoutes(routes());
         const prepare = vi.spyOn(db, "prepare");
         await getDashboard(NOW);
-        expect(prepare).toHaveBeenCalledTimes(17);
+        expect(prepare).toHaveBeenCalledTimes(16);
     });
 });
 
@@ -550,7 +498,7 @@ describe("getDashboard's to-dos for the catalog and the song sync", () => {
 });
 
 describe("getDashboard without a database", () => {
-    test("shows the plans without links, numbers or notes, and says why", async () => {
+    test("shows the plans without links or numbers, and says why", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         getDb.mockImplementation(() => {
             throw new Error("Could not open the database at /srv/data/x: denied");
@@ -569,12 +517,6 @@ describe("getDashboard without a database", () => {
             "unknown",
             "no-song",
         ]);
-        // The settings cannot be read either, so the category's name is not
-        // known: the notes are not compared, and no category is asked for.
-        expect(morning.status === "plan" && morning.hymnNotes).toMatchObject({
-            kind: "unavailable",
-            reason: "settings",
-        });
         expect(dashboard.lastSync).toBeNull();
         expect(dashboard.todos).toEqual([]);
     });

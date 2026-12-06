@@ -14,7 +14,6 @@ import type {
     ScheduleSelection,
     ServiceType,
 } from "@/lib/domain";
-import { planHymnNoteStatus, type HymnNoteStatus } from "@/lib/hymnNotes";
 import {
     getAllPlans,
     getPlan,
@@ -28,7 +27,6 @@ import { TOP_SUGGESTIONS, buildCatalogIndex, suggestLinks } from "@/lib/reconcil
 import { repeatWarningFor, repeatWindowStart, type RepeatWarning } from "@/lib/repeatWarnings";
 import { planTextSettings, type PlanTextSettings } from "@/lib/settings";
 import { createTtlCache } from "@/lib/ttlCache";
-import { readAppWrittenNoteIds, readItemNoteCategories } from "./hymnNotes";
 import { getScheduleSelections } from "./selections";
 import { getSettings } from "./settings";
 
@@ -110,13 +108,6 @@ export interface PlanDetail extends PlanData {
      * `scheduleSettings` then holds the defaults, today's text.
      */
     settingsError: string | null;
-    /**
-     * The plan's hymnal notes against its service type's category (see
-     * `planHymnNoteStatus`): each song item's diff when the category is
-     * found, or why it cannot be compared: no such category, or the
-     * categories or the catalog could not be read.
-     */
-    hymnNoteStatus: HymnNoteStatus;
     /**
      * The song items that repeat a song sung lately, by item id: the past
      * plan (dated before today) its Planning Center song was last sung in,
@@ -283,24 +274,18 @@ function readRepeatWarnings(
 }
 
 /**
- * Load a plan, its service type and its items, and the service type's item
- * note categories, in parallel (four requests); then find the songs'
- * catalog links and suggestions, the plan's saved choices, the settings,
- * which of its notes the app wrote and which of its songs were sung lately
- * in the database (at most ten queries, eleven when its song items have
- * notes), and compare the hymnal notes. PCO errors in the plan, its service
+ * Load a plan, its service type and its items, in parallel (three
+ * requests); then find the songs' catalog links and suggestions, the plan's
+ * saved choices, the settings and which of its songs were sung lately in
+ * the database (at most ten queries). PCO errors in the plan, its service
  * type or its items pass through (wrap the call in orNotFound to turn a
- * missing plan into a 404). Nothing else does: categories or a database that
- * cannot be read leave the plan without what they would give, each with the
- * reason (`catalogError`, `selectionsError`, `settingsError`,
- * `hymnNoteStatus`).
+ * missing plan into a 404). Nothing else does: a database that cannot be
+ * read leaves the plan without what it would give, with the reason
+ * (`catalogError`, `selectionsError`, `settingsError`).
  */
 export const getPlanDetail = cache(
     async (serviceTypeId: string, planId: string): Promise<PlanDetail> => {
-        const [{ plan, serviceType, items }, categories] = await Promise.all([
-            getPlanData(serviceTypeId, planId),
-            readItemNoteCategories(serviceTypeId),
-        ]);
+        const { plan, serviceType, items } = await getPlanData(serviceTypeId, planId);
         const links = readPlanCatalogLinks(serviceTypeId, planId, items);
         const { settings, error: settingsError } = getSettings();
         return {
@@ -311,16 +296,6 @@ export const getPlanDetail = cache(
             ...readPlanSelections(serviceTypeId, planId, items),
             scheduleSettings: planTextSettings(settings, serviceType),
             settingsError,
-            hymnNoteStatus: planHymnNoteStatus({
-                serviceTypeName: serviceType.name,
-                items,
-                catalog: links.catalog,
-                catalogError: links.catalogError,
-                categories,
-                settings,
-                settingsError,
-                ownedNoteIds: readAppWrittenNoteIds(items),
-            }),
             repeatWarnings: readRepeatWarnings(plan.id, items, settings.repeatWarningWeeks),
         };
     }

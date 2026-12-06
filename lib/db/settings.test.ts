@@ -37,12 +37,12 @@ describe("writeSettings", () => {
     test("stores each value as JSON under its key", () => {
         writeSettings(
             db,
-            { ccliLicenseNumber: "7654321", hymnNoteIncludesTune: true, scheduleHeaderLabels: { "1": "AM" } },
+            { ccliLicenseNumber: "7654321", repeatWarningWeeks: 4, scheduleHeaderLabels: { "1": "AM" } },
             T0
         );
         expect(listStoredSettings(db)).toEqual([
             { key: "ccliLicenseNumber", value: '"7654321"', updatedAt: T0.toISOString() },
-            { key: "hymnNoteIncludesTune", value: "true", updatedAt: T0.toISOString() },
+            { key: "repeatWarningWeeks", value: "4", updatedAt: T0.toISOString() },
             { key: "scheduleHeaderLabels", value: '{"1":"AM"}', updatedAt: T0.toISOString() },
         ]);
     });

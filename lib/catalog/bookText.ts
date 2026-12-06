@@ -25,7 +25,7 @@ export const ADD_BOOK_ID = "add-book";
 
 /** The notice at the top of the page of a book that is not in use. */
 export const NOT_IN_USE_NOTICE =
-    "This book is not in use. Its entries are still listed here, but they are left out of the schedule text, the hymnal notes and the songs list's book filter. Edit the book to put it back in use.";
+    "This book is not in use. Its entries are still listed here, but they are left out of the schedule text and the songs list's book filter. Edit the book to put it back in use.";
 
 /**
  * What the page of a book without numbers says about its order: its entries

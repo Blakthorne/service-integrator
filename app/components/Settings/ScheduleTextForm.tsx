@@ -78,7 +78,7 @@ export default function ScheduleTextForm({ rows, numberSeparator }: ScheduleText
                 name={NUMBER_SEPARATOR_FIELD}
                 label="Number separator"
                 hint={
-                    'What goes between a song\'s numbers, in this text and in the hymnal notes. Spaces count: the default is " / ", a slash with a space on each side.'
+                    'What goes between a song\'s numbers in this text. Spaces count: the default is " / ", a slash with a space on each side.'
                 }
                 value={separator}
                 onChange={(value) => form.setValue(NUMBER_SEPARATOR_FIELD, value)}

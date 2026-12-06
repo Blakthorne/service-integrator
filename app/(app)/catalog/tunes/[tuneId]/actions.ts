@@ -118,7 +118,8 @@ function refused<P extends string>({ message, fieldErrors }: FormRefusal<P>, val
  * Every page that shows what a change to a tune changes: the catalog's
  * pages (the tune's, its songs', the lists and the books), the plan pages
  * (their catalog songs name the tune, and their suggestions are matched by
- * tune names) and the dashboard (a hymnal note may name the tune).
+ * tune names) and the dashboard (a merge of tunes merges their songs, which
+ * moves the entries and Planning Center links its numbers come from).
  */
 function revalidateTuneEdits(): void {
     revalidatePath(routes.catalog(), "layout");

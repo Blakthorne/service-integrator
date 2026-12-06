@@ -1,23 +1,10 @@
 import Link from "next/link";
-import {
-    NEXT_PLAN_FAILED_TEXT,
-    NO_NEXT_PLAN_TEXT,
-    planNotesSummary,
-    type PlanNotesSummary,
-} from "@/lib/dashboard";
+import { NEXT_PLAN_FAILED_TEXT, NO_NEXT_PLAN_TEXT } from "@/lib/dashboard";
 import { planLabel } from "@/lib/planLabel";
 import type { DashboardServiceType } from "@/lib/queries/dashboard";
 import { routes } from "@/lib/routes";
 import PlanSongs from "./PlanSongs";
 import { CARD_CLASS, HEADING_LINK_CLASS, LINK_CLASS } from "./styles";
-
-/** The colour of each tone of a plan card's line on its hymnal notes. */
-const SUMMARY_CLASSES: Readonly<Record<PlanNotesSummary["tone"], string>> = {
-    ok: "text-green-700 dark:text-green-300",
-    attention: "text-amber-700 dark:text-amber-300",
-    warning: "text-amber-700 dark:text-amber-300",
-    muted: "text-gray-600 dark:text-gray-300",
-};
 
 /** The top of a card, holding its heading. */
 function CardHeader({ children }: { children: React.ReactNode }) {
@@ -37,8 +24,8 @@ interface NextPlanCardProps {
  * A service type's next plan, as a card named by its heading:
  *
  * - with a plan: the plan's label, linking to the plan; its song items in
- *   order, each with its numbers and hymnal note (`PlanSongs`); a line on
- *   the hymnal notes; and a link to the Schedule tab;
+ *   order, each with its numbers (`PlanSongs`); and a link to the Schedule
+ *   tab;
  * - without one: the service type's name and "No upcoming plan";
  * - when its next plan could not be read: the name and a quiet warning,
  *   as the plans list gives.
@@ -76,7 +63,6 @@ export default function NextPlanCard({ entry }: NextPlanCardProps) {
     const { serviceType, plan, songs } = entry;
     const label = planLabel(plan, serviceType);
     const scheduleHref = routes.planSchedule(serviceType.id, plan.id);
-    const summary = planNotesSummary(entry);
 
     return (
         <section aria-labelledby={headingId} className={CARD_CLASS}>
@@ -96,7 +82,6 @@ export default function NextPlanCard({ entry }: NextPlanCardProps) {
             </CardHeader>
             <PlanSongs songs={songs} scheduleHref={scheduleHref} />
             <div className="px-4 sm:px-6 py-3 border-t border-gray-200 dark:border-gray-700 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                {summary && <p className={`text-sm ${SUMMARY_CLASSES[summary.tone]}`}>{summary.text}</p>}
                 <Link
                     prefetch={false}
                     href={scheduleHref}

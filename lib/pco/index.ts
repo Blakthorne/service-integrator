@@ -33,7 +33,6 @@ export {
 export {
     fetchPlanItems,
     fetchPlanSongItems,
-    getItemNoteCategories,
     getPlanItems,
     type PlanItems,
 } from "./planItems";
@@ -46,15 +45,11 @@ export {
 } from "./tags";
 export {
     assignSongTags,
-    createItemNote,
     createSong,
     createSongItem,
-    deleteItemNote,
     reorderPlanItems,
-    updateItemNote,
     updateSong,
     type AssignedSongTags,
-    type DeletedItemNote,
     type NewPcoSong,
     type NewSongItem,
     type PcoSongChanges,

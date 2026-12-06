@@ -130,7 +130,7 @@ describe("what a book that is not in use does", () => {
     test("the form's hint says what it leaves out, and that it stays browsable", () => {
         expect(NOT_IN_USE_EXPLANATION).toContain("browsable");
         expect(NOT_IN_USE_EXPLANATION).toContain("schedule text");
-        expect(NOT_IN_USE_EXPLANATION).toContain("hymnal notes");
+        expect(NOT_IN_USE_EXPLANATION).not.toContain("hymnal notes");
         expect(NOT_IN_USE_EXPLANATION).toContain("book filter");
     });
 });

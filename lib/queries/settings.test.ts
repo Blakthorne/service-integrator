@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { listStoredSettings } from "@/lib/db/settings";
 import { openTestDb, seedSetting, seedWriteLog } from "@/lib/db/testing";
+import { PCO_BASE, json, listPage, serviceTypeResource, stubFetchRoutes, stubPcoCredentials } from "@/lib/pco/testing";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 
 const { getDb } = vi.hoisted(() => ({ getDb: vi.fn() }));
@@ -15,6 +16,7 @@ import {
     getRecentWrites,
     getSettings,
     getSettingsIssues,
+    readServiceTypes,
     saveSettings,
 } from "./settings";
 
@@ -50,9 +52,8 @@ describe("getSettings", () => {
     test("takes what is stored, and the default for a value that no longer parses", () => {
         seedSetting(db, "ccliLicenseNumber", "7654321");
         seedSetting(db, "numberSeparator", 3);
-        seedSetting(db, "hymnNoteIncludesTune", true);
         expect(getSettings()).toEqual({
-            settings: { ...DEFAULT_SETTINGS, ccliLicenseNumber: "7654321", hymnNoteIncludesTune: true },
+            settings: { ...DEFAULT_SETTINGS, ccliLicenseNumber: "7654321" },
             error: null,
         });
     });
@@ -106,27 +107,17 @@ describe("saveSettings", () => {
                     ccliLicenseNumber: " 7654321 ",
                     numberSeparator: ", ",
                     scheduleHeaderLabels: { "1405391": " Morning Worship ", "1486055": "" },
-                    hymnNoteCategoryName: " Hymn Numbers ",
-                    hymnNoteIncludesTune: true,
                 },
                 T0
             )
         ).toEqual({
             ok: true,
-            saved: [
-                "ccliLicenseNumber",
-                "numberSeparator",
-                "scheduleHeaderLabels",
-                "hymnNoteCategoryName",
-                "hymnNoteIncludesTune",
-            ],
+            saved: ["ccliLicenseNumber", "numberSeparator", "scheduleHeaderLabels"],
         });
         expect(getSettings().settings).toEqual({
             ccliLicenseNumber: "7654321",
             numberSeparator: ", ",
             scheduleHeaderLabels: { "1405391": "Morning Worship", "1486055": "" },
-            hymnNoteCategoryName: "Hymn Numbers",
-            hymnNoteIncludesTune: true,
             creditRoles: DEFAULT_SETTINGS.creditRoles,
             creditPhrases: DEFAULT_SETTINGS.creditPhrases,
             emailRecipients: DEFAULT_SETTINGS.emailRecipients,
@@ -170,13 +161,13 @@ describe("saveSettings", () => {
 
     test("refuses every invalid value at once, each by its key, and saves nothing", () => {
         expect(
-            saveSettings({ ccliLicenseNumber: "", numberSeparator: ", ", hymnNoteIncludesTune: "on" })
+            saveSettings({ ccliLicenseNumber: "", numberSeparator: "", repeatWarningWeeks: 4 })
         ).toEqual({
             ok: false,
             message: INVALID_SETTINGS_MESSAGE,
             fieldErrors: {
                 ccliLicenseNumber: "Enter the CCLI license number.",
-                hymnNoteIncludesTune: "Whether the note names the tune must be yes or no.",
+                numberSeparator: 'Enter what goes between a song\'s numbers, such as " / ".',
             },
         });
         expect(listStoredSettings(db)).toEqual([]);
@@ -234,5 +225,45 @@ describe("getRecentWrites", () => {
             ok: false,
             error: "Could not open the database at /srv/data/x: denied",
         });
+    });
+});
+
+describe("readServiceTypes", () => {
+    const serviceTypesUrl = `${PCO_BASE}/service_types?per_page=100`;
+
+    beforeEach(() => {
+        stubPcoCredentials();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+    });
+
+    test("is the service types that are not archived, in Planning Center's order", async () => {
+        stubFetchRoutes({
+            [serviceTypesUrl]: listPage([
+                serviceTypeResource({ name: "Sunday Morning" }, "1405391"),
+                serviceTypeResource({ name: "Old Service", archived_at: "2024-01-01T00:00:00Z" }, "1300000"),
+                serviceTypeResource({ name: "Sunday Evening", sequence: 2 }, "1486055"),
+            ]),
+        });
+
+        const read = await readServiceTypes();
+
+        expect(read.ok && read.serviceTypes.map(({ id, name }) => [id, name])).toEqual([
+            ["1405391", "Sunday Morning"],
+            ["1486055", "Sunday Evening"],
+        ]);
+    });
+
+    test("never rejects: a Planning Center failure is logged and comes back with its reason", async () => {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        stubFetchRoutes({ [serviceTypesUrl]: () => json({ errors: [] }, { status: 500 }) });
+
+        const read = await readServiceTypes();
+
+        expect(read).toEqual({ ok: false, error: expect.stringContaining("500") });
+        expect(logged).toHaveBeenCalledWith("Failed to read the service types:", expect.any(Error));
     });
 });

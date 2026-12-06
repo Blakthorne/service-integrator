@@ -5,7 +5,6 @@ export type PcoResourceKind =
     | "serviceTypes"
     | "plans"
     | "planItems"
-    | "itemNoteCategories"
     | "songs"
     | "arrangements"
     | "tags";
@@ -19,7 +18,6 @@ export const PCO_CACHE_POLICY: Readonly<Record<PcoResourceKind, RequestInit>> = 
     serviceTypes: { cache: "no-store" },
     plans: { cache: "no-store" },
     planItems: { cache: "no-store" },
-    itemNoteCategories: { cache: "no-store" },
     songs: { cache: "no-store" },
     arrangements: { cache: "no-store" },
     tags: { cache: "no-store" },

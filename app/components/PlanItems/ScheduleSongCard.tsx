@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import type { CatalogMatch, PlanItemWithSong, ScheduleSelection } from "@/lib/domain";
-import type { CardNoteBadge, HymnNoteShownState } from "@/lib/hymnNoteText";
 import { describeRepeatWarning, type RepeatWarning } from "@/lib/repeatWarnings";
 import { routes } from "@/lib/routes";
 import {
@@ -26,39 +25,6 @@ type ItemWithSelection = PlanItemWithSong & ScheduleSelection;
 
 /** Muted text under a card's title. */
 const NOTE_CLASS = "text-sm text-gray-600 dark:text-gray-400";
-
-/**
- * Each hymnal note status's badge colours, as the dashboard's: green in
- * sync, amber to be synced, grey for a note left alone, as the sync dialog
- * tags it. The words say the same, so colour is never the only sign.
- */
-const NOTE_BADGE_CLASSES: Readonly<Record<HymnNoteShownState, string>> = {
-    "in-sync":
-        "bg-green-50 text-green-800 ring-green-200 dark:bg-green-950 dark:text-green-200 dark:ring-green-900",
-    differs:
-        "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:ring-amber-900",
-    missing:
-        "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:ring-amber-900",
-    kept: "bg-gray-50 text-gray-700 ring-gray-200 dark:bg-gray-900 dark:text-gray-300 dark:ring-gray-700",
-};
-
-/** A card's hymnal note status, under its title: "Note in sync"; and, for a note left alone, why. */
-function NoteBadge({ badge }: { badge: CardNoteBadge }) {
-    return (
-        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span
-                className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${
-                    NOTE_BADGE_CLASSES[badge.state]
-                }`}
-            >
-                {badge.label}
-            </span>
-            {badge.detail !== null && (
-                <span className="text-xs text-gray-600 dark:text-gray-400">{badge.detail}</span>
-            )}
-        </p>
-    );
-}
 
 /**
  * A card's warning that its song was sung lately: "Sung Sep 20 (2 weeks
@@ -167,8 +133,6 @@ interface ScheduleSongCardProps {
     item: ItemWithSelection;
     /** Which card it is (see `scheduleSongView`). */
     view: ScheduleSongView;
-    /** Its hymnal note's status (see `cardNoteBadge`); null when there is nothing to say. */
-    noteBadge: CardNoteBadge | null;
     /** How the save of its choice stands; null when it is saved, or was never changed. */
     saveState: SelectionSaveState | null;
     /** The plan its song was last sung in, when that was lately; null for no warning. */
@@ -185,10 +149,9 @@ interface ScheduleSongCardProps {
 
 /**
  * A song item on the Schedule tab: its title, a warning when its song was
- * sung lately ("Sung Sep 20 (2 weeks ago)", linking to that plan), its
- * hymnal note's status (in sync, needs sync, missing, or left alone: a note
- * the app did not write), then what the catalog knows of it, then the
- * choices for its line in the schedule text.
+ * sung lately ("Sung Sep 20 (2 weeks ago)", linking to that plan), then
+ * what the catalog knows of it, then the choices for its line in the
+ * schedule text.
  *
  * - Linked: the catalog song's title and tune and its numbers
  *   (`EntryNumbers`); Numbers, Leave blank or Custom.
@@ -218,7 +181,6 @@ interface ScheduleSongCardProps {
 export default function ScheduleSongCard({
     item,
     view,
-    noteBadge,
     saveState,
     repeatWarning,
     numberSeparator,
@@ -277,7 +239,6 @@ export default function ScheduleSongCard({
                 {item.title}
             </h3>
             {repeatWarning !== null && <RepeatWarningLine warning={repeatWarning} />}
-            {noteBadge !== null && <NoteBadge badge={noteBadge} />}
             {view.kind === "linked" ? (
                 <LinkedSong match={view.match} />
             ) : view.kind === "unlinked" ? (

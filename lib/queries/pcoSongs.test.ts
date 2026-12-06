@@ -65,7 +65,7 @@ const urls = {
     plan: (st = ST, plan = PLAN) => `${PCO_BASE}/service_types/${st}/plans/${plan}`,
     serviceType: (st = ST) => `${PCO_BASE}/service_types/${st}`,
     planItems: (st = ST, plan = PLAN) =>
-        `${PCO_BASE}/service_types/${st}/plans/${plan}/items?include=song,item_notes&per_page=100`,
+        `${PCO_BASE}/service_types/${st}/plans/${plan}/items?include=song&per_page=100`,
     items: (st = ST, plan = PLAN) => `${PCO_BASE}/service_types/${st}/plans/${plan}/items`,
     serviceTypes: `${PCO_BASE}/service_types?per_page=100`,
     upcoming: (st: string) =>

@@ -1,4 +1,4 @@
-import type { HymnNoteCategories } from "@/lib/queries/hymnNotes";
+import type { ServiceTypesRead } from "@/lib/queries/settings";
 import type { AppSettings } from "@/lib/settings";
 import {
     NO_SERVICE_TYPES_TEXT,
@@ -26,29 +26,24 @@ export function ScheduleTextCardFallback() {
 interface ScheduleTextCardProps {
     settings: AppSettings;
     /**
-     * The service types, from the read the Hymnal notes card shares
-     * (`getHymnNoteCategories`, which never rejects). The page starts it
-     * before it renders, so this card streams in when it is back.
+     * The service types (`readServiceTypes`, which never rejects). The page
+     * starts the read before it renders, so this card streams in when it is
+     * back.
      */
-    categories: Promise<HymnNoteCategories>;
+    serviceTypes: Promise<ServiceTypesRead>;
 }
 
 /**
  * The Schedule text card of the Settings page: the header label of each
- * service type and the number separator of the Service Schedule tab's text
- * (and of the hymnal notes). It lists the service types from Planning
- * Center, so it waits for them, in a Suspense boundary of the page's; when
- * Planning Center cannot be reached it says so, never fails the page, and
- * the separator can still be saved, which keeps every label already saved.
+ * service type and the number separator of the Service Schedule tab's text.
+ * It lists the service types from Planning Center, so it waits for them, in
+ * a Suspense boundary of the page's; when Planning Center cannot be reached
+ * it says so, never fails the page, and the separator can still be saved,
+ * which keeps every label already saved.
  */
-export default async function ScheduleTextCard({ settings, categories }: ScheduleTextCardProps) {
-    const read = await categories;
-    const rows = read.ok
-        ? headerLabelRows(
-              read.serviceTypes.map(({ serviceType }) => serviceType),
-              settings.scheduleHeaderLabels
-          )
-        : [];
+export default async function ScheduleTextCard({ settings, serviceTypes }: ScheduleTextCardProps) {
+    const read = await serviceTypes;
+    const rows = read.ok ? headerLabelRows(read.serviceTypes, settings.scheduleHeaderLabels) : [];
 
     return (
         <SettingsCard

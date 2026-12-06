@@ -589,7 +589,7 @@ export interface SeedWriteLogFields {
 
 /**
  * Insert a row of the write log and return its id. By default it is a
- * hymnal note written to item 1 of plan 81234567 at 2026-10-04 12:00 UTC,
+ * plan item written to item 1 of plan 81234567 at 2026-10-04 12:00 UTC,
  * with an empty payload and result.
  */
 export function seedWriteLog(db: DatabaseSync, fields: SeedWriteLogFields = {}): number {
@@ -597,7 +597,7 @@ export function seedWriteLog(db: DatabaseSync, fields: SeedWriteLogFields = {}):
         db,
         "INSERT INTO write_log (at, kind, target, ok, payload, result) VALUES (?, ?, ?, ?, ?, ?)",
         fields.at ?? "2026-10-04T12:00:00.000Z",
-        fields.kind ?? "item-note",
+        fields.kind ?? "item",
         fields.target ?? "plan 81234567 item 1",
         (fields.ok ?? true) ? 1 : 0,
         JSON.stringify(fields.payload ?? {}),

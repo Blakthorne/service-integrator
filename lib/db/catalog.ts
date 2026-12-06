@@ -361,7 +361,7 @@ export function findCatalogSongLabel(
  * The catalog songs linked to these Planning Center songs, by Planning
  * Center song id, each with its hymn's title, its tune's name and its
  * labelled entries in book order: what a plan page shows beside its items,
- * and what the schedule text, the hymnal notes and the dashboard print.
+ * and what the schedule text and the dashboard print.
  * So the entries are those of the books in use only: a book that is not
  * active stays browsable, but its numbers are printed nowhere. Ids no song
  * is linked to are left out. Two queries, however many ids, and none for no

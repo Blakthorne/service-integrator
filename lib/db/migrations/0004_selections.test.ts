@@ -37,7 +37,7 @@ function select(
 /** Log a write, each column given or a valid default. */
 function log({
     at = AT,
-    kind = "item-note",
+    kind = "item",
     target = "plan 1 item 2",
     ok = 1,
     payload = "{}",

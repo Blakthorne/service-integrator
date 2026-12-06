@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { parsePcoId } from "@/lib/pco";
 import {
-    CATEGORY_NAME_MAX_LENGTH,
     CREDIT_PHRASES_MAX,
     CREDIT_PHRASE_MAX_LENGTH,
     CREDIT_ROLES_MAX,
@@ -47,8 +46,6 @@ describe("the registry", () => {
             "ccliLicenseNumber",
             "scheduleHeaderLabels",
             "numberSeparator",
-            "hymnNoteCategoryName",
-            "hymnNoteIncludesTune",
             "creditRoles",
             "creditPhrases",
             "emailRecipients",
@@ -66,8 +63,6 @@ describe("the registry", () => {
             ccliLicenseNumber: "1564484",
             scheduleHeaderLabels: {},
             numberSeparator: " / ",
-            hymnNoteCategoryName: "Hymnal",
-            hymnNoteIncludesTune: false,
             creditRoles: ["Words", "Music", "Arr.", "Trans."],
             creditPhrases: {
                 Words: "Words by",
@@ -172,29 +167,6 @@ describe("numberSeparator", () => {
     test("refuses nothing at all, a line break, a long one, or one that is not text", () => {
         for (const value of ["", "\n", " /\t", "x".repeat(NUMBER_SEPARATOR_MAX_LENGTH + 1), 1, null]) {
             expect(refused("numberSeparator", value)).toBe(true);
-        }
-    });
-});
-
-describe("hymnNoteCategoryName", () => {
-    test("is the name, trimmed", () => {
-        expect(parsed("hymnNoteCategoryName", "  Hymnal ")).toEqual({ value: "Hymnal" });
-        expect(parsed("hymnNoteCategoryName", "Hymn Numbers")).toEqual({ value: "Hymn Numbers" });
-    });
-
-    test("refuses a blank name, a line break, a long one, or one that is not text", () => {
-        for (const value of ["", "  ", "Hym\nnal", "x".repeat(CATEGORY_NAME_MAX_LENGTH + 1), 1, null]) {
-            expect(refused("hymnNoteCategoryName", value)).toBe(true);
-        }
-    });
-});
-
-describe("hymnNoteIncludesTune", () => {
-    test("is true or false, and nothing else", () => {
-        expect(parsed("hymnNoteIncludesTune", true)).toEqual({ value: true });
-        expect(parsed("hymnNoteIncludesTune", false)).toEqual({ value: false });
-        for (const value of ["true", "on", 1, 0, null]) {
-            expect(refused("hymnNoteIncludesTune", value)).toBe(true);
         }
     });
 });
@@ -535,14 +507,12 @@ describe("resolveSettings", () => {
         const { settings, issues } = resolveSettings([
             { key: "ccliLicenseNumber", value: '"7654321"' },
             { key: "numberSeparator", value: '", "' },
-            { key: "hymnNoteIncludesTune", value: "true" },
             { key: "scheduleHeaderLabels", value: JSON.stringify({ [MIDWEEK.id]: "Wednesday PM" }) },
         ]);
         expect(settings).toEqual({
             ...DEFAULT_SETTINGS,
             ccliLicenseNumber: "7654321",
             numberSeparator: ", ",
-            hymnNoteIncludesTune: true,
             scheduleHeaderLabels: { [MIDWEEK.id]: "Wednesday PM" },
         });
         expect(issues).toEqual([]);
@@ -551,7 +521,7 @@ describe("resolveSettings", () => {
     test("falls back to the default for a stored value that no longer parses, and reports it", () => {
         const { settings, issues } = resolveSettings([
             { key: "ccliLicenseNumber", value: "1564484" },
-            { key: "hymnNoteCategoryName", value: '""' },
+            { key: "emailSubjectTemplate", value: '""' },
             { key: "numberSeparator", value: "not json" },
         ]);
         expect(settings).toEqual(DEFAULT_SETTINGS);
@@ -562,9 +532,9 @@ describe("resolveSettings", () => {
                 message: "The CCLI license number must be text.",
             },
             {
-                key: "hymnNoteCategoryName",
+                key: "emailSubjectTemplate",
                 stored: '""',
-                message: "Enter the name of the item note category, such as Hymnal.",
+                message: "Enter the subject, such as Songs for {date} · {service}.",
             },
             { key: "numberSeparator", stored: "not json", message: "It is not JSON." },
         ]);

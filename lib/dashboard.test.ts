@@ -3,20 +3,16 @@ import type { SyncRun } from "@/lib/db/syncRuns";
 import type { BookCoverage } from "@/lib/db/history";
 import {
     HISTORY_STATS_TEXT,
-    HYMN_NOTE_BADGE_LABELS,
     coverageRows,
     coverageYears,
     databaseNotice,
     emptyTodosText,
     historyStats,
-    hymnNoteBadge,
-    planNotesSummary,
     serviceTypesNotice,
     shareView,
     songNumbersView,
     todoView,
 } from "./dashboard";
-import type { HymnNoteAction, HymnNoteStatus } from "./hymnNotes";
 import type { DashboardHistory, DashboardTodo } from "./queries/dashboard";
 
 const MORNING = { id: "1405391", name: "Sunday Morning" };
@@ -35,11 +31,6 @@ function syncRun(overrides: Partial<SyncRun> = {}): SyncRun {
         ...overrides,
     };
 }
-
-const READY: HymnNoteStatus = { kind: "ready", category: { id: "503", name: "Hymnal" }, items: [] };
-
-/** A song row's note, with only what the badge reads. */
-const noted = (action: HymnNoteAction) => ({ note: { action } });
 
 describe("songNumbersView", () => {
     test("a linked song shows its numbers", () => {
@@ -69,111 +60,6 @@ describe("songNumbersView", () => {
         ["unknown", "Numbers unavailable"],
     ] as const)("%s says why it has no numbers: %s", (kind, text) => {
         expect(songNumbersView({ link: { kind }, numbers: "" })).toEqual({ kind: "note", text });
-    });
-});
-
-describe("hymnNoteBadge", () => {
-    test.each<[HymnNoteAction, string | null]>([
-        ["unchanged", "Note in sync"],
-        ["create", "Note missing"],
-        ["update", "Note needs sync"],
-        ["dedupe", "Note needs sync"],
-        ["delete", "Note needs sync"],
-        ["none", null],
-    ])("%s: %s", (action, label) => {
-        expect(hymnNoteBadge(noted(action))?.label ?? null).toBe(label);
-    });
-
-    test("carries the state, for its colour", () => {
-        expect(hymnNoteBadge(noted("unchanged"))).toEqual({ state: "in-sync", label: "Note in sync" });
-        expect(hymnNoteBadge(noted("create"))?.state).toBe("missing");
-    });
-
-    test("none when the notes cannot be compared", () => {
-        expect(hymnNoteBadge({ note: null })).toBeNull();
-    });
-
-    test("labels every state", () => {
-        expect(Object.keys(HYMN_NOTE_BADGE_LABELS).sort()).toEqual(["differs", "in-sync", "missing"]);
-    });
-});
-
-describe("planNotesSummary", () => {
-    test("notes that need a sync, counted", () => {
-        const songs = [noted("unchanged"), noted("create"), noted("update")];
-        expect(planNotesSummary({ hymnNotes: READY, notesToSync: 2, songs })).toEqual({
-            tone: "attention",
-            text: "2 hymnal notes need syncing.",
-        });
-        expect(planNotesSummary({ hymnNotes: READY, notesToSync: 1, songs })?.text).toBe(
-            "1 hymnal note needs syncing."
-        );
-    });
-
-    test("notes in sync", () => {
-        const songs = [noted("unchanged"), noted("none"), { note: null }];
-        expect(planNotesSummary({ hymnNotes: READY, notesToSync: 0, songs })).toEqual({
-            tone: "ok",
-            text: "Hymnal notes in sync.",
-        });
-    });
-
-    test("nothing when no song has a note to keep", () => {
-        expect(planNotesSummary({ hymnNotes: READY, notesToSync: 0, songs: [noted("none")] })).toBeNull();
-        expect(planNotesSummary({ hymnNotes: READY, notesToSync: 0, songs: [] })).toBeNull();
-    });
-
-    test("a missing category says why there are no badges, and leaves the instruction to the to-do", () => {
-        const message = 'Create an item note category named "Hymnals" in Planning Center for Sunday Evening.';
-        expect(
-            planNotesSummary({
-                hymnNotes: { kind: "no-category", categoryName: "Hymnals", message },
-                notesToSync: 0,
-                songs: [{ note: null }],
-            })
-        ).toEqual({
-            tone: "warning",
-            text: 'Hymnal notes can\'t be synced without a "Hymnals" item note category.',
-        });
-    });
-
-    test("notes that cannot be compared say why, briefly", () => {
-        const unavailable = (reason: "settings" | "catalog" | "categories"): HymnNoteStatus => ({
-            kind: "unavailable",
-            reason,
-            message: "A long message with the error in it.",
-        });
-        expect(planNotesSummary({ hymnNotes: unavailable("catalog"), notesToSync: 0, songs: [] })).toEqual({
-            tone: "muted",
-            text: "Hymnal notes can't be compared while the catalog is unavailable.",
-        });
-        expect(
-            planNotesSummary({ hymnNotes: unavailable("categories"), notesToSync: 0, songs: [] })
-        ).toEqual({
-            tone: "muted",
-            text: "Hymnal notes can't be compared: Planning Center's item note categories couldn't be read.",
-        });
-        expect(planNotesSummary({ hymnNotes: unavailable("settings"), notesToSync: 0, songs: [] })).toEqual({
-            tone: "muted",
-            text: "Hymnal notes can't be compared while the settings can't be read.",
-        });
-    });
-
-    test("several categories of the name are a warning that names the count and the name", () => {
-        const hymnNotes: HymnNoteStatus = {
-            kind: "unavailable",
-            reason: "ambiguous-category",
-            message: "A long message naming the categories.",
-            categoryName: "Hymnal",
-            categories: [
-                { id: "503", name: "Hymnal" },
-                { id: "777", name: "hymnal" },
-            ],
-        };
-        expect(planNotesSummary({ hymnNotes, notesToSync: 0, songs: [] })).toEqual({
-            tone: "warning",
-            text: 'Hymnal notes can\'t be synced: 2 item note categories are named "Hymnal".',
-        });
     });
 });
 
@@ -245,24 +131,6 @@ describe("todoView", () => {
         });
     });
 
-    test("a missing category gives the query's message and links to Settings", () => {
-        const message = 'Create an item note category named "Hymnal" in Planning Center for Sunday Evening.';
-        expect(
-            todoView({
-                kind: "missing-category",
-                serviceType: { id: "1486055", name: "Sunday Evening" },
-                categoryName: "Hymnal",
-                message,
-            })
-        ).toEqual({
-            key: "missing-category-1486055",
-            context: null,
-            text: message,
-            time: null,
-            action: { label: "Hymnal note settings", href: "/settings" },
-        });
-    });
-
     test("songs not in the catalog link to the plan's Schedule tab", () => {
         const songs = (...titles: string[]) =>
             titles.map((title, i) => ({ itemId: String(i + 1), title, pcoSongId: String(90 + i) }));
@@ -298,34 +166,14 @@ describe("todoView", () => {
         ).toBe('4 songs aren\'t in the catalog: "A", "B", "C" and 1 more.');
     });
 
-    test("notes out of date link to the plan, where they are synced", () => {
-        const view = (count: number) =>
-            todoView({ kind: "notes-out-of-date", serviceType: MORNING, plan: AM_PLAN, count });
-        expect(view(1)).toEqual({
-            key: "notes-out-of-date-81234567",
-            context: AM_LABEL,
-            text: "1 hymnal note needs syncing.",
-            time: null,
-            action: { label: "Open the plan to sync it", href: "/plans/1405391/81234567" },
-        });
-        expect(view(3)).toMatchObject({
-            text: "3 hymnal notes need syncing.",
-            action: { label: "Open the plan to sync them" },
-        });
-    });
-
     test("every to-do of a dashboard has its own key", () => {
         const evening = { id: "1486055", name: "Sunday Evening" };
         const pmPlan = { ...AM_PLAN, id: "81234568" };
         const todos: DashboardTodo[] = [
             { kind: "empty-catalog" },
             { kind: "sync-failed", run: syncRun({ ok: false }) },
-            { kind: "missing-category", serviceType: MORNING, categoryName: "Hymnal", message: "m" },
-            { kind: "missing-category", serviceType: evening, categoryName: "Hymnal", message: "m" },
             { kind: "songs-not-in-catalog", serviceType: MORNING, plan: AM_PLAN, songs: [] },
             { kind: "songs-not-in-catalog", serviceType: evening, plan: pmPlan, songs: [] },
-            { kind: "notes-out-of-date", serviceType: MORNING, plan: AM_PLAN, count: 1 },
-            { kind: "notes-out-of-date", serviceType: evening, plan: pmPlan, count: 1 },
         ];
         const keys = todos.map((todo) => todoView(todo).key);
         expect(new Set(keys).size).toBe(keys.length);
@@ -339,7 +187,7 @@ describe("databaseNotice", () => {
 
     test("why, and what is still shown", () => {
         expect(databaseNotice({ databaseError: "Could not open the database at /srv/x: denied" })).toBe(
-            "The database can't be read: Could not open the database at /srv/x: denied. The plans are shown without numbers or hymnal notes, and the catalog and the song sync can't be checked."
+            "The database can't be read: Could not open the database at /srv/x: denied. The plans are shown without numbers, and the catalog and the song sync can't be checked."
         );
         expect(databaseNotice({ databaseError: "Disk full." })).toMatch(
             /^The database can't be read: Disk full\. The plans/
