@@ -196,13 +196,13 @@ describe.each(PCO_ACTIONS)("%s", (_name, run, query, done) => {
 });
 
 describe("refreshPcoSongAction", () => {
-    test("refreshes the song and revalidates only the catalog", async () => {
+    test("refreshes the song and revalidates every page that shows links", async () => {
         await expect(refreshPcoSongAction("1001")).resolves.toEqual({
             ok: true,
             message: "Refreshed from Planning Center.",
         });
         expect(refreshPcoSong).toHaveBeenCalledWith("1001");
-        expect(revalidatePath.mock.calls).toEqual([["/catalog", "layout"]]);
+        expect(revalidatePath.mock.calls).toEqual(LINK_PAGES);
     });
 
     test("refuses an id that is not one", async () => {

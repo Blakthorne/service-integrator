@@ -182,8 +182,8 @@ export async function putBackAction(pcoSongId: string): Promise<LinkActionResult
 
 /**
  * Read Planning Center song `pcoSongId` again from Planning Center into the
- * app's copy of the library (`refreshPcoSong`). Only the catalog's pages
- * show what that changes, so only they are revalidated.
+ * app's copy of the library (`refreshPcoSong`), and revalidate every page
+ * that shows songs, as the other link actions do.
  */
 export async function refreshPcoSongAction(pcoSongId: string): Promise<LinkActionResult> {
     await requireSession();
@@ -200,6 +200,6 @@ export async function refreshPcoSongAction(pcoSongId: string): Promise<LinkActio
     if (!result.ok) {
         return { ok: false, message: result.message };
     }
-    revalidatePath(routes.catalog(), "layout");
+    revalidateLinks();
     return { ok: true, message: "Refreshed from Planning Center." };
 }
