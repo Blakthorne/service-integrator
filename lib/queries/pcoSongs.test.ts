@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { findSongCredits } from "@/lib/db/credits";
 import { findPcoSong } from "@/lib/db/pcoSongs";
-import { findSongTags, replaceListedSongTags } from "@/lib/db/tags";
+import { findSongTags, replaceListedSongTags, replaceSongTags } from "@/lib/db/tags";
 import {
     openTestDb,
     seedHymn,
@@ -1702,6 +1702,39 @@ describe("refreshPcoSong", () => {
             new Date("2026-10-04T12:01:00.000Z")
         );
         expect(findSongTags(db, SONG).map(({ id }) => id)).toEqual(["72"]);
+    });
+
+    test("leaves the song a save wrote after the refresh began, and gives the mirror's row", async () => {
+        seedTagged();
+        const later = new Date(T0.getTime() + 60_000);
+        db.prepare("UPDATE pco_songs SET title = 'Saved title', synced_at = ? WHERE id = ?").run(
+            later.toISOString(),
+            SONG
+        );
+        stubFetchRoutes({
+            [urls.song()]: { data: songResource(SONG, { title: "Older read" }) },
+            [tagsUrl]: listPage([tagResource("72", { name: "Chorus" }, "7")]),
+        });
+        const result = await refreshPcoSong(SONG, T0);
+        expect(result).toMatchObject({ ok: true, song: { title: "Saved title", syncedAt: later.toISOString() } });
+        expect(findPcoSong(db, SONG)).toMatchObject({ title: "Saved title", syncedAt: later.toISOString() });
+        // The tags were not written after T0, so they are still replaced.
+        expect(findSongTags(db, SONG).map(({ id }) => id)).toEqual(["72"]);
+    });
+
+    test("leaves the tags a save wrote after the refresh began", async () => {
+        seedTagged();
+        const later = new Date(T0.getTime() + 60_000);
+        replaceSongTags(db, SONG, ["72"], later);
+        stubFetchRoutes({
+            [urls.song()]: { data: songResource(SONG, { title: "Amazing Grace" }) },
+            [tagsUrl]: listPage([tagResource("71", { name: "Hymn" }, "7")]),
+        });
+        const result = await refreshPcoSong(SONG, T0);
+        expect(result).toMatchObject({ ok: true, song: { title: "Amazing Grace", syncedAt: T0.toISOString() } });
+        expect(findSongTags(db, SONG).map(({ id }) => id)).toEqual(["72"]);
+        const written = db.prepare("SELECT written_at FROM pco_song_tags_written WHERE pco_song_id = ?").get(SONG);
+        expect(written?.written_at).toBe(later.toISOString());
     });
 
     test("is refused for an id that is not one, or a song Planning Center does not have, changing nothing", async () => {

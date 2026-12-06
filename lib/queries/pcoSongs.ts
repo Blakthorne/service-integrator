@@ -7,7 +7,7 @@ import { deriveSongCredits } from "@/lib/db/credits";
 import { errorMessage } from "@/lib/db/errors";
 import { linkSong, type LinkResult } from "@/lib/db/links";
 import { findPcoSong, upsertPcoSongs } from "@/lib/db/pcoSongs";
-import { listSongTagGroups, replaceSongTags } from "@/lib/db/tags";
+import { findSongTagsWrittenAt, listSongTagGroups, replaceSongTags } from "@/lib/db/tags";
 import { recordWrite, type NewWriteLogEntry } from "@/lib/db/writeLog";
 import type {
     Credit,
@@ -1182,7 +1182,9 @@ export type RefreshPcoSongResult = { ok: true; song: MirroredPcoSong } | PcoWrit
  * (`fetchSongTags`) are read afresh, the song is stored in the mirror and
  * its credits derived afresh, and its tags replaced, all in one
  * transaction and stamped `now`, so that a sync whose listing began earlier
- * leaves them. A tag the mirror's song tag groups do not have is left out
+ * leaves them. A part the mirror has written after `now` (a save that landed
+ * while this waited on Planning Center) is left as it is, and the mirror's
+ * row is returned. A tag the mirror's song tag groups do not have is left out
  * of the mirror, as `saveSongTags` leaves it: the next tags sync brings it.
  * It writes nothing to Planning Center, so it logs nothing.
  *
@@ -1208,9 +1210,19 @@ export async function refreshPcoSong(
     if (tags === null) {
         return refusal("not-found", NO_SUCH_PCO_SONG);
     }
+    // A credits or tags save, or a labels job, may have landed while the
+    // second request was out: what it wrote is newer than this read, so it
+    // is kept, and the mirror's row is returned as it is.
+    const readAt = now.toISOString();
     withTransaction(db, () => {
-        mirrorSongs(db, [song], settings.creditRoles, now);
-        replaceSongTags(db, id, tags.map((tag) => tag.id), now);
+        const before = findPcoSong(db, id);
+        if (before === null || before.syncedAt <= readAt) {
+            mirrorSongs(db, [song], settings.creditRoles, now);
+        }
+        const tagsWrittenAt = findSongTagsWrittenAt(db, id);
+        if (tagsWrittenAt === null || tagsWrittenAt <= readAt) {
+            replaceSongTags(db, id, tags.map((tag) => tag.id), now);
+        }
     });
     const mirrored = findPcoSong(db, id);
     if (mirrored === null) {
