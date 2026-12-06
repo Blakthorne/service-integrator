@@ -1737,6 +1737,48 @@ describe("refreshPcoSong", () => {
         expect(written?.written_at).toBe(later.toISOString());
     });
 
+    test("leaves a song a save stamped before the refresh wrote while the refresh waited", async () => {
+        seedTagged();
+        const earlier = new Date(T0.getTime() - 60_000);
+        stubFetchRoutes({
+            [urls.song()]: { data: songResource(SONG, { title: "Older read" }) },
+            [tagsUrl]: () => {
+                // A credits save that began a minute before Refresh lands now.
+                db.prepare("UPDATE pco_songs SET title = 'Saved title', synced_at = ? WHERE id = ?").run(
+                    earlier.toISOString(),
+                    SONG
+                );
+                return new Response(JSON.stringify(listPage([tagResource("72", { name: "Chorus" }, "7")])), {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                });
+            },
+        });
+        const result = await refreshPcoSong(SONG, T0);
+        expect(result).toMatchObject({ ok: true, song: { title: "Saved title", syncedAt: earlier.toISOString() } });
+        expect(findPcoSong(db, SONG)).toMatchObject({ title: "Saved title", syncedAt: earlier.toISOString() });
+        // Nobody wrote the tags meanwhile, so they are still replaced.
+        expect(findSongTags(db, SONG).map(({ id }) => id)).toEqual(["72"]);
+    });
+
+    test("leaves tags a save stamped before the refresh wrote while the refresh waited", async () => {
+        seedTagged();
+        const earlier = new Date(T0.getTime() - 60_000);
+        stubFetchRoutes({
+            [urls.song()]: () => {
+                replaceSongTags(db, SONG, ["72"], earlier);
+                return new Response(JSON.stringify({ data: songResource(SONG, { title: "Amazing Grace" }) }), {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                });
+            },
+            [tagsUrl]: listPage([tagResource("71", { name: "Hymn" }, "7")]),
+        });
+        const result = await refreshPcoSong(SONG, T0);
+        expect(result).toMatchObject({ ok: true, song: { title: "Amazing Grace", syncedAt: T0.toISOString() } });
+        expect(findSongTags(db, SONG).map(({ id }) => id)).toEqual(["72"]);
+    });
+
     test("is refused for an id that is not one, or a song Planning Center does not have, changing nothing", async () => {
         seedTagged();
         stubFetchRoutes({ [urls.song()]: () => json({ errors: [] }, { status: 404 }) });

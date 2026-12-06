@@ -1182,9 +1182,11 @@ export type RefreshPcoSongResult = { ok: true; song: MirroredPcoSong } | PcoWrit
  * (`fetchSongTags`) are read afresh, the song is stored in the mirror and
  * its credits derived afresh, and its tags replaced, all in one
  * transaction and stamped `now`, so that a sync whose listing began earlier
- * leaves them. A part the mirror has written after `now` (a save that landed
- * while this waited on Planning Center) is left as it is, and the mirror's
- * row is returned. A tag the mirror's song tag groups do not have is left out
+ * leaves them. A part the mirror wrote while this waited on Planning Center
+ * (a save, a labels job or a sync that landed in between, whenever it
+ * began), or wrote after `now`, is left as it is, and the mirror's row is
+ * returned: each part is written only when its stamp is the one it had
+ * before the reads, and is not later than `now`. A tag the mirror's song tag groups do not have is left out
  * of the mirror, as `saveSongTags` leaves it: the next tags sync brings it.
  * It writes nothing to Planning Center, so it logs nothing.
  *
@@ -1202,6 +1204,10 @@ export async function refreshPcoSong(
     }
     const db = getDb();
     const { settings } = getSettings();
+    // What the mirror holds before the reads: a part whose stamp moves while
+    // they are out was written by someone else meanwhile, and is newer.
+    const syncedBefore = findPcoSong(db, id)?.syncedAt ?? null;
+    const tagsWrittenBefore = findSongTagsWrittenAt(db, id);
     const song = await unlessMissing(fetchSong(id));
     if (song === null) {
         return refusal("not-found", NO_SUCH_PCO_SONG);
@@ -1210,17 +1216,17 @@ export async function refreshPcoSong(
     if (tags === null) {
         return refusal("not-found", NO_SUCH_PCO_SONG);
     }
-    // A credits or tags save, or a labels job, may have landed while the
-    // second request was out: what it wrote is newer than this read, so it
-    // is kept, and the mirror's row is returned as it is.
+    // A credits or tags save, a labels job or a sync may have written the
+    // song while the requests were out: what it wrote is at least as new as
+    // this read, so it is kept, and the mirror's row is returned as it is.
     const readAt = now.toISOString();
+    const untouched = (stamp: string | null, before: string | null) =>
+        stamp === before && (stamp === null || stamp <= readAt);
     withTransaction(db, () => {
-        const before = findPcoSong(db, id);
-        if (before === null || before.syncedAt <= readAt) {
+        if (untouched(findPcoSong(db, id)?.syncedAt ?? null, syncedBefore)) {
             mirrorSongs(db, [song], settings.creditRoles, now);
         }
-        const tagsWrittenAt = findSongTagsWrittenAt(db, id);
-        if (tagsWrittenAt === null || tagsWrittenAt <= readAt) {
+        if (untouched(findSongTagsWrittenAt(db, id), tagsWrittenBefore)) {
             replaceSongTags(db, id, tags.map((tag) => tag.id), now);
         }
     });
