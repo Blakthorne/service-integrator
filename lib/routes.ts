@@ -1,4 +1,5 @@
 import type { Route } from "next";
+import type { PlanRef } from "@/lib/songPage";
 
 /**
  * Every internal href in the app comes from these builders (with
@@ -21,6 +22,18 @@ export interface CatalogListFilters {
     used?: "never";
 }
 
+/** Options of the song page's builders. */
+export interface SongPageLinkOptions {
+    /** The plan the link comes from: the page shows a "Back to the plan" link. */
+    plan?: PlanRef | null;
+}
+
+/** `?plan={serviceTypeId}-{planId}` for a plan (see `parsePlanRef`), or nothing. */
+function planQuery(options: SongPageLinkOptions | undefined): "" | `?plan=${string}-${string}` {
+    const plan = options?.plan;
+    return plan ? `?plan=${plan.serviceTypeId}-${plan.planId}` : "";
+}
+
 export const routes = {
     home: () => "/" as const,
     plans: () => "/plans" as const,
@@ -33,7 +46,15 @@ export const routes = {
     settings: () => "/settings" as const,
     reports: () => "/reports" as const,
     catalog: () => "/catalog" as const,
-    catalogSong: (songId: number) => `/catalog/songs/${songId}` as const,
+    /** A song's page by its catalog id; `plan` adds the "Back to the plan" link. */
+    catalogSong: (songId: number, options?: SongPageLinkOptions) =>
+        `/catalog/songs/${songId}${planQuery(options)}` as const,
+    /**
+     * A song's page by its Planning Center id, which survives links, unlinks
+     * and merges; it redirects to the catalog address once the song is linked.
+     */
+    catalogPcoSong: (pcoSongId: string, options?: SongPageLinkOptions) =>
+        `/catalog/songs/pco/${pcoSongId}${planQuery(options)}` as const,
     catalogTunes: () => "/catalog/tunes" as const,
     catalogTune: (tuneId: number) => `/catalog/tunes/${tuneId}` as const,
     catalogBooks: () => "/catalog/books" as const,
@@ -209,7 +230,7 @@ export const CATALOG_SECTIONS: readonly CatalogSection[] = [
     { segments: [null, "songs"], label: "Songs", href: routes.catalog() },
     { segments: ["tunes"], label: "Tunes", href: routes.catalogTunes() },
     { segments: ["books"], label: "Books", href: routes.catalogBooks() },
-    { segments: ["reconcile"], label: "Reconcile", href: routes.catalogReconcile() },
+    { segments: ["reconcile"], label: "Unmatched", href: routes.catalogReconcile() },
     { segments: ["credits"], label: "Credits", href: routes.catalogCredits() },
     { segments: ["import"], label: "Import", href: routes.catalogImport() },
 ];

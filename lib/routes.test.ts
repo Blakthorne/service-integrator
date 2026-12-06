@@ -52,9 +52,21 @@ describe("routes", () => {
 
     test("catalog builders put the id or code at the end", () => {
         expect(routes.catalogSong(42)).toBe("/catalog/songs/42");
+        expect(routes.catalogPcoSong("1001")).toBe("/catalog/songs/pco/1001");
         expect(routes.catalogTune(7)).toBe("/catalog/tunes/7");
         expect(routes.catalogBook("G")).toBe("/catalog/books/G");
         expect(routes.catalogImportRun(3)).toBe("/catalog/import/3");
+    });
+
+    test("the song page's builders add ?plan= only for a plan", () => {
+        const plan = { serviceTypeId: "1405391", planId: "81234567" };
+        expect(routes.catalogSong(42, { plan })).toBe("/catalog/songs/42?plan=1405391-81234567");
+        expect(routes.catalogSong(42, { plan: null })).toBe("/catalog/songs/42");
+        expect(routes.catalogSong(42, {})).toBe("/catalog/songs/42");
+        expect(routes.catalogPcoSong("1001", { plan })).toBe(
+            "/catalog/songs/pco/1001?plan=1405391-81234567"
+        );
+        expect(routes.catalogPcoSong("1001", { plan: null })).toBe("/catalog/songs/pco/1001");
     });
 
     test("catalogBookAdd links to the Add a book form on the books page", () => {
@@ -82,6 +94,7 @@ describe("routes", () => {
             routes.reports(),
             routes.catalog(),
             routes.catalogSong(1),
+            routes.catalogPcoSong("1"),
             routes.catalogTunes(),
             routes.catalogTune(1),
             routes.catalogBooks(),
@@ -271,12 +284,12 @@ describe("NAV_UTILITY_ITEMS", () => {
 });
 
 describe("CATALOG_SECTIONS", () => {
-    test("lists Songs, Tunes, Books, Reconcile, Credits and Import, linked by the builders", () => {
+    test("lists Songs, Tunes, Books, Unmatched, Credits and Import, linked by the builders", () => {
         expect(CATALOG_SECTIONS.map((section) => section.label)).toEqual([
             "Songs",
             "Tunes",
             "Books",
-            "Reconcile",
+            "Unmatched",
             "Credits",
             "Import",
         ]);
@@ -296,7 +309,7 @@ describe("CATALOG_SECTIONS", () => {
         ["tunes", "Tunes"],
         ["books", "Books"],
         ["import", "Import"],
-        ["reconcile", "Reconcile"],
+        ["reconcile", "Unmatched"],
         ["credits", "Credits"],
         ["(group)", undefined],
     ])("segment %j belongs to %s", (segment, label) => {
