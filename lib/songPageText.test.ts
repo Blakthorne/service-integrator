@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { describeAge, describeRead, leftOutNotice } from "./songPageText";
+import { TAGS_READ_ONLY_TEXT, describeAge, describeRead, leftOutNotice } from "./songPageText";
 
 const NOW = new Date("2026-12-06T12:00:00.000Z");
 const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
@@ -38,4 +38,9 @@ describe("describeRead", () => {
 
 test("leftOutNotice names the song", () => {
     expect(leftOutNotice("Abba, Father")).toBe('Left "Abba, Father" out of the catalog.');
+});
+
+test("the read-only Tags card says why, and a live song's says Refresh reads its tags", () => {
+    expect(TAGS_READ_ONLY_TEXT.deleted).toMatch(/deleted from Planning Center/);
+    expect(TAGS_READ_ONLY_TEXT.live).toMatch(/Refresh reads them from Planning Center/);
 });

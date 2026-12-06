@@ -129,6 +129,7 @@ export default function SongPageView({ data, serviceTypeNames }: SongPageViewPro
                         groups={tagGroups}
                         songTags={songTags}
                         editable={model.tags.editable}
+                        readOnlyReason={model.tags.reason}
                     />
                 )}
                 {history !== null && (

@@ -63,7 +63,13 @@ export function putBackNotice(title: string): string {
 
 /** What the Not in the catalog card says when Planning Center no longer has the song. */
 export const NOT_LINKABLE_TEXT =
-    "Planning Center deleted this song, so it cannot be linked to a catalog song. You can still leave it out of the catalog.";
+    "Planning Center deleted this song, so it cannot be linked to a catalog song.";
 
 /** What the Planning Center card says for a catalog song linked to a song the app has not copied yet. */
 export const MISSING_PCO_TEXT = `The app has not copied this Planning Center song yet: it copies new songs every ${SONG_SYNC_MINUTES} minutes. Refresh reads it now.`;
+
+/** What the Tags card says when its tags cannot be changed, by why. */
+export const TAGS_READ_ONLY_TEXT = {
+    deleted: "This song was deleted from Planning Center, so its tags cannot be changed here.",
+    live: "The app has not copied this song's tags yet. Refresh reads them from Planning Center, and then they can be changed.",
+} as const;

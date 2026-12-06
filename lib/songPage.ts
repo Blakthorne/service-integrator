@@ -91,6 +91,9 @@ export interface Offer {
     editable: boolean;
 }
 
+/** Why a card's fields cannot be changed: the song is deleted from Planning Center, or the app has not copied it yet (`live`). */
+export type ReadOnlyReason = "deleted" | "live";
+
 /** The reads `songPageModel` turns into a page. */
 export interface SongPageInput {
     /** The catalog song, when the page is a catalog song's (by either address). */
@@ -124,8 +127,13 @@ export interface SongPageModel {
     pco: PcoHalf;
     /** The Credits card: shown for a song the page has (mirrored or live); editable unless Planning Center deleted it. */
     credits: Offer;
-    /** The Tags card, as the Credits card. */
-    tags: Offer;
+    /**
+     * The Tags card: shown for a song the page has, editable only for a
+     * mirrored song Planning Center still has. A live song's tags are not
+     * read (the mirror holds them), so editing would act on what the page
+     * did not show: it says why in `reason`.
+     */
+    tags: Offer & { reason?: ReadOnlyReason };
     /** The History card, for every Planning Center song. */
     history: { offered: boolean };
     /** Add to a plan: for any song Planning Center still has. */
@@ -159,6 +167,19 @@ function halfOfUncataloged(
         catalogSongs: [...input.catalogSongs],
         linkable: !("removedAt" in pco && pco.removedAt !== null),
     };
+}
+
+/** The Tags card's offer for a Planning Center half. */
+function tagsOffer(pco: PcoHalf): Offer & { reason?: ReadOnlyReason } {
+    if (pco.kind === "live") {
+        return { offered: true, editable: false, reason: "live" };
+    }
+    if (pco.kind === "mirrored") {
+        return pco.song.removedAt === null
+            ? { offered: true, editable: true }
+            : { offered: true, editable: false, reason: "deleted" };
+    }
+    return { offered: false, editable: false };
 }
 
 /**
@@ -218,7 +239,7 @@ export function songPageModel(input: SongPageInput): SongPageModel {
         catalog,
         pco,
         credits: { offered: has, editable: has && !deleted },
-        tags: { offered: has, editable: has && !deleted },
+        tags: tagsOffer(pco),
         history: { offered: pcoSongId !== null },
         // A song linked to one the mirror lacks can still be added: it is read first.
         addToPlan: { offered: pcoSongId !== null && !deleted },

@@ -168,7 +168,7 @@ describe("songPageModel", () => {
             })
         );
         expect(model.credits).toEqual({ offered: true, editable: false });
-        expect(model.tags).toEqual({ offered: true, editable: false });
+        expect(model.tags).toEqual({ offered: true, editable: false, reason: "deleted" });
         expect(model.addToPlan).toEqual({ offered: false });
         expect(model.history).toEqual({ offered: true });
     });
@@ -228,11 +228,11 @@ describe("songPageModel", () => {
         );
         expect(model.catalog).toMatchObject({ kind: "unmatched", linkable: false });
         expect(model.credits).toEqual({ offered: true, editable: false });
-        expect(model.tags).toEqual({ offered: true, editable: false });
+        expect(model.tags).toEqual({ offered: true, editable: false, reason: "deleted" });
         expect(model.addToPlan).toEqual({ offered: false });
     });
 
-    test("a song the mirror lacks, read live: unmatched, editable, with no read time", () => {
+    test("a song the mirror lacks, read live: unmatched, credits editable, tags shown but read-only, with no read time", () => {
         const { syncedAt, removedAt, ignoredAt, autoLinkBlockedAt, ...live }: PcoLibrarySong &
             Partial<MirroredPcoSong> = pcoSong({ id: "1500", title: "Be Thou My Vision" });
         void [syncedAt, removedAt, ignoredAt, autoLinkBlockedAt];
@@ -244,7 +244,7 @@ describe("songPageModel", () => {
             catalog: { kind: "unmatched", linkable: true },
             pco: { kind: "live", song: { id: "1500" } },
             credits: { offered: true, editable: true },
-            tags: { offered: true, editable: true },
+            tags: { offered: true, editable: false, reason: "live" },
             history: { offered: true },
             addToPlan: { offered: true },
             readAt: null,
