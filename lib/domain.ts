@@ -574,7 +574,7 @@ export interface BookCsvReport {
 // Center song to at most one catalog song (`songs.pco_song_id`). The app
 // mirrors the Planning Center song library in the database (`pco_songs`,
 // refreshed by the `pco-songs` sync), so a link never points at nothing and
-// Reconcile can list the songs that have no catalog song yet. Rows of the
+// Unmatched can list the songs that have no catalog song yet. Rows of the
 // mirror are never deleted: a song gone from Planning Center is marked
 // removed.
 // ---------------------------------------------------------------------------
@@ -611,7 +611,7 @@ export interface MirroredPcoSong extends PcoLibrarySong {
     syncedAt: string;
     /** When a sync found it gone from Planning Center; null while it is there. */
     removedAt: string | null;
-    /** When Reconcile's Ignore set it aside as not hymnal material; null otherwise. */
+    /** When it was left out of the catalog (Leave out, on the song page or Unmatched); null otherwise. */
     ignoredAt: string | null;
     /**
      * When an auto-link of it was undone, so that no sync links it again
@@ -660,7 +660,7 @@ export interface UnlinkedPcoSong {
     suggestions: LinkSuggestion[];
 }
 
-/** A link a sync made on its own, as Reconcile lists it for review, with Undo. */
+/** A link a sync made on its own, as Unmatched lists it for review, with Undo. */
 export interface AutoLinkedSong extends CatalogMatch {
     pcoSongId: string;
     /** The Planning Center song's title; null when the mirror lacks it. */

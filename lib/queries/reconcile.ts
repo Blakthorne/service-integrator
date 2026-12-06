@@ -159,7 +159,7 @@ export function ignorePcoSong(pcoSongId: string, now: Date = new Date()): Ignore
         if (linked) {
             return linkRefusal(
                 "pco-song-linked",
-                `The Planning Center song "${song.title}" is linked to "${linked.label}", so it cannot be ignored. Undo that link first.`
+                `The Planning Center song "${song.title}" is linked to "${linked.label}", so it cannot be left out of the catalog. Undo that link first.`
             );
         }
         markPcoSongIgnored(db, pcoSongId, now);

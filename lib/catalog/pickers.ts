@@ -2,8 +2,8 @@ import type { CatalogSongOption, UnlinkedPcoSong } from "@/lib/domain";
 import { foldForSearch } from "./filter";
 
 /**
- * Searching the pickers that choose a catalog song, hymn or tune (Reconcile's
- * "Choose another song", the new-song form's hymn and tune), and Reconcile's
+ * Searching the pickers that choose a catalog song, hymn or tune (Unmatched's
+ * "Choose another song", the new-song form's hymn and tune), and Unmatched's
  * list of Planning Center songs not in the catalog. Pure and safe on both
  * sides: a page sends its options once, and the browser searches them as
  * the person types, folding text as the songs list does (`foldForSearch`).
@@ -214,7 +214,7 @@ export const searchTuneOptions = searcher<TuneOption>((tune) =>
 );
 
 /**
- * The Planning Center songs on Reconcile's list whose title or author has
+ * The Planning Center songs on Unmatched's list whose title or author has
  * every word of `query`, in any order, as the songs list searches
  * (`foldForSearch`). A search with no letters or digits keeps every row.
  * Keeps the rows' order.

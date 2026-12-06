@@ -370,7 +370,7 @@ describe("ignorePcoSong and unignorePcoSong", () => {
             ok: false,
             reason: "pco-song-linked",
             message:
-                'The Planning Center song "Amazing Grace" is linked to "Amazing Grace (NEW BRITAIN)", so it cannot be ignored. Undo that link first.',
+                'The Planning Center song "Amazing Grace" is linked to "Amazing Grace (NEW BRITAIN)", so it cannot be left out of the catalog. Undo that link first.',
         });
         expect(findPcoSong(db, "1001")?.ignoredAt).toBeNull();
     });
