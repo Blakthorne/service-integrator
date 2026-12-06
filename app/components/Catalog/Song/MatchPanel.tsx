@@ -45,8 +45,8 @@ const SECONDARY_LINK_CLASS =
 /** The key of the pending Leave out call; a Link's key is its song's id. */
 const LEAVE_OUT = "leave-out";
 
-/** A suggestion's reason, as a small tag with its explanation as a tooltip. */
-function ReasonTag({ suggestion }: { suggestion: LinkSuggestion }) {
+/** A suggestion's reason, as a small tag (the song page's other direction uses it too) with its explanation as a tooltip. */
+export function ReasonTag({ suggestion }: { suggestion: Pick<LinkSuggestion, "reason"> }) {
     return (
         <span
             title={LINK_REASON_DESCRIPTIONS[suggestion.reason]}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { unlinkSongAction } from "@/app/(app)/catalog/songs/linkActions";
 import Dialog from "@/app/components/ui/Dialog";
@@ -18,6 +19,7 @@ import PcoSongWebLink from "../Reconcile/PcoSongWebLink";
 import ActionError from "./ActionError";
 import AddToPlanAction from "./AddToPlanAction";
 import CopyrightBlock from "./CopyrightBlock";
+import LinkToPcoSongPanel from "./LinkToPcoSongPanel";
 import CreatePcoSongForm, { type CreatedPcoSong } from "./CreatePcoSongForm";
 import PcoSongFields from "./PcoSongFields";
 import RefreshRead from "./RefreshRead";
@@ -90,7 +92,9 @@ function CardNoticeText({
     created,
     stage,
     plan,
+    linkedText,
 }: {
+    linkedText: string | null;
     unlinked: UnlinkedSong | null;
     created: CreatedPcoSong | null;
     stage: ReturnType<typeof createdSongStage>;
@@ -123,6 +127,9 @@ function CardNoticeText({
                 )}
             </>
         );
+    }
+    if (linkedText !== null) {
+        return <p className="text-gray-900 dark:text-gray-100">{linkedText}</p>;
     }
     if (unlinked !== null) {
         return (
@@ -180,6 +187,9 @@ export default function PcoSongCard({
     const [unlinked, setUnlinked] = useState<UnlinkedSong | null>(null);
     /** The Planning Center song just created here, for the notice. */
     const [created, setCreated] = useState<CreatedPcoSong | null>(null);
+    /** What was just linked from this card, for the notice, until the page's refresh shows the link. */
+    const [linkedText, setLinkedText] = useState<string | null>(null);
+    const router = useRouter();
     const unlinkButtonRef = useRef<HTMLButtonElement>(null);
     const noticeRef = useRef<HTMLDivElement>(null);
     const { pending, refusal, run, reset } = useClickAction();
@@ -202,6 +212,7 @@ export default function PcoSongCard({
             startTransition(() => {
                 setUnlinked({ title: pcoTitle, pcoSongId });
                 setCreated(null);
+                setLinkedText(null);
                 setOpen(false);
             });
             // This card stays mounted, and may be linked again.
@@ -212,7 +223,14 @@ export default function PcoSongCard({
     const stage = createdSongStage(created, linkedHere ? pcoSongId : null);
     const showUnlinked = pco.kind === "none" && unlinked !== null && stage === null;
     // What the notice says, as a key: a new one moves focus to it.
-    const noticeKey = stage !== null ? `created-${stage}` : showUnlinked ? "unlinked" : null;
+    const noticeKey =
+        stage !== null
+            ? `created-${stage}`
+            : linkedText !== null
+              ? "linked"
+              : showUnlinked
+                ? "unlinked"
+                : null;
     useEffect(() => {
         if (noticeKey !== null) {
             noticeRef.current?.focus();
@@ -237,15 +255,30 @@ export default function PcoSongCard({
                         created={created}
                         stage={stage}
                         plan={plan}
+                        linkedText={stage === null ? linkedText : null}
                     />
                 </div>
                 {pco.kind === "none" ? (
                     stage === null &&
-                    catalogSong !== null && (
+                    catalogSong !== null &&
+                    linkedText === null && (
                         <>
                             <p className="text-gray-700 dark:text-gray-300">
-                                Not in Planning Center. Create it below.
+                                Not in Planning Center. Link it to a song there, or create it below.
                             </p>
+                            <LinkToPcoSongPanel
+                                songId={catalogSong.id}
+                                songLabel={catalogSong.label}
+                                suggestions={pco.suggestions}
+                                pcoSongs={pco.pcoSongs}
+                                plan={plan}
+                                onLinked={(message) => {
+                                    setUnlinked(null);
+                                    setCreated(null);
+                                    setLinkedText(message);
+                                    router.refresh();
+                                }}
+                            />
                             <hr className="border-gray-200 dark:border-gray-700" />
                             <CreatePcoSongForm
                                 songId={catalogSong.id}

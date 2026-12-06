@@ -73,3 +73,6 @@ export const TAGS_READ_ONLY_TEXT = {
     deleted: "This song was deleted from Planning Center, so its tags cannot be changed here.",
     live: "The app has not copied this song's tags yet. Refresh reads them from Planning Center, and then they can be changed.",
 } as const;
+
+/** What a Planning Center song's row says when it was left out of the catalog (linking it puts it back). */
+export const LEFT_OUT_OPTION_TEXT = "Left out of the catalog";
