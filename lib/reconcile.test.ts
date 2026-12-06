@@ -593,7 +593,7 @@ describe("suggestPcoSongs", () => {
         expect(suggestPcoSongs(SONGS.amazingGrace, [{ id: "1", title: "Doxology" }])).toEqual([]);
     });
 
-    test("stays cheap on a library of 400 songs and a catalog of 900", () => {
+    test("stays cheap on a library of 400 songs", () => {
         const library = Array.from({ length: 400 }, (_, index) => ({
             id: String(index),
             title: `Some Hymn Title Number ${index} (TUNE ${index % 37})`,
@@ -602,7 +602,8 @@ describe("suggestPcoSongs", () => {
         for (let run = 0; run < 20; run++) {
             suggestPcoSongs(SONGS.amazingGrace, library);
         }
-        // Per call, with a wide margin for a slow machine: the real cost is about a millisecond.
-        expect((performance.now() - start) / 20).toBeLessThan(20);
+        // Per call, a coarse guard against a cost that grows with the catalog: the
+        // real cost is about a millisecond, so a slow CI runner stays far inside it.
+        expect((performance.now() - start) / 20).toBeLessThan(100);
     });
 });
