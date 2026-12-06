@@ -53,7 +53,7 @@ export default function SongPageView({ data, serviceTypeNames }: SongPageViewPro
                         {plan !== null && (
                             <>
                                 {" · "}
-                                <Link href={routes.plan(plan.serviceTypeId, plan.planId)} prefetch={false} className={LINK_CLASS}>
+                                <Link href={routes.plan(plan.serviceTypeId, plan.planId)} prefetch={false} className={`${LINK_CLASS} underline`}>
                                     ← Back to the plan
                                 </Link>
                             </>
