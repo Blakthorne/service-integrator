@@ -12,6 +12,7 @@ import { recordWrite, type NewWriteLogEntry } from "@/lib/db/writeLog";
 import type {
     Credit,
     CreditLabelSource,
+    MirroredPcoSong,
     PcoLibrarySong,
     PcoTag,
     Plan,
@@ -1166,4 +1167,54 @@ export async function saveSongTags(
     const tagIds = changed ? nextIds : current.map((tag) => tag.id);
     replaceSongTags(db, id, tagIds, now);
     return { ok: true, changed, tagIds, kept };
+}
+
+// ---------------------------------------------------------------------------
+// Refresh one song
+// ---------------------------------------------------------------------------
+
+/** What `refreshPcoSong` did. */
+export type RefreshPcoSongResult = { ok: true; song: MirroredPcoSong } | PcoWriteRefusal;
+
+/**
+ * Bring mirrored Planning Center song `pcoSongId` up to date from Planning
+ * Center, for the song page's Refresh: the song (`fetchSong`) and its tags
+ * (`fetchSongTags`) are read afresh, the song is stored in the mirror and
+ * its credits derived afresh, and its tags replaced, all in one
+ * transaction and stamped `now`, so that a sync whose listing began earlier
+ * leaves them. A tag the mirror's song tag groups do not have is left out
+ * of the mirror, as `saveSongTags` leaves it: the next tags sync brings it.
+ * It writes nothing to Planning Center, so it logs nothing.
+ *
+ * Refused when the id is not a song's, or Planning Center has no such song
+ * (the next sync marks it removed; this does not). Throws when Planning
+ * Center or the database fails.
+ */
+export async function refreshPcoSong(
+    pcoSongId: string,
+    now: Date = new Date()
+): Promise<RefreshPcoSongResult> {
+    const id = parsePcoId(pcoSongId);
+    if (id === null) {
+        return refusal("not-found", NO_SUCH_PCO_SONG);
+    }
+    const db = getDb();
+    const { settings } = getSettings();
+    const song = await unlessMissing(fetchSong(id));
+    if (song === null) {
+        return refusal("not-found", NO_SUCH_PCO_SONG);
+    }
+    const tags = await unlessMissing(fetchSongTags(id));
+    if (tags === null) {
+        return refusal("not-found", NO_SUCH_PCO_SONG);
+    }
+    withTransaction(db, () => {
+        mirrorSongs(db, [song], settings.creditRoles, now);
+        replaceSongTags(db, id, tags.map((tag) => tag.id), now);
+    });
+    const mirrored = findPcoSong(db, id);
+    if (mirrored === null) {
+        throw new Error(`The song mirror lost Planning Center song ${id} while it was refreshed`);
+    }
+    return { ok: true, song: mirrored };
 }

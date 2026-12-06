@@ -46,6 +46,7 @@ import {
     getNewPcoSongDraft,
     listUpcomingPlans,
     pcoSongTitleFor,
+    refreshPcoSong,
     saveSongCredits,
     saveSongTags,
     type NewPcoSongForm,
@@ -1656,5 +1657,70 @@ describe("saveSongTags", () => {
             ["tags", false],
             ["tags", false],
         ]);
+    });
+});
+
+describe("refreshPcoSong", () => {
+    const tagsUrl = `${PCO_BASE}/songs/${SONG}/tags?per_page=100`;
+
+    function seedTagged() {
+        seedPcoSong(db, { id: SONG, title: "Old title", author: null });
+        const type = seedPcoTagGroup(db, { id: "7", name: "Type" });
+        seedPcoTag(db, { id: "71", groupId: type, name: "Hymn" });
+        seedPcoTag(db, { id: "72", groupId: type, name: "Chorus" });
+        seedPcoSongTag(db, SONG, "71");
+    }
+
+    test("reads the song and its tags afresh, and stores them, writing nothing to Planning Center", async () => {
+        seedTagged();
+        const fetchMock = stubFetchRoutes({
+            [urls.song()]: {
+                data: songResource(SONG, { title: "Amazing Grace", author: "John Newton" }),
+            },
+            [tagsUrl]: listPage([
+                tagResource("72", { name: "Chorus" }, "7"),
+                tagResource("99", { name: "Unknown" }, "7"),
+            ]),
+        });
+        const result = await refreshPcoSong(SONG, T0);
+        expect(result).toMatchObject({
+            ok: true,
+            song: { id: SONG, title: "Amazing Grace", author: "John Newton", syncedAt: T0.toISOString() },
+        });
+        expect(findPcoSong(db, SONG)).toMatchObject({ title: "Amazing Grace" });
+        expect(findSongCredits(db, SONG)).not.toBeNull();
+        // The tag the mirror does not know is left out, as saveSongTags leaves it.
+        expect(findSongTags(db, SONG).map(({ id }) => id)).toEqual(["72"]);
+        expect(writesSent(fetchMock)).toEqual([]);
+        expect(writes()).toEqual([]);
+
+        // The tags are stamped now: a tags sync whose listing began earlier leaves them.
+        replaceListedSongTags(
+            db,
+            new Map([["71", [SONG]]]),
+            new Date("2026-10-04T11:59:00.000Z"),
+            new Date("2026-10-04T12:01:00.000Z")
+        );
+        expect(findSongTags(db, SONG).map(({ id }) => id)).toEqual(["72"]);
+    });
+
+    test("is refused for an id that is not one, or a song Planning Center does not have, changing nothing", async () => {
+        seedTagged();
+        stubFetchRoutes({ [urls.song()]: () => json({ errors: [] }, { status: 404 }) });
+        const refused = { ok: false, reason: "not-found", message: "There is no such Planning Center song." };
+        await expect(refreshPcoSong("x", T0)).resolves.toEqual(refused);
+        await expect(refreshPcoSong(SONG, T0)).resolves.toEqual(refused);
+        expect(findPcoSong(db, SONG)).toMatchObject({ title: "Old title" });
+        expect(findSongTags(db, SONG).map(({ id }) => id)).toEqual(["71"]);
+    });
+
+    test("throws when Planning Center fails, changing nothing", async () => {
+        seedTagged();
+        stubFetchRoutes({
+            [urls.song()]: { data: songResource(SONG, { title: "Amazing Grace" }) },
+            [tagsUrl]: () => json({ errors: [] }, { status: 500 }),
+        });
+        await expect(refreshPcoSong(SONG, T0)).rejects.toMatchObject({ status: 500 });
+        expect(findPcoSong(db, SONG)).toMatchObject({ title: "Old title" });
     });
 });
