@@ -52,8 +52,7 @@ const SMTP_URL = `smtps://office%40example.org:${PASSWORD}@smtp.example.org`;
 const urls = {
     plan: `${PCO_BASE}/service_types/${MORNING}/plans/${PLAN}`,
     serviceType: `${PCO_BASE}/service_types/${MORNING}`,
-    items: `${PCO_BASE}/service_types/${MORNING}/plans/${PLAN}/items?include=song,item_notes&per_page=100`,
-    categories: `${PCO_BASE}/service_types/${MORNING}/item_note_categories?per_page=100`,
+    items: `${PCO_BASE}/service_types/${MORNING}/plans/${PLAN}/items?include=song&per_page=100`,
 };
 
 const songLink = (id: string) => ({ song: { data: { type: "Song" as const, id } } });
@@ -73,7 +72,6 @@ function stubPlan(title = "Amazing Grace") {
                 }),
             ],
         }),
-        [urls.categories]: listPage([]),
     });
 }
 
@@ -195,7 +193,6 @@ describe("previewPlanEmail", () => {
             [urls.plan]: () => json({ errors: [] }, { status: 404 }),
             [urls.serviceType]: { data: serviceTypeResource({ name: "Sunday Morning" }, MORNING) },
             [urls.items]: () => json({ errors: [] }, { status: 404 }),
-            [urls.categories]: listPage([]),
         });
         await expect(previewPlanEmail(MORNING, PLAN)).rejects.toMatchObject({
             name: "PcoError",
@@ -494,9 +491,8 @@ describe("sendPlanEmail, one send per plan at a time", () => {
             },
             [urls.serviceType]: { data: serviceTypeResource({ name: "Sunday Morning" }, MORNING) },
             [urls.items]: listPage([]),
-            [`${PCO_BASE}/service_types/${MORNING}/plans/${other}/items?include=song,item_notes&per_page=100`]:
+            [`${PCO_BASE}/service_types/${MORNING}/plans/${other}/items?include=song&per_page=100`]:
                 listPage([]),
-            [urls.categories]: listPage([]),
         });
         const { opened, open } = gate();
         const held = heldTransport(opened);
@@ -532,7 +528,6 @@ describe("sendPlanEmail, one send per plan at a time", () => {
             [urls.plan]: () => json({ errors: [] }, { status: 500 }),
             [urls.serviceType]: { data: serviceTypeResource({ name: "Sunday Morning" }, MORNING) },
             [urls.items]: listPage([]),
-            [urls.categories]: listPage([]),
         });
         await expect(sendPlanEmail(MORNING, PLAN, PREVIEWED, stubTransport())).rejects.toMatchObject({
             name: "PcoError",

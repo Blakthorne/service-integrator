@@ -312,12 +312,12 @@ describe("seedScheduleSelection", () => {
 });
 
 describe("seedWriteLog", () => {
-    test("logs a hymnal note written to item 1 of plan 81234567 by default", () => {
+    test("logs a plan item write to item 1 of plan 81234567 by default", () => {
         const id = seedWriteLog(db);
         expect(row("write_log", id)).toEqual({
             id,
             at: "2026-10-04T12:00:00.000Z",
-            kind: "item-note",
+            kind: "item",
             target: "plan 81234567 item 1",
             ok: 1,
             payload: "{}",

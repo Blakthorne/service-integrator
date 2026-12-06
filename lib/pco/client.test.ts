@@ -638,16 +638,16 @@ describe("jsonApi", () => {
 
     test("adds the relationships, each built with toOne", () => {
         const body = jsonApi(
-            "ItemNote",
-            { content: "R-396 / G-317" },
-            { item_note_category: toOne("ItemNoteCategory", "123") }
+            "SongItem",
+            { title: "Amazing Grace" },
+            { song: toOne("Song", "123") }
         );
         expect(body).toStrictEqual({
             data: {
-                type: "ItemNote",
-                attributes: { content: "R-396 / G-317" },
+                type: "SongItem",
+                attributes: { title: "Amazing Grace" },
                 relationships: {
-                    item_note_category: { data: { type: "ItemNoteCategory", id: "123" } },
+                    song: { data: { type: "Song", id: "123" } },
                 },
             },
         });
@@ -860,7 +860,7 @@ describe("validation errors (422)", () => {
     }
 
     // The two 422s the live spike saw: an item note with no category, and a
-    // song attribute PCO will not assign.
+    // song attribute PCO will not assign. Kept as PCO's real error format.
     const MISSING_CATEGORY = {
         detail: "must exist",
         status: "422",

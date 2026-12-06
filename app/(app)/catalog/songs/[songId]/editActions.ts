@@ -137,7 +137,7 @@ function refused<P extends string>({ message, fieldErrors }: FormRefusal<P>, val
  * entries changes: the catalog's pages (the songs list, every song, tune
  * and book page), the plan pages (their numbers, titles and suggestions
  * come from the catalog, and their Schedule tab prints the numbers) and
- * the dashboard (its songs' numbers and hymnal notes).
+ * the dashboard (its songs' numbers).
  */
 function revalidateCatalogEdits(): void {
     revalidatePath(routes.catalog(), "layout");

@@ -146,7 +146,7 @@ export async function previewBookCsvAction(formData: FormData): Promise<PreviewB
  * into (the songs list after the seed, which adds the books). What shows them
  * is every catalog page; the plan pages and the dashboard too, since a book's
  * file adds entries to songs that are linked to Planning Center, and those
- * entries are numbers in the schedule text and the hymnal notes. A refusal
+ * entries are numbers in the schedule text and on the dashboard. A refusal
  * (the run is not a preview, the catalog already has books, or a book's file
  * has problems or no longer fits the catalog) is returned for the form to
  * show, and the import pages are revalidated.

@@ -42,10 +42,6 @@ export const CCLI_LICENSE_NUMBER_FIELD = "ccliLicenseNumber" satisfies SettingKe
 /** The Schedule text form's separator field; its header labels are `headerLabelField(id)`. */
 export const NUMBER_SEPARATOR_FIELD = "numberSeparator" satisfies SettingKey;
 
-/** The Hymnal notes form's fields. */
-export const CATEGORY_NAME_FIELD = "hymnNoteCategoryName" satisfies SettingKey;
-export const INCLUDES_TUNE_FIELD = "hymnNoteIncludesTune" satisfies SettingKey;
-
 /**
  * The Credits form's fields: a role and a phrase for each row
  * (`creditRoleField`, `creditPhraseField`: lib/creditRows.ts), and the
@@ -126,7 +122,7 @@ function emptyCollected(): Collected {
 
 /** A value as the field that holds it shows it. */
 function shownText(value: unknown): string {
-    return typeof value === "boolean" ? (value ? YES : NO) : String(value);
+    return String(value);
 }
 
 /** Parse `raw`, posted in `field`, as setting `key`: collect its value, or the field's error. */
@@ -228,25 +224,6 @@ export function readScheduleTextForm(
     if (Object.keys(into.fieldErrors).length === 0) {
         into.values.scheduleHeaderLabels = labels;
     }
-    return finish(into, posted);
-}
-
-/**
- * The Hymnal notes form: the category's name (trimmed by its parser) and
- * whether a note names the tune, posted as "yes" or "no". Anything else
- * goes to the parser as it is, so it refuses it with its own message.
- */
-export function readHymnalNotesForm(formData: FormData): SettingsFormRead {
-    const posted = readValues(formData, [CATEGORY_NAME_FIELD, INCLUDES_TUNE_FIELD]);
-    const into = emptyCollected();
-    take(into, "hymnNoteCategoryName", CATEGORY_NAME_FIELD, posted[CATEGORY_NAME_FIELD]);
-    const includesTune = posted[INCLUDES_TUNE_FIELD];
-    take(
-        into,
-        "hymnNoteIncludesTune",
-        INCLUDES_TUNE_FIELD,
-        includesTune === YES ? true : includesTune === NO ? false : includesTune
-    );
     return finish(into, posted);
 }
 

@@ -3,6 +3,8 @@ import { getDb } from "@/lib/db";
 import { errorMessage } from "@/lib/db/errors";
 import { listStoredSettings, writeSettings } from "@/lib/db/settings";
 import { recentWrites, type WriteLogEntry } from "@/lib/db/writeLog";
+import type { ServiceType } from "@/lib/domain";
+import { getServiceTypes } from "@/lib/pco";
 import {
     DEFAULT_SETTINGS,
     isSettingKey,
@@ -130,6 +132,26 @@ export function getRecentWrites(limit: number = RECENT_WRITES_LIMIT): RecentWrit
         return { ok: true, writes: recentWrites(getDb(), limit) };
     } catch (error) {
         console.error("Recent writes unavailable:", error);
+        return { ok: false, error: errorMessage(error) };
+    }
+}
+
+/** The service types the Schedule text card lists, or why Planning Center could not give them. */
+export type ServiceTypesRead =
+    | { ok: true; serviceTypes: ServiceType[] }
+    | { ok: false; error: string };
+
+/**
+ * The service types that are not archived, in Planning Center's order, for
+ * the Schedule text card's header labels. Never rejects: a failure is logged
+ * and comes back with its reason. One request.
+ */
+export async function readServiceTypes(): Promise<ServiceTypesRead> {
+    try {
+        const serviceTypes = (await getServiceTypes()).filter((serviceType) => !serviceType.archived);
+        return { ok: true, serviceTypes };
+    } catch (error) {
+        console.error("Failed to read the service types:", error);
         return { ok: false, error: errorMessage(error) };
     }
 }

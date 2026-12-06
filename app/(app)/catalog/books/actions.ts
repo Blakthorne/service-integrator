@@ -87,9 +87,9 @@ function firstMessage(errors: FieldErrors): string {
 /**
  * Every page that shows a book's name, label, order or whether it is in use:
  * the catalog's (the books and their pages, the songs list's book filter,
- * every song's entry labels), the plan pages (their schedule text and
- * hymnal notes print the labels, in book order, of books in use) and the
- * dashboard (the same numbers).
+ * every song's entry labels), the plan pages (their schedule text prints
+ * the labels, in book order, of books in use) and the dashboard (the same
+ * numbers).
  */
 function revalidateBookPages(): void {
     revalidatePath(routes.catalog(), "layout");

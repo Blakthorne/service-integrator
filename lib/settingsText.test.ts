@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { HYMN_NOTE_TUNE_SEPARATOR } from "./hymnNotes";
 import { describeRepeatWarning } from "./repeatWarnings";
 import {
     DEFAULT_SETTINGS,
@@ -10,16 +9,12 @@ import {
 import {
     SETTINGS_CARD_TITLES,
     SETTING_DESCRIPTIONS,
-    categoryLookupIntro,
-    describeCategoryLookup,
     describeSettingIssue,
     headerLabelHint,
     headerLabelRows,
     PCO_WAIT_MS,
-    missingCategoryHelp,
     pcoTimedOutReason,
     previewCopyrightFooter,
-    previewHymnNote,
     previewNumbers,
     previewRepeatWarnings,
     CREDITS_NOT_REREAD_MESSAGE,
@@ -135,8 +130,6 @@ describe("describeSettingIssue", () => {
     test("says the default of each setting in words", () => {
         const usingDefault = (key: SettingKey) => describeSettingIssue(issue(key, "1")).usingDefault;
         expect(usingDefault("numberSeparator")).toBe('The default is in use: " / ".');
-        expect(usingDefault("hymnNoteCategoryName")).toBe('The default is in use: "Hymnal".');
-        expect(usingDefault("hymnNoteIncludesTune")).toBe("The default is in use: no.");
         expect(usingDefault("repeatWarningWeeks")).toBe("The default is in use: 6 weeks.");
         expect(usingDefault("scheduleHeaderLabels")).toBe(
             "The default is in use: no labels of its own, so each service type gets its default header."
@@ -178,22 +171,6 @@ describe("previewNumbers", () => {
         expect(previewNumbers("")).toBeNull();
         expect(previewNumbers("x".repeat(11))).toBeNull();
         expect(previewNumbers("a\nb")).toBeNull();
-    });
-});
-
-describe("previewHymnNote", () => {
-    test("is the numbers alone, with the tune when the setting says so", () => {
-        const base = { numberSeparator: " / ", hymnNoteIncludesTune: false };
-        expect(previewHymnNote(base)).toBe("R-396 / G-317");
-        expect(previewHymnNote({ ...base, hymnNoteIncludesTune: true })).toBe(
-            `R-396 / G-317${HYMN_NOTE_TUNE_SEPARATOR}ST. ANNE`
-        );
-    });
-
-    test("follows the separator", () => {
-        expect(previewHymnNote({ numberSeparator: " | ", hymnNoteIncludesTune: false })).toBe(
-            "R-396 | G-317"
-        );
     });
 });
 
@@ -263,68 +240,6 @@ describe("headerLabelHint", () => {
     test("says what a blank label does", () => {
         expect(headerLabelHint("Sunday AM")).toBe('Left blank, the header is "Sunday AM".');
         expect(headerLabelHint(null)).toBe("Left blank, the text has no header.");
-    });
-});
-
-describe("describeCategoryLookup", () => {
-    test("a category found shows as Planning Center spells it", () => {
-        expect(
-            describeCategoryLookup({ status: "found", category: { name: "hymnal" } })
-        ).toEqual({ tone: "ok", status: 'Found as "hymnal"', detail: null });
-    });
-
-    test("a category missing is a warning with the data layer's sentence", () => {
-        const message = 'Create an item note category named "Hymnal" in Planning Center for Sunday Morning.';
-        expect(describeCategoryLookup({ status: "missing", message })).toEqual({
-            tone: "warning",
-            status: "Missing",
-            detail: message,
-        });
-    });
-
-    test("several categories of the name are a warning with the data layer's sentence", () => {
-        const message =
-            'Sunday Morning has 2 item note categories named "Hymnal" ("Hymnal" and "hymnal"), so the hymnal notes have no one place to go. Rename or delete all but one in Planning Center.';
-        expect(describeCategoryLookup({ status: "ambiguous", message })).toEqual({
-            tone: "warning",
-            status: "More than one",
-            detail: message,
-        });
-    });
-
-    test("categories that could not be read are an error with the reason, ending in a full stop", () => {
-        expect(
-            describeCategoryLookup({
-                status: "unavailable",
-                error: "Planning Center API responded with status: 500 (/service_types/1/item_note_categories)",
-            })
-        ).toEqual({
-            tone: "error",
-            status: "Could not be checked",
-            detail:
-                "Its item note categories could not be read: Planning Center API responded with status: 500 (/service_types/1/item_note_categories).",
-        });
-        expect(
-            describeCategoryLookup({ status: "unavailable", error: "Timed out." }).detail
-        ).toBe("Its item note categories could not be read: Timed out.");
-    });
-});
-
-describe("missingCategoryHelp", () => {
-    test("names the category and says it is made in Planning Center's web app", () => {
-        const help = missingCategoryHelp("Hymn Numbers");
-        expect(help).toContain('"Hymn Numbers"');
-        expect(help).toContain("Planning Center's web app");
-        expect(help).toContain("Services › Plans › item notes");
-        expect(help).toContain("marked Missing");
-    });
-});
-
-describe("categoryLookupIntro", () => {
-    test("names the category being looked for", () => {
-        expect(categoryLookupIntro("Hymnal")).toBe(
-            'Looking for an item note category named "Hymnal" in each service type.'
-        );
     });
 });
 

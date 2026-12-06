@@ -6,8 +6,6 @@ const {
     revalidatePath,
     linkCatalogSong,
     saveSelection,
-    previewHymnNotes,
-    syncHymnNotes,
     previewPlanEmail,
     sendPlanEmail,
     reorderItems,
@@ -16,8 +14,6 @@ const {
     revalidatePath: vi.fn(),
     linkCatalogSong: vi.fn(),
     saveSelection: vi.fn(),
-    previewHymnNotes: vi.fn(),
-    syncHymnNotes: vi.fn(),
     previewPlanEmail: vi.fn(),
     sendPlanEmail: vi.fn(),
     reorderItems: vi.fn(),
@@ -25,7 +21,6 @@ const {
 vi.mock("@/auth", () => ({ auth }));
 vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("@/lib/queries/reconcile", () => ({ linkCatalogSong }));
-vi.mock("@/lib/queries/hymnNotes", () => ({ previewHymnNotes, syncHymnNotes }));
 vi.mock("@/lib/queries/email", () => ({ previewPlanEmail, sendPlanEmail }));
 vi.mock("@/lib/queries/planItems", () => ({ reorderItems }));
 // The real module's messages, with only the write mocked.
@@ -34,22 +29,18 @@ vi.mock("@/lib/queries/selections", async (importOriginal) => ({
     saveScheduleSelection: saveSelection,
 }));
 
-import type { HymnNoteStatus } from "@/lib/hymnNotes";
 import type {
     ExpectedPlanEmail,
     PlanEmailPreview,
     SendPlanEmailResult,
 } from "@/lib/queries/email";
-import type { HymnNotesSyncResult } from "@/lib/queries/hymnNotes";
 import { SELECTION_NOT_SAVED_MESSAGE } from "@/lib/queries/selections";
 import {
     linkPcoSong,
-    previewHymnNotesAction,
     previewPlanEmailAction,
     reorderItemsAction,
     saveScheduleSelection,
     sendPlanEmailAction,
-    syncHymnNotesAction,
 } from "./actions";
 
 const SESSION = {
@@ -77,8 +68,6 @@ beforeEach(() => {
         revalidatePath,
         linkCatalogSong,
         saveSelection,
-        previewHymnNotes,
-        syncHymnNotes,
         previewPlanEmail,
         sendPlanEmail,
         reorderItems,
@@ -277,237 +266,8 @@ describe("saveScheduleSelection", () => {
     });
 });
 
-/** A plan's hymnal notes when its category was found: one song to create a note for. */
-const READY: HymnNoteStatus = {
-    kind: "ready",
-    category: { id: "501", name: "Hymnal" },
-    items: [
-        {
-            itemId: ITEM,
-            title: "Abide with Me",
-            sequence: 2,
-            content: "R-517 / G-64",
-            current: null,
-            action: "create",
-            changes: [{ kind: "create", content: "R-517 / G-64" }],
-            keep: [],
-        },
-    ],
-};
-
-const NO_CATEGORY: HymnNoteStatus = {
-    kind: "no-category",
-    categoryName: "Hymnal",
-    message: 'Create an item note category named "Hymnal" in Planning Center for Sunday Morning.',
-};
-
-/** What a sync that created that note returns. */
-const SYNCED: HymnNotesSyncResult = {
-    ok: true,
-    category: { id: "501", name: "Hymnal" },
-    items: [
-        {
-            itemId: ITEM,
-            title: "Abide with Me",
-            sequence: 2,
-            action: "create",
-            outcome: "done",
-            made: [{ kind: "create", content: "R-517 / G-64" }],
-            keep: [],
-            error: null,
-        },
-    ],
-    counts: { created: 1, updated: 0, deleted: 0, unchanged: 0, kept: 0, failed: 0, changed: 0, notAttempted: 0 },
-};
-
-/** READY's items as the sync gets them once the action has parsed them: ids, actions and writes alone. */
-const PREVIEWED = [
-    { itemId: ITEM, action: "create", changes: [{ kind: "create", content: "R-517 / G-64" }] },
-];
-
 /** Ids that are not Planning Center ids. */
 const NOT_IDS = ["", "abc", "0", "01", " 1", "../1", "1/2", 42, null, undefined, ["1"]];
-
-describe("previewHymnNotesAction", () => {
-    function preview(overrides: Partial<Record<"serviceTypeId" | "planId", unknown>> = {}) {
-        const ids = { serviceTypeId: ST, planId: PLAN, ...overrides };
-        return previewHymnNotesAction(ids.serviceTypeId as string, ids.planId as string);
-    }
-
-    test("throws without a session, before it reads anything", async () => {
-        auth.mockResolvedValue(null);
-
-        await expect(preview()).rejects.toThrow("Not signed in");
-        expect(previewHymnNotes).not.toHaveBeenCalled();
-    });
-
-    test("returns what a sync would do, and changes no page", async () => {
-        previewHymnNotes.mockResolvedValue(READY);
-
-        await expect(preview()).resolves.toEqual({ ok: true, status: READY });
-        expect(auth).toHaveBeenCalledTimes(1);
-        expect(previewHymnNotes).toHaveBeenCalledWith(ST, PLAN);
-        expect(revalidatePath).not.toHaveBeenCalled();
-    });
-
-    test("returns why the notes cannot be synced, such as a missing category", async () => {
-        previewHymnNotes.mockResolvedValue(NO_CATEGORY);
-
-        await expect(preview()).resolves.toEqual({ ok: true, status: NO_CATEGORY });
-    });
-
-    test.each([
-        ["service type", "serviceTypeId"],
-        ["plan", "planId"],
-    ] as const)("refuses a %s id that is not one, without reading anything", async (_name, field) => {
-        for (const value of NOT_IDS) {
-            await expect(preview({ [field]: value })).resolves.toEqual({
-                ok: false,
-                message: expect.stringContaining("Reload"),
-            });
-        }
-        expect(previewHymnNotes).not.toHaveBeenCalled();
-    });
-
-    test("returns a message, and logs the cause, when Planning Center cannot be read", async () => {
-        const cause = new Error("Planning Center API responded with status: 500");
-        previewHymnNotes.mockRejectedValue(cause);
-
-        await expect(preview()).resolves.toEqual({
-            ok: false,
-            message: expect.stringContaining("could not be compared"),
-        });
-        expect(console.error).toHaveBeenCalledWith(
-            `Failed to preview the hymnal notes of plan ${ST}/${PLAN}:`,
-            cause
-        );
-    });
-});
-
-describe("syncHymnNotesAction", () => {
-    /** The action called with the plan's ids, any of which `overrides` replaces, and the preview the dialog sends: READY's items. */
-    function sync(
-        overrides: Partial<Record<"serviceTypeId" | "planId", unknown>> = {},
-        previewed: unknown = READY.kind === "ready" ? READY.items : []
-    ) {
-        const ids = { serviceTypeId: ST, planId: PLAN, ...overrides };
-        // An action's arguments come from the network, so they may be anything.
-        return syncHymnNotesAction(
-            ids.serviceTypeId as string,
-            ids.planId as string,
-            previewed as Parameters<typeof syncHymnNotesAction>[2]
-        );
-    }
-
-    test("throws without a session, before it writes anything", async () => {
-        auth.mockResolvedValue(null);
-
-        await expect(sync()).rejects.toThrow("Not signed in");
-        expect(syncHymnNotes).not.toHaveBeenCalled();
-        expect(revalidatePath).not.toHaveBeenCalled();
-    });
-
-    test("syncs the notes, returns what became of each, and revalidates the plan's pages", async () => {
-        syncHymnNotes.mockResolvedValue(SYNCED);
-
-        await expect(sync()).resolves.toEqual(SYNCED);
-        expect(auth).toHaveBeenCalledTimes(1);
-        expect(syncHymnNotes).toHaveBeenCalledWith(ST, PLAN, PREVIEWED);
-        expect(revalidatePath.mock.calls).toEqual([[`/plans/${ST}/${PLAN}`, "layout"]]);
-    });
-
-    test("returns a refusal as it is, and changes no page: nothing was written", async () => {
-        const refusal = { ok: false, kind: "no-category", message: NO_CATEGORY.message };
-        syncHymnNotes.mockResolvedValue(refusal);
-
-        await expect(sync()).resolves.toEqual(refusal);
-        expect(revalidatePath).not.toHaveBeenCalled();
-    });
-
-    test.each([
-        ["service type", "serviceTypeId"],
-        ["plan", "planId"],
-    ] as const)("refuses a %s id that is not one, without syncing", async (_name, field) => {
-        for (const value of NOT_IDS) {
-            await expect(sync({ [field]: value })).resolves.toEqual({
-                ok: false,
-                kind: "failed",
-                message: expect.stringContaining("Reload"),
-            });
-        }
-        expect(syncHymnNotes).not.toHaveBeenCalled();
-        expect(revalidatePath).not.toHaveBeenCalled();
-    });
-
-    test("holds the sync to the preview it was sent, parsed down to ids, actions and writes", async () => {
-        syncHymnNotes.mockResolvedValue(SYNCED);
-
-        await sync();
-        // The titles, contents and notes left alone the dialog sent are dropped.
-        expect(syncHymnNotes.mock.calls[0][2]).toEqual(PREVIEWED);
-    });
-
-    test("refuses a preview that is not one, before it reads or writes anything", async () => {
-        const item = READY.kind === "ready" ? READY.items[0] : null;
-        for (const previewed of [
-            undefined,
-            null,
-            "[]",
-            { 0: item },
-            [{ ...item, itemId: "../1" }],
-            [{ ...item, action: "rewrite" }],
-            [{ ...item, changes: [{ kind: "update", noteId: "01", from: "x", content: "y" }] }],
-            Array.from({ length: 201 }, (_, i) => ({ ...item, itemId: String(1000 + i) })),
-        ]) {
-            // Called directly: the helper's default would stand in for undefined.
-            await expect(
-                syncHymnNotesAction(ST, PLAN, previewed as Parameters<typeof syncHymnNotesAction>[2])
-            ).resolves.toEqual({
-                ok: false,
-                kind: "failed",
-                message: expect.stringContaining("Preview again"),
-            });
-        }
-        expect(syncHymnNotes).not.toHaveBeenCalled();
-        expect(revalidatePath).not.toHaveBeenCalled();
-    });
-
-    test("returns items that changed since the preview, written or not, and revalidates", async () => {
-        const changed: HymnNotesSyncResult = {
-            ...SYNCED,
-            items: [{ ...(SYNCED.ok ? SYNCED.items[0] : ({} as never)), outcome: "changed", made: [] }],
-            counts: { created: 0, updated: 0, deleted: 0, unchanged: 0, kept: 0, failed: 0, changed: 1, notAttempted: 0 },
-        };
-        syncHymnNotes.mockResolvedValue(changed);
-
-        await expect(sync()).resolves.toEqual(changed);
-        expect(revalidatePath.mock.calls).toEqual([[`/plans/${ST}/${PLAN}`, "layout"]]);
-    });
-
-    test("returns a sync of the plan already running as a refusal, and changes no page", async () => {
-        const busy = { ok: false, kind: "busy", message: "A sync of this plan's hymnal notes is already running." };
-        syncHymnNotes.mockResolvedValue(busy);
-
-        await expect(sync()).resolves.toEqual(busy);
-        expect(revalidatePath).not.toHaveBeenCalled();
-    });
-
-    test("returns a message, and logs the cause, when the sync fails before writing", async () => {
-        const cause = new Error("Could not open the database");
-        syncHymnNotes.mockRejectedValue(cause);
-
-        await expect(sync()).resolves.toEqual({
-            ok: false,
-            kind: "failed",
-            message: expect.stringContaining("no note was written"),
-        });
-        expect(console.error).toHaveBeenCalledWith(
-            `Failed to sync the hymnal notes of plan ${ST}/${PLAN}:`,
-            cause
-        );
-        expect(revalidatePath).not.toHaveBeenCalled();
-    });
-});
 
 /** A plan's email as the preview gives it: set up, with recipients. */
 const EMAIL_PREVIEW: PlanEmailPreview = {

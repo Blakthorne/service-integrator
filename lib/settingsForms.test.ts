@@ -8,14 +8,12 @@ import {
     creditRoleField,
 } from "./creditRows";
 import {
-    CATEGORY_NAME_FIELD,
     CCLI_LICENSE_NUMBER_FIELD,
     CREDIT_PHRASES_FIELD,
     CREDIT_ROLES_CONFIRM_FIELD,
     CREDIT_ROLES_FIELD,
     EMAIL_RECIPIENTS_FIELD,
     EMAIL_SUBJECT_FIELD,
-    INCLUDES_TUNE_FIELD,
     NUMBER_SEPARATOR_FIELD,
     REPEAT_WARNING_WEEKS_FIELD,
     creditRolesOf,
@@ -25,7 +23,6 @@ import {
     readCreditRolesConfirmation,
     readCreditsForm,
     readEmailForm,
-    readHymnalNotesForm,
     readNewSongCreditsForm,
     readRepeatWarningsForm,
     readScheduleTextForm,
@@ -77,8 +74,6 @@ describe("the forms' field names", () => {
         const settingFields = [
             CCLI_LICENSE_NUMBER_FIELD,
             NUMBER_SEPARATOR_FIELD,
-            CATEGORY_NAME_FIELD,
-            INCLUDES_TUNE_FIELD,
             CREDIT_ROLES_FIELD,
             CREDIT_PHRASES_FIELD,
             EMAIL_RECIPIENTS_FIELD,
@@ -388,73 +383,6 @@ describe("readNewSongCreditsForm", () => {
                     creditAutoLabelSince: { message: "Labelling new songs automatically must be on or off." },
                 },
             });
-        }
-    });
-});
-
-describe("readHymnalNotesForm", () => {
-    test("reads the category trimmed and the yes or no", () => {
-        expect(
-            readHymnalNotesForm(
-                formWith({ hymnNoteCategoryName: "  Hymn Numbers ", hymnNoteIncludesTune: "yes" })
-            )
-        ).toEqual({
-            ok: true,
-            values: { hymnNoteCategoryName: "Hymn Numbers", hymnNoteIncludesTune: true },
-            shown: { hymnNoteCategoryName: "Hymn Numbers", hymnNoteIncludesTune: "yes" },
-            posted: { hymnNoteCategoryName: "  Hymn Numbers ", hymnNoteIncludesTune: "yes" },
-        });
-        expect(
-            readHymnalNotesForm(
-                formWith({ hymnNoteCategoryName: "Hymnal", hymnNoteIncludesTune: "no" })
-            )
-        ).toMatchObject({
-            ok: true,
-            values: { hymnNoteIncludesTune: false },
-            shown: { hymnNoteIncludesTune: "no" },
-        });
-    });
-
-    test("refuses a blank category, and says so on its field", () => {
-        expect(
-            readHymnalNotesForm(formWith({ hymnNoteCategoryName: "  ", hymnNoteIncludesTune: "no" }))
-        ).toEqual({
-            ok: false,
-            fieldErrors: {
-                hymnNoteCategoryName: {
-                    message: "Enter the name of the item note category, such as Hymnal.",
-                },
-            },
-            posted: { hymnNoteCategoryName: "  ", hymnNoteIncludesTune: "no" },
-        });
-    });
-
-    test.each([["maybe"], ["true"], [""]])(
-        "refuses %j for the tune, which is neither yes nor no",
-        (posted) => {
-            expect(
-                readHymnalNotesForm(
-                    formWith({ hymnNoteCategoryName: "Hymnal", hymnNoteIncludesTune: posted })
-                )
-            ).toMatchObject({
-                ok: false,
-                fieldErrors: {
-                    hymnNoteIncludesTune: {
-                        message: "Whether the note names the tune must be yes or no.",
-                    },
-                },
-            });
-        }
-    );
-
-    test("reports both fields when both are wrong", () => {
-        const read = readHymnalNotesForm(formWith());
-        expect(read.ok).toBe(false);
-        if (!read.ok) {
-            expect(Object.keys(read.fieldErrors).sort()).toEqual([
-                "hymnNoteCategoryName",
-                "hymnNoteIncludesTune",
-            ]);
         }
     });
 });

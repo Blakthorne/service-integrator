@@ -126,7 +126,7 @@ export function previewBookLabel({
  * its entries on song pages stay.
  */
 export const NOT_IN_USE_EXPLANATION =
-    "A book that is not in use stays browsable here, but its entries are left out of the schedule text, the hymnal notes and the songs list's book filter.";
+    "A book that is not in use stays browsable here, but its entries are left out of the schedule text and the songs list's book filter.";
 
 /**
  * The hint under a book's label field: what the label is, and what leaving

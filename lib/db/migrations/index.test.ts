@@ -70,7 +70,7 @@ describe("the migrated schema", () => {
         const insert = db.prepare(
             "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)"
         );
-        insert.run("hymnNoteCategoryName", '"Hymnal"', "2026-10-03T12:00:00.000Z");
+        insert.run("ccliLicenseNumber", '"1234567"', "2026-10-03T12:00:00.000Z");
         expect(() =>
             insert.run("broken", "not json", "2026-10-03T12:00:00.000Z")
         ).toThrow(/CHECK constraint failed/);

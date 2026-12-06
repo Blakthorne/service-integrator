@@ -10,8 +10,8 @@ import type { ServiceType } from "./domain";
  *
  * Pure and safe on both sides: lib/db/settings.ts stores the values,
  * lib/queries/settings.ts reads and saves them, and the text functions
- * (lib/copyright.ts, lib/credits.ts, lib/serviceSchedule.ts,
- * lib/hymnNotes.ts) take what they need of them as arguments.
+ * (lib/copyright.ts, lib/credits.ts, lib/serviceSchedule.ts) take what
+ * they need of them as arguments.
  */
 
 /**
@@ -38,12 +38,8 @@ export interface AppSettings {
      * the label it always had (see `scheduleHeaderLabel`).
      */
     scheduleHeaderLabels: ScheduleHeaderLabels;
-    /** What goes between a song's numbers, in the schedule text and the hymnal notes: "R-396 / G-317". */
+    /** What goes between a song's numbers in the schedule text: "R-396 / G-317". */
     numberSeparator: string;
-    /** The item note category the hymnal notes go in, found by name in each service type. */
-    hymnNoteCategoryName: string;
-    /** Whether a hymnal note names the tune after the numbers: "R-396 / G-317 · ST. ANNE". */
-    hymnNoteIncludesTune: boolean;
     /**
      * The roles a song's credits name, in the order they are written and
      * printed: the labels of the credits convention in Planning Center's
@@ -89,8 +85,6 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
     ccliLicenseNumber: "1564484",
     scheduleHeaderLabels: Object.freeze({}),
     numberSeparator: " / ",
-    hymnNoteCategoryName: "Hymnal",
-    hymnNoteIncludesTune: false,
     creditRoles: Object.freeze(["Words", "Music", "Arr.", "Trans."]),
     creditPhrases: Object.freeze({
         Words: "Words by",
@@ -122,8 +116,6 @@ const CCLI_MAX_DIGITS = 20;
 export const HEADER_LABEL_MAX_LENGTH = 40;
 /** The longest number separator taken. */
 export const NUMBER_SEPARATOR_MAX_LENGTH = 10;
-/** The longest category name taken. */
-export const CATEGORY_NAME_MAX_LENGTH = 100;
 /** The longest credit role taken. */
 export const CREDIT_ROLE_MAX_LENGTH = 30;
 /** The most credit roles taken. */
@@ -242,29 +234,6 @@ function parseNumberSeparator(value: unknown): SettingParse<string> {
         return refuse(`The number separator is at most ${NUMBER_SEPARATOR_MAX_LENGTH} characters.`);
     }
     return { ok: true, value };
-}
-
-function parseCategoryName(value: unknown): SettingParse<string> {
-    if (typeof value !== "string") {
-        return refuse("The category name must be text.");
-    }
-    const text = value.trim();
-    if (text === "") {
-        return refuse("Enter the name of the item note category, such as Hymnal.");
-    }
-    if (hasControlCharacter(text)) {
-        return refuse("The category name must be on one line.");
-    }
-    if (text.length > CATEGORY_NAME_MAX_LENGTH) {
-        return refuse(`The category name is at most ${CATEGORY_NAME_MAX_LENGTH} characters.`);
-    }
-    return { ok: true, value: text };
-}
-
-function parseIncludesTune(value: unknown): SettingParse<boolean> {
-    return typeof value === "boolean"
-        ? { ok: true, value }
-        : refuse("Whether the note names the tune must be yes or no.");
 }
 
 /**
@@ -543,14 +512,6 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<AppSettin
         defaultValue: DEFAULT_SETTINGS.numberSeparator,
         parse: parseNumberSeparator,
     },
-    hymnNoteCategoryName: {
-        defaultValue: DEFAULT_SETTINGS.hymnNoteCategoryName,
-        parse: parseCategoryName,
-    },
-    hymnNoteIncludesTune: {
-        defaultValue: DEFAULT_SETTINGS.hymnNoteIncludesTune,
-        parse: parseIncludesTune,
-    },
     creditRoles: {
         defaultValue: DEFAULT_SETTINGS.creditRoles,
         parse: parseCreditRoles,
@@ -689,9 +650,6 @@ export function scheduleHeaderLabel(
  * and the credit roles and phrases, which are the defaults when left out.
  */
 export type CopyrightSettings = Pick<AppSettings, "ccliLicenseNumber"> & Partial<CreditSettings>;
-
-/** What the hymnal notes read of the settings. */
-export type HymnNoteSettings = Pick<AppSettings, "numberSeparator" | "hymnNoteIncludesTune">;
 
 /** What reading and writing songs' credits follows of the settings. */
 export type CreditSettings = Pick<AppSettings, "creditRoles" | "creditPhrases">;

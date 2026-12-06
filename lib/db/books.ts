@@ -124,8 +124,8 @@ export function addBook(db: DatabaseSync, input: NewBookInput): BookEditResult {
  * format (its default when null: `CODE-{n}` for a numbered book, its short
  * name for one without numbers) and whether it is in use, in one
  * transaction. A book that is not in use stays in the catalog, browsable,
- * but its entries are left out of the schedule text, the hymnal notes and
- * the songs list's book filter. Refused, writing nothing, when there is no
+ * but its entries are left out of the schedule text and the songs list's
+ * book filter. Refused, writing nothing, when there is no
  * such book or the label format does not suit it.
  */
 export function editBook(db: DatabaseSync, input: BookEditInput): BookEditResult {

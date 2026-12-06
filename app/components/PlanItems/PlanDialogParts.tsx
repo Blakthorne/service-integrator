@@ -1,7 +1,8 @@
 /**
- * What the plan header's dialogs (Sync hymn notes, Email this plan) share:
- * the look of their links, the button that opens each, the row of buttons
- * along the bottom, and the line that takes focus when an action answers.
+ * What the plan page's dialogs (Email this plan, Reorder items) share: the
+ * look of their links, the header's button that opens Email this plan, the
+ * row of buttons along the bottom, and the line that takes focus when an
+ * action answers.
  * Their buttons take their look from `ui/buttonClasses`, as every solid
  * button does.
  */

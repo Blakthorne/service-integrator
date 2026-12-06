@@ -383,7 +383,7 @@ export function addCatalogBook(input: NewBookInput): BookEditResult {
 /**
  * Change a book's name, short name, label format and whether it is in use
  * (`editBook`). A book not in use stays browsable, but its entries are left
- * out of the schedule text, the hymnal notes and the book filter.
+ * out of the schedule text and the book filter.
  */
 export function editCatalogBook(input: BookEditInput): BookEditResult {
     return editBook(getDb(), input);

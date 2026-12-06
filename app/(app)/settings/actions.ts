@@ -30,7 +30,6 @@ import {
     readCreditRolesConfirmation,
     readCreditsForm,
     readEmailForm,
-    readHymnalNotesForm,
     readNewSongCreditsForm,
     readRepeatWarningsForm,
     readScheduleTextForm,
@@ -164,15 +163,14 @@ export async function exportCatalogAction(): Promise<ExportCatalogResult> {
  * pending flag in `useState` (see `useSettingsForm`). The actions write only
  * to the local database and take milliseconds, but a save revalidates the
  * pages, and any `revalidatePath` makes the response re-render the page that
- * called, which here reads Planning Center for the service types and their
- * categories. A form action's transition is not over until that render is,
- * so "Saving..." stayed up for as long as Planning Center took (8.4 s with a
- * Planning Center that takes 4 s per read; twice its 15 s timeout when it
- * hangs), and "Saved." with it. Called from a handler, the action's promise
- * resolves when the action returns, "Saved." appears at once, and the page's
- * Planning Center cards update in the background when their reads are back
- * (convention 15: an action whose page waits on Planning Center is called
- * from an event handler).
+ * called, which here reads Planning Center for the service types. A form
+ * action's transition is not over until that render is, so "Saving..."
+ * would stay up for as long as Planning Center took (up to its 15 s timeout
+ * when it hangs), and "Saved." with it. Called from a handler, the action's
+ * promise resolves when the action returns, "Saved." appears at once, and
+ * the page's Planning Center card updates in the background when its read
+ * is back (convention 15: an action whose page waits on Planning Center is
+ * called from an event handler).
  */
 export type SettingsFormState = FormState;
 
@@ -204,8 +202,8 @@ async function requireSession(): Promise<void> {
 
 /**
  * Every page that shows what a setting changes: Settings itself, the plan
- * pages (the copyright and schedule text, and the hymnal notes' preview and
- * sync) and the dashboard, which shows the plans' numbers and note status.
+ * pages (the copyright and schedule text) and the dashboard, which shows
+ * the plans' numbers.
  */
 function revalidateSettingsPages(): void {
     revalidatePath(routes.settings());
@@ -377,12 +375,6 @@ export async function saveNewSongCreditsAction(formData: FormData): Promise<Sett
     return saveRead(readNewSongCreditsForm(formData, settings.creditAutoLabelSince, new Date()), {
         revalidate: revalidateNewSongCreditPages,
     });
-}
-
-/** The Hymnal notes card's action: save the item note category's name and whether a note names the tune. */
-export async function saveHymnalNotesAction(formData: FormData): Promise<SettingsFormState> {
-    await requireSession();
-    return saveRead(readHymnalNotesForm(formData));
 }
 
 /**

@@ -12,8 +12,8 @@ import ServiceSchedule from "./ServiceSchedule";
 /**
  * The Service Schedule tab's connector: feeds ServiceSchedule the items with
  * their selections, how their saves stand, their catalog links and
- * suggestions, their hymnal notes, the plan's date and the settings its
- * text follows from `usePlan()`, and sends its changes back to the
+ * suggestions, the plan's date and the settings its text follows from
+ * `usePlan()`, and sends its changes back to the
  * provider, which keeps them while the user visits other tabs and items,
  * and saves them. A Link goes to the `linkPcoSong` action with this plan's
  * ids, and its revalidation brings the new numbers back through the
@@ -30,7 +30,6 @@ export default function ScheduleTab() {
         selectionsError,
         scheduleSettings,
         settingsError,
-        hymnNoteStatus,
         repeatWarnings,
         scheduleItems,
         saves,
@@ -58,7 +57,6 @@ export default function ScheduleTab() {
             catalogError={catalogError}
             selectionsError={selectionsError}
             settingsError={settingsError}
-            hymnNoteStatus={hymnNoteStatus}
             saves={saves}
             repeatWarnings={warnings}
             serviceTypeName={serviceType.name}

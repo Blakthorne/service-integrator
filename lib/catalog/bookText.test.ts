@@ -40,7 +40,7 @@ describe("ADD_BOOK_ID", () => {
 describe("the notes on a book's page", () => {
     test("a book that is not in use says what it leaves out, and how to put it back", () => {
         expect(NOT_IN_USE_NOTICE).toContain("schedule text");
-        expect(NOT_IN_USE_NOTICE).toContain("hymnal notes");
+        expect(NOT_IN_USE_NOTICE).not.toContain("hymnal notes");
         expect(NOT_IN_USE_NOTICE).toContain("book filter");
         expect(NOT_IN_USE_NOTICE).toContain("Edit the book");
     });

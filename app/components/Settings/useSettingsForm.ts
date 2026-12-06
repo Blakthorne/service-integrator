@@ -44,7 +44,7 @@ export interface SettingsForm {
  * revalidated has been rendered again, and this page reads Planning Center,
  * which would keep "Saving..." up for as long as Planning Center takes (see
  * `SettingsFormState`). Called from a handler, "Saved." appears when the
- * action returns, and the Planning Center cards update when their reads are
+ * action returns, and the Planning Center card updates when its read is
  * back. An action that cannot be called at all (no session, a failed
  * request) shows `COULD_NOT_SAVE_MESSAGE`.
  *

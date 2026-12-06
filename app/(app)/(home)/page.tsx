@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 /**
  * The dashboard at `/`, the app's home: each service type's next plan, with
- * its songs, their numbers and their hymnal notes, then what needs doing.
+ * its songs and their numbers, then what needs doing.
  * `getDashboard()` never throws: what could not be read is a warning on the
  * page, beside what still works. A render error falls through to
  * `app/(app)/error.tsx`. The page sits in the `(home)` route group so that

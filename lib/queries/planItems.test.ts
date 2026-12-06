@@ -30,7 +30,7 @@ import {
 
 const ST = "1405391";
 const PLAN = "81234567";
-const itemsUrl = `${PCO_BASE}/service_types/${ST}/plans/${PLAN}/items?include=song,item_notes&per_page=100`;
+const itemsUrl = `${PCO_BASE}/service_types/${ST}/plans/${PLAN}/items?include=song&per_page=100`;
 const reorderUrl = `${PCO_BASE}/service_types/${ST}/plans/${PLAN}/item_reorder`;
 
 const T0 = new Date("2026-10-04T12:00:00.000Z");
@@ -373,7 +373,7 @@ describe("reorderItems", () => {
         test("lets reorders of other plans run together, and a plan be reordered again once the first is done", async () => {
             const { opened, open } = gate();
             const other = "81234999";
-            const otherItems = `${PCO_BASE}/service_types/${ST}/plans/${other}/items?include=song,item_notes&per_page=100`;
+            const otherItems = `${PCO_BASE}/service_types/${ST}/plans/${other}/items?include=song&per_page=100`;
             let posts = 0;
             stubFetchRoutes({
                 ...routes(SHOWN, async () => {

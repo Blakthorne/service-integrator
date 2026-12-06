@@ -13,7 +13,6 @@ import type { WriteLogEntry, WriteLogKind } from "./db/writeLog";
 
 /** What each kind of write is called. A new kind in `WRITE_LOG_KINDS` needs its words here. */
 const KIND_WORDS: Readonly<Record<WriteLogKind, string>> = {
-    "item-note": "Hymnal note",
     song: "Song",
     item: "Plan item",
     tags: "Song tags",
@@ -44,7 +43,7 @@ export type WriteOutcome =
 
 /** A row of the write log, in words. */
 export interface WriteDescription {
-    /** What was done: "Created a hymnal note". */
+    /** What was done: "Plan items reordered". */
     what: string;
     /** What it wrote or replaced, in words; null when the row does not say. */
     detail: string | null;
@@ -77,7 +76,7 @@ function textsOf(value: unknown): string[] {
     return Array.isArray(value) ? value.flatMap((item) => asText(item) ?? []) : [];
 }
 
-/** Text quoted for a sentence: a note, a title, a name. */
+/** Text quoted for a sentence: a title, a name. */
 function quote(text: string): string {
     return `"${text}"`;
 }
@@ -110,65 +109,6 @@ function changeText(ok: boolean, previous: string | null, now: string): string {
         return previous === null ? `Now ${now}.` : `Was ${previous}; now ${now}.`;
     }
     return previous === null ? `Tried to set ${now}.` : `Tried to change ${previous} to ${now}.`;
-}
-
-/** What a hymnal note write did, from its payload; null when the payload is not one this build knows. */
-function describeItemNote(ok: boolean, payload: unknown): Described | null {
-    const record = asRecord(payload);
-    if (record === null) {
-        return null;
-    }
-    const serviceTypeId = asText(record.serviceTypeId);
-    const planId = asText(record.planId);
-    const itemId = asText(record.itemId);
-    if (serviceTypeId === null || planId === null || itemId === null) {
-        return null;
-    }
-    const place = { serviceTypeId, planId, itemId };
-    const content = asText(record.content);
-    const previous = asText(record.previous);
-    switch (record.action) {
-        case "create":
-            return {
-                what: headline(ok, "Created a hymnal note", "Creating a hymnal note failed"),
-                detail:
-                    content === null
-                        ? null
-                        : ok
-                          ? `It says ${quote(content)}.`
-                          : `Tried to write ${quote(content)}.`,
-                place,
-            };
-        case "update":
-            return {
-                what: headline(ok, "Changed a hymnal note", "Changing a hymnal note failed"),
-                detail:
-                    content === null
-                        ? null
-                        : changeText(ok, previous === null ? null : quote(previous), quote(content)),
-                place,
-            };
-        case "delete": {
-            const note =
-                record.reason === "duplicate"
-                    ? "an extra hymnal note"
-                    : record.reason === "nothing-to-say"
-                      ? "a hymnal note (its song has no numbers)"
-                      : "a hymnal note";
-            return {
-                what: headline(ok, `Deleted ${note}`, `Deleting ${note} failed`),
-                detail:
-                    previous === null
-                        ? null
-                        : ok
-                          ? `It said ${quote(previous)}.`
-                          : `The note says ${quote(previous)}.`,
-                place,
-            };
-        }
-        default:
-            return null;
-    }
 }
 
 /**
@@ -521,8 +461,6 @@ export function describeFailureLine(outcome: Extract<WriteOutcome, { ok: false }
 /** What a row says of what it did, by its kind; null for a kind, or a payload, this build cannot read. */
 function describeKind(row: WriteLogRow): Described | null {
     switch (row.kind) {
-        case "item-note":
-            return describeItemNote(row.ok, row.payload);
         case "song":
             return describeSong(row.ok, row.payload);
         case "item":
