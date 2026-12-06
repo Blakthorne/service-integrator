@@ -27,11 +27,11 @@ function headingIdOf(pcoSongId: string): string {
 
 interface IgnoredRowProps {
     song: MirroredPcoSong;
-    /** Called once Unignore succeeds (the row then leaves the list), with what to say. */
+    /** Called once Put back succeeds (the row then leaves the list), with what to say. */
     onUnignored: (pcoSongId: string, message: string) => void;
 }
 
-/** One ignored song, with a link to it in Planning Center and Unignore. */
+/** One ignored song, with a link to it in Planning Center and Put back. */
 function IgnoredRow({ song, onUnignored }: IgnoredRowProps) {
     const { pending, refusal, run } = useClickAction();
 
@@ -83,9 +83,9 @@ function IgnoredRow({ song, onUnignored }: IgnoredRowProps) {
 }
 
 /**
- * The songs set aside as not hymnal material, collapsed under their count
+ * The songs left out of the catalog, collapsed under their count
  * (the native `<details>`, which keeps its own open state), each with
- * Unignore, which puts it back on the list of songs not in the catalog.
+ * Put back, which puts it back on the list of songs not in the catalog.
  */
 export default function IgnoredSongs({ songs }: IgnoredSongsProps) {
     const rowIds = useMemo(() => songs.map(({ id }) => id), [songs]);

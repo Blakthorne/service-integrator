@@ -22,7 +22,7 @@ const VARIANT_CLASSES = {
  * How a button looks, whatever it is for: "primary" is the page's main
  * action, "danger" an action that deletes or throws something away, and
  * "secondary" a quieter one that should not draw the eye (Reconcile's
- * Ignore, Undo and Unignore).
+ * Leave out, Undo and Put back).
  */
 export type ButtonVariant = keyof typeof VARIANT_CLASSES;
 

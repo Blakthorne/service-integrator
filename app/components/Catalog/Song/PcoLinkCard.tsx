@@ -21,7 +21,7 @@ import { WARNING_CLASS } from "./styles";
 import { useClickAction } from "./useClickAction";
 
 /**
- * The card's links to Reconcile, each in a line of text: underlined, since
+ * The card's links to Unmatched, each in a line of text: underlined, since
  * their colour alone is under 3:1 against the text around them.
  */
 const TEXT_LINK_CLASS =
@@ -137,7 +137,7 @@ function CardNoticeText({
                     <p className="mt-2 text-gray-700 dark:text-gray-300">
                         The song is in Planning Center: do not create it again.{" "}
                         <Link href={routes.catalogReconcile()} className={TEXT_LINK_CLASS}>
-                            Link it on Reconcile
+                            Link it on Unmatched
                         </Link>{" "}
                         once the next sync has read it.
                     </p>
@@ -159,7 +159,7 @@ function CardNoticeText({
  * as the app's copy of the library has them, and a link to it in Planning
  * Center), how and when the link was made, "Add to a plan…" (for a song
  * still in Planning Center) and Unlink, confirmed in a dialog. For a song
- * that is not linked: a link to Reconcile, where links are made, and the
+ * that is not linked: a link to Unmatched, where links are made, and the
  * "Create in Planning Center" form.
  *
  * It is a client component so that it stays mounted when an action's
@@ -237,7 +237,7 @@ export default function PcoLinkCard({
                             <p className="text-gray-700 dark:text-gray-300">
                                 Not in Planning Center.{" "}
                                 <Link href={routes.catalogReconcile()} className={TEXT_LINK_CLASS}>
-                                    Link it on Reconcile
+                                    Link it on Unmatched
                                 </Link>
                                 , or create it in Planning Center below.
                             </p>
@@ -287,7 +287,7 @@ export default function PcoLinkCard({
                     open={open}
                     onClose={() => setOpen(false)}
                     title="Unlink from Planning Center?"
-                    description={`"${songLabel}" will no longer be linked to the Planning Center song "${pcoTitle}". Plan pages will not show its numbers for that song, and no sync will link the two again; you can link them by hand on Reconcile.`}
+                    description={`"${songLabel}" will no longer be linked to the Planning Center song "${pcoTitle}". Plan pages will not show its numbers for that song, and no sync will link the two again; you can link them by hand on Unmatched.`}
                     returnFocusRef={unlinkButtonRef}
                 >
                     <ActionError refusal={refusal} className="mb-4" />

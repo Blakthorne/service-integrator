@@ -3,7 +3,7 @@ import { countOf } from "./counts";
 
 /**
  * The words for links between catalog songs and Planning Center songs, as
- * Reconcile, the song page and Settings say them. Each record is typed by
+ * Unmatched (Reconcile), the song page and Settings say them. Each record is typed by
  * the union it spells out, so a new reason or source does not compile until
  * it has its words.
  */
@@ -41,7 +41,7 @@ export const LINK_SOURCE_DESCRIPTIONS: Record<SongLinkSource, string> = {
 /** "3 Planning Center songs are not in the catalog", or "Every Planning Center song is in the catalog". */
 export function describeUnlinkedCount(count: number): string {
     return count === 0
-        ? "Every Planning Center song is in the catalog or ignored."
+        ? "Every Planning Center song is in the catalog or left out of it."
         : `${countOf(count, "Planning Center song")} ${count === 1 ? "is" : "are"} not in the catalog.`;
 }
 
@@ -57,9 +57,9 @@ export function linkedMessage(pcoTitle: string, songLabel: string): string {
     return `Linked "${pcoTitle}" to ${songLabel}.`;
 }
 
-/** What Reconcile says once a Planning Center song is ignored. */
+/** What Reconcile says once a Planning Center song is left out of the catalog. */
 export function ignoredMessage(pcoTitle: string): string {
-    return `Ignored "${pcoTitle}". It is under Ignored songs, at the end of the page.`;
+    return `Left "${pcoTitle}" out of the catalog. It is under Left out of the catalog, at the end of the page.`;
 }
 
 /** What Reconcile says once an auto-link is undone. */
@@ -67,7 +67,7 @@ export function undoneMessage(pcoTitle: string, songLabel: string): string {
     return `Unlinked "${pcoTitle}" from ${songLabel}. It is back on the list of songs not in the catalog, and no sync will link it again.`;
 }
 
-/** What Reconcile says once an ignored song is put back. */
+/** What Reconcile says once a song that was left out is put back. */
 export function unignoredMessage(pcoTitle: string): string {
     return `"${pcoTitle}" is back on the list of songs not in the catalog.`;
 }

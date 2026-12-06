@@ -57,7 +57,7 @@ export default function CreditLabelsPage() {
                                 <>
                                     No Planning Center songs yet: Sync now on{" "}
                                     <Link href={routes.catalogReconcile()} className={TEXT_LINK_CLASS}>
-                                        Reconcile
+                                        Unmatched
                                     </Link>{" "}
                                     reads the song library.
                                 </>

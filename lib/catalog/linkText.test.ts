@@ -41,7 +41,7 @@ describe("describeUnlinkedCount", () => {
 
     test("says when there are none", () => {
         expect(describeUnlinkedCount(0)).toBe(
-            "Every Planning Center song is in the catalog or ignored."
+            "Every Planning Center song is in the catalog or left out of it."
         );
     });
 });
@@ -63,7 +63,7 @@ describe("what Reconcile says after a change", () => {
             'Linked "Abba, Father (PRITCHARD)" to Abba, Father (PRITCHARD).'
         );
         expect(ignoredMessage("Happy Birthday")).toBe(
-            'Ignored "Happy Birthday". It is under Ignored songs, at the end of the page.'
+            'Left "Happy Birthday" out of the catalog. It is under Left out of the catalog, at the end of the page.'
         );
         expect(undoneMessage("Amazing Grace", "Amazing Grace (NEW BRITAIN)")).toBe(
             'Unlinked "Amazing Grace" from Amazing Grace (NEW BRITAIN). It is back on the list of songs not in the catalog, and no sync will link it again.'

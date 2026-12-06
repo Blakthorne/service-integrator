@@ -13,7 +13,7 @@ import { describeNotInPcoCount, describeUnlinkedCount } from "@/lib/catalog/link
 import { RECENT_AUTO_LINK_DAYS, getReconcileData } from "@/lib/queries/reconcile";
 import { routes } from "@/lib/routes";
 
-export const metadata: Metadata = { title: "Reconcile" };
+export const metadata: Metadata = { title: "Unmatched" };
 
 /** The look of a section's heading on this page. */
 const SECTION_HEADING = "text-lg font-semibold text-gray-900 dark:text-gray-100";
@@ -22,11 +22,11 @@ const SECTION_HEADING = "text-lg font-semibold text-gray-900 dark:text-gray-100"
 const SECTION_TEXT = "mt-1 text-sm text-gray-600 dark:text-gray-300";
 
 /**
- * Reconcile: linking Planning Center songs to catalog songs. It lists the
+ * Unmatched (Reconcile): linking Planning Center songs to catalog songs. It lists the
  * Planning Center songs not in the catalog, each with its suggestions,
- * Link, a search over every catalog song, a new catalog song made from it
- * and Ignore; the links syncs made lately, with Undo; the ignored songs,
- * with Unignore; and the last sync, with Sync now, and how many catalog
+ * Link, a search over every catalog song, adding it to the catalog
+ * and Leave out of the catalog; the links syncs made lately, with Undo; the songs left out of the catalog,
+ * with Put back; and the last sync, with Sync now, and how many catalog
  * songs are not in Planning Center. Everything it reads is in the local
  * database (`getReconcileData`); its changes are server actions that
  * revalidate every page that shows links.
@@ -38,11 +38,11 @@ export default function ReconcilePage() {
     return (
         <>
             <PageHeader
-                title="Reconcile"
+                title="Unmatched"
                 description="Link each Planning Center song to the catalog song it is."
                 breadcrumbs={[
                     { label: "Catalog", href: routes.catalog() },
-                    { label: "Reconcile" },
+                    { label: "Unmatched" },
                 ]}
             />
             <div className="space-y-10">
@@ -117,10 +117,10 @@ export default function ReconcilePage() {
                 <section aria-labelledby="ignored-heading" className="space-y-4">
                     <div>
                         <h2 id="ignored-heading" className={SECTION_HEADING}>
-                            Ignored
+                            Left out of the catalog
                         </h2>
                         <p className={SECTION_TEXT}>
-                            Planning Center songs set aside as not hymnal material. Plan pages
+                            Planning Center songs kept out of the catalog. Plan pages
                             suggest nothing for them.
                         </p>
                     </div>

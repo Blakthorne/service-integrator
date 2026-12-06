@@ -11,7 +11,7 @@ interface SubmitButtonProps {
     /**
      * "danger" is for an action that deletes or throws something away, and
      * "secondary" for a quieter one that should not draw the eye (Reconcile's
-     * Ignore, Undo and Unignore). Defaults to "primary".
+     * Leave out, Undo and Put back). Defaults to "primary".
      */
     variant?: ButtonVariant;
 }

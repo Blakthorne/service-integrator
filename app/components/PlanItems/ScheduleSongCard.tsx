@@ -157,7 +157,7 @@ interface ScheduleSongCardProps {
  *   (`EntryNumbers`); Numbers, Leave blank or Custom.
  * - Not linked: suggestions to link it to, or ways to find or create its
  *   catalog song (`LinkToCatalogInline`); Leave blank or Custom.
- * - Set aside on Reconcile, without a Planning Center song, or with the
+ * - Left out of the catalog on Unmatched, without a Planning Center song, or with the
  *   catalog unavailable (the tab's banner says so): a note, or nothing;
  *   Leave blank or Custom.
  *
@@ -252,16 +252,16 @@ export default function ScheduleSongCard({
                 />
             ) : view.kind === "ignored" ? (
                 <p className={NOTE_CLASS}>
-                    Set aside on{" "}
+                    Left out of the catalog on{" "}
                     {/* Underlined: in running text, its colour alone is under 3:1 against the text's. */}
                     <Link
                         href={routes.catalogReconcile()}
                         prefetch={false}
                         className="text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                     >
-                        Reconcile
-                    </Link>{" "}
-                    as not hymnal material.
+                        Unmatched
+                    </Link>
+                    .
                 </p>
             ) : view.kind === "no-song" ? (
                 <p className={NOTE_CLASS}>No Planning Center song, so no numbers.</p>
