@@ -186,6 +186,8 @@ export interface MostSungView extends Omit<MostSungRow, "song"> {
 /** A row of "last sung" as the page sends it: `LastSungRow` with its song reduced to what a table shows. */
 export interface LastSungView extends SongUse {
     song: ReportSongView;
+    /** The Planning Center song the catalog song is linked to; null only for a song with no link. */
+    pcoSongId: string | null;
 }
 
 /** A row of "never sung" as the page sends it: `NeverSungRow` with its song reduced to what a table shows. */
@@ -237,6 +239,7 @@ export function toReportData(
         lastSung: reports.lastSung.map(
             ({ song, times, lastSungOn, nextScheduledOn }): LastSungView => ({
                 song: toReportSongView(song, numberSeparator),
+                pcoSongId: song.pcoSongId,
                 times,
                 lastSungOn,
                 nextScheduledOn,
@@ -258,6 +261,8 @@ export interface ReportRow {
     key: string;
     /** The catalog song the row links to; null for a Planning Center song that is in no catalog song. */
     songId: number | null;
+    /** The Planning Center song the row is, for a link to its page; null for a catalog song with no Planning Center song. */
+    pcoSongId: string | null;
     title: string;
     /** The catalog song's tune; null when it is unknown, or there is no catalog song. */
     tuneName: string | null;
@@ -279,6 +284,7 @@ export function mostSungRows(views: readonly MostSungView[]): ReportRow[] {
         ({ pcoSongId, song, title, times, lastSungOn }): ReportRow => ({
             key: `pco-${pcoSongId}`,
             songId: song?.id ?? null,
+            pcoSongId,
             title,
             tuneName: song?.tuneName ?? null,
             numbers: song?.numbers ?? "",
@@ -293,9 +299,10 @@ export function mostSungRows(views: readonly MostSungView[]): ReportRow[] {
 /** The rows of "last sung" and "not sung since", in the order given. */
 export function lastSungRows(views: readonly LastSungView[]): ReportRow[] {
     return views.map(
-        ({ song, times, lastSungOn, nextScheduledOn }): ReportRow => ({
+        ({ song, pcoSongId, times, lastSungOn, nextScheduledOn }): ReportRow => ({
             key: `song-${song.id}`,
             songId: song.id,
+            pcoSongId,
             title: song.title,
             tuneName: song.tuneName,
             numbers: song.numbers,
@@ -325,6 +332,7 @@ export function neverSungRows(views: readonly NeverSungView[], scope: string): R
             ({ song, pcoSongId, title, inPlanningCenter, nextScheduledOn }): ReportRow => ({
                 key: song === null ? `pco-${pcoSongId}` : `song-${song.id}`,
                 songId: song?.id ?? null,
+                pcoSongId,
                 title,
                 tuneName: song?.tuneName ?? null,
                 numbers: song?.numbers ?? "",

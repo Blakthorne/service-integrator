@@ -5,6 +5,7 @@ import {
     finishInterruptedRuns,
     finishSyncRun,
     isSyncRunKind,
+    latestSuccessfulSyncRun,
     latestSyncRun,
     latestSyncRuns,
     recentSyncRuns,
@@ -190,5 +191,19 @@ describe("recentSyncRuns", () => {
             ids[2],
             ids[1],
         ]);
+    });
+});
+
+describe("latestSuccessfulSyncRun", () => {
+    test("is the last run that succeeded, not a later one that failed or is open", () => {
+        const at = new Date("2026-10-03T12:00:00.000Z");
+        expect(latestSuccessfulSyncRun(db, "history")).toBeNull();
+        const first = startSyncRun(db, "history", at);
+        finishSyncRun(db, first, { ok: true }, at);
+        const failed = startSyncRun(db, "history", at);
+        finishSyncRun(db, failed, { ok: false, message: "down" }, at);
+        startSyncRun(db, "history", at);
+        expect(latestSuccessfulSyncRun(db, "history")).toMatchObject({ id: first, ok: true });
+        expect(latestSuccessfulSyncRun(db, "tags")).toBeNull();
     });
 });
