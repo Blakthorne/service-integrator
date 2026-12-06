@@ -3,13 +3,10 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import EntryLabels from "../Catalog/EntryLabels";
-// Type-only: the card gets the action through `onLink`.
-import type { LinkPcoSongState } from "@/app/(app)/plans/[serviceTypeId]/[planId]/actions";
+import { linkSongAction, type LinkSongResult } from "@/app/(app)/catalog/songs/linkActions";
 import type { LinkSuggestion } from "@/lib/domain";
 import { routes } from "@/lib/routes";
-
-/** Link Planning Center song `pcoSongId` to catalog song `songId`, as `linkPcoSong` does. */
-export type LinkSong = (pcoSongId: string, songId: number) => Promise<LinkPcoSongState>;
+import type { PlanRef } from "@/lib/songPage";
 
 /** What a Link button says, and whether it takes clicks. */
 type LinkStatus = { songId: number; state: "linking" | "linked" };
@@ -28,9 +25,10 @@ interface LinkToCatalogInlineProps {
     suggestions: readonly LinkSuggestion[];
     /** The Planning Center song's title when the item calls it something else, else null. */
     songTitle: string | null;
+    /** The plan the song is scheduled in: the song page links back to it. */
+    plan: PlanRef;
     /** Where the new-song form comes back to: this Schedule tab. */
     returnTo: string;
-    onLink: LinkSong;
     /**
      * Called once a Link has gone through. The revalidation that follows
      * replaces this part of the card, focused button and all, so the card
@@ -43,9 +41,11 @@ interface LinkToCatalogInlineProps {
  * A song whose Planning Center song has no catalog song yet: its suggestions,
  * each with a one-click Link, then "Create in catalog" (the new-song form,
  * prefilled from the Planning Center song, which links it and comes back
- * here) and "Find in catalog" (Reconcile, to search every catalog song).
+ * here) and "Find in catalog" (the song's page, which searches every catalog song,
+ * with this plan as its way back).
  *
- * A link in progress lives in `useState`, not a transition (convention 15).
+ * It calls `linkSongAction` from the click, and the link in progress lives in
+ * `useState`, not a transition (convention 15).
  * Once it is made, `onLinked` tells the card, and the action's revalidation
  * re-renders the plan and the card turns into the linked song's numbers;
  * until then the suggestion says "Linked". A refusal or failure shows its
@@ -55,8 +55,8 @@ export default function LinkToCatalogInline({
     pcoSongId,
     suggestions,
     songTitle,
+    plan,
     returnTo,
-    onLink,
     onLinked,
 }: LinkToCatalogInlineProps) {
     const headingId = useId();
@@ -72,9 +72,9 @@ export default function LinkToCatalogInline({
         setStatus({ songId, state: "linking" });
         setMessage(null);
         setAttempt((count) => count + 1);
-        let result: LinkPcoSongState;
+        let result: LinkSongResult;
         try {
-            result = await onLink(pcoSongId, songId);
+            result = await linkSongAction(pcoSongId, songId);
         } catch (error) {
             console.error("Failed to link:", error);
             result = { ok: false, message: NO_ANSWER_MESSAGE };
@@ -165,9 +165,9 @@ export default function LinkToCatalogInline({
                 >
                     Create in catalog
                 </Link>
-                {/* prefetch={false}: Reconcile suggests songs for the whole library. */}
+                {/* prefetch={false}: the page may read the song from Planning Center. */}
                 <Link
-                    href={routes.catalogReconcile()}
+                    href={routes.catalogPcoSong(pcoSongId, { plan })}
                     prefetch={false}
                     className={LINK_CLASS}
                 >
