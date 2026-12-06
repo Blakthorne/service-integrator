@@ -17,19 +17,17 @@ import {
     listIgnoredPcoSongs,
     listUnlinkedPcoSongs,
     markPcoSongIgnored,
-    upsertPcoSongs,
 } from "@/lib/db/pcoSongs";
 import { latestSyncRun, type SyncRun } from "@/lib/db/syncRuns";
 import type {
     AutoLinkedSong,
     CatalogSongOption,
     MirroredPcoSong,
-    PcoLibrarySong,
     UnlinkedPcoSong,
 } from "@/lib/domain";
 import { pcoSongsJob, runJob, type RunJobResult } from "@/lib/jobs";
-import { PcoError, getSong, parsePcoId } from "@/lib/pco";
 import { TOP_SUGGESTIONS, buildCatalogIndex, suggestLinks } from "@/lib/reconcile";
+import { mirrorPcoSong } from "./mirrorPcoSong";
 
 export type {
     LinkRefusal,
@@ -38,6 +36,7 @@ export type {
     UnlinkResult,
 } from "@/lib/db/links";
 export type { RunJobResult } from "@/lib/jobs";
+export { mirrorPcoSong };
 
 /**
  * Linking catalog songs to Planning Center songs from the app's pages: what
@@ -115,37 +114,6 @@ export function getReconcileData(now: Date = new Date()): ReconcileData {
 const NO_SUCH_PCO_SONG = "There is no such Planning Center song.";
 
 /**
- * Make sure the mirror has Planning Center song `pcoSongId`: when it lacks
- * the song, read it from Planning Center (one request, unpaced: someone is
- * waiting) and store it, so that a link made before the first sync still
- * points at a mirrored song. True when the mirror has the song now; false
- * when the id is not a Planning Center id or Planning Center has no such
- * song. Any other failure throws.
- */
-export async function mirrorPcoSong(
-    pcoSongId: string,
-    now: Date = new Date()
-): Promise<boolean> {
-    if (parsePcoId(pcoSongId) === null) {
-        return false;
-    }
-    if (findPcoSong(getDb(), pcoSongId)) {
-        return true;
-    }
-    let song: PcoLibrarySong;
-    try {
-        song = await getSong(pcoSongId);
-    } catch (error) {
-        if (error instanceof PcoError && error.status === 404) {
-            return false;
-        }
-        throw error;
-    }
-    upsertPcoSongs(getDb(), [song], now);
-    return true;
-}
-
-/**
  * Link catalog song `songId` to Planning Center song `pcoSongId` by hand
  * (`linked_by = 'manual'`), mirroring the Planning Center song first when
  * the mirror lacks it (see `mirrorPcoSong`). Refused, as `linkSong` refuses,
@@ -191,12 +159,39 @@ export function ignorePcoSong(pcoSongId: string, now: Date = new Date()): Ignore
         if (linked) {
             return linkRefusal(
                 "pco-song-linked",
-                `The Planning Center song "${song.title}" is linked to "${linked.label}", so it cannot be ignored. Undo that link first.`
+                `The Planning Center song "${song.title}" is linked to "${linked.label}", so it cannot be left out of the catalog. Undo that link first.`
             );
         }
         markPcoSongIgnored(db, pcoSongId, now);
         return { ok: true };
     });
+}
+
+/**
+ * Leave Planning Center song `pcoSongId` out of the catalog (the song
+ * page's Leave out; `ignorePcoSong` once the mirror has it), mirroring it
+ * first when the mirror lacks it. Refused with "pco-song-not-found" when
+ * Planning Center has no such song, and as `ignorePcoSong` refuses.
+ */
+export async function leaveOutOfCatalog(
+    pcoSongId: string,
+    now: Date = new Date()
+): Promise<IgnoreResult> {
+    if (!(await mirrorPcoSong(pcoSongId, now))) {
+        return linkRefusal("pco-song-not-found", NO_SUCH_PCO_SONG);
+    }
+    return ignorePcoSong(pcoSongId, now);
+}
+
+/**
+ * Put a song left out of the catalog back (`unignorePcoSong` once the
+ * mirror has it), mirroring it first when the mirror lacks it.
+ */
+export async function putBackInCatalog(pcoSongId: string): Promise<IgnoreResult> {
+    if (!(await mirrorPcoSong(pcoSongId))) {
+        return linkRefusal("pco-song-not-found", NO_SUCH_PCO_SONG);
+    }
+    return unignorePcoSong(pcoSongId);
 }
 
 /** Put an ignored Planning Center song back on Reconcile's list (Unignore). Refused when the mirror lacks it. */

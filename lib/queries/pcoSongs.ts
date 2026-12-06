@@ -7,11 +7,12 @@ import { deriveSongCredits } from "@/lib/db/credits";
 import { errorMessage } from "@/lib/db/errors";
 import { linkSong, type LinkResult } from "@/lib/db/links";
 import { findPcoSong, upsertPcoSongs } from "@/lib/db/pcoSongs";
-import { listSongTagGroups, replaceSongTags } from "@/lib/db/tags";
+import { findSongTagsWrittenAt, listSongTagGroups, replaceSongTags } from "@/lib/db/tags";
 import { recordWrite, type NewWriteLogEntry } from "@/lib/db/writeLog";
 import type {
     Credit,
     CreditLabelSource,
+    MirroredPcoSong,
     PcoLibrarySong,
     PcoTag,
     Plan,
@@ -40,6 +41,7 @@ import {
     type SongTag,
 } from "@/lib/pco";
 import { hasControlCharacter } from "@/lib/settings";
+import { mirrorPcoSong } from "./mirrorPcoSong";
 import { getSettings } from "./settings";
 
 /**
@@ -1061,7 +1063,8 @@ function idsNotIn(ids: Iterable<string>, without: ReadonlySet<string>): string[]
  * read too after a refusal that follows the read ("changed", or a 422,
  * which changed nothing), so that the page shows them once reloaded.
  *
- * Refused when the song id is not one, the mirror or Planning Center has
+ * The mirror is given the song first when it lacks it (`mirrorPcoSong`).
+ * Refused when the song id is not one, Planning Center has
  * no such song, a tag added is not a mirrored song tag, a group that takes
  * one tag would end with more (because one was chosen, or because the song
  * has another of its tags in Planning Center now), or Planning Center
@@ -1078,6 +1081,10 @@ export async function saveSongTags(
         return refusal("not-found", NO_SUCH_PCO_SONG);
     }
     const db = getDb();
+    // A song made in Planning Center since the last sync is read first.
+    if (!(await mirrorPcoSong(id, now))) {
+        return refusal("not-found", NO_SUCH_PCO_SONG);
+    }
     const mirrored = findPcoSong(db, id);
     if (mirrored === null) {
         return refusal("not-found", NO_SUCH_PCO_SONG);
@@ -1160,4 +1167,72 @@ export async function saveSongTags(
     const tagIds = changed ? nextIds : current.map((tag) => tag.id);
     replaceSongTags(db, id, tagIds, now);
     return { ok: true, changed, tagIds, kept };
+}
+
+// ---------------------------------------------------------------------------
+// Refresh one song
+// ---------------------------------------------------------------------------
+
+/** What `refreshPcoSong` did. */
+export type RefreshPcoSongResult = { ok: true; song: MirroredPcoSong } | PcoWriteRefusal;
+
+/**
+ * Bring mirrored Planning Center song `pcoSongId` up to date from Planning
+ * Center, for the song page's Refresh: the song (`fetchSong`) and its tags
+ * (`fetchSongTags`) are read afresh, the song is stored in the mirror and
+ * its credits derived afresh, and its tags replaced, all in one
+ * transaction and stamped `now`, so that a sync whose listing began earlier
+ * leaves them. A part the mirror wrote while this waited on Planning Center
+ * (a save, a labels job or a sync that landed in between, whenever it
+ * began), or wrote after `now`, is left as it is, and the mirror's row is
+ * returned: each part is written only when its stamp is the one it had
+ * before the reads, and is not later than `now`. A tag the mirror's song tag groups do not have is left out
+ * of the mirror, as `saveSongTags` leaves it: the next tags sync brings it.
+ * It writes nothing to Planning Center, so it logs nothing.
+ *
+ * Refused when the id is not a song's, or Planning Center has no such song
+ * (the next sync marks it removed; this does not). Throws when Planning
+ * Center or the database fails.
+ */
+export async function refreshPcoSong(
+    pcoSongId: string,
+    now: Date = new Date()
+): Promise<RefreshPcoSongResult> {
+    const id = parsePcoId(pcoSongId);
+    if (id === null) {
+        return refusal("not-found", NO_SUCH_PCO_SONG);
+    }
+    const db = getDb();
+    const { settings } = getSettings();
+    // What the mirror holds before the reads: a part whose stamp moves while
+    // they are out was written by someone else meanwhile, and is newer.
+    const syncedBefore = findPcoSong(db, id)?.syncedAt ?? null;
+    const tagsWrittenBefore = findSongTagsWrittenAt(db, id);
+    const song = await unlessMissing(fetchSong(id));
+    if (song === null) {
+        return refusal("not-found", NO_SUCH_PCO_SONG);
+    }
+    const tags = await unlessMissing(fetchSongTags(id));
+    if (tags === null) {
+        return refusal("not-found", NO_SUCH_PCO_SONG);
+    }
+    // A credits or tags save, a labels job or a sync may have written the
+    // song while the requests were out: what it wrote is at least as new as
+    // this read, so it is kept, and the mirror's row is returned as it is.
+    const readAt = now.toISOString();
+    const untouched = (stamp: string | null, before: string | null) =>
+        stamp === before && (stamp === null || stamp <= readAt);
+    withTransaction(db, () => {
+        if (untouched(findPcoSong(db, id)?.syncedAt ?? null, syncedBefore)) {
+            mirrorSongs(db, [song], settings.creditRoles, now);
+        }
+        if (untouched(findSongTagsWrittenAt(db, id), tagsWrittenBefore)) {
+            replaceSongTags(db, id, tags.map((tag) => tag.id), now);
+        }
+    });
+    const mirrored = findPcoSong(db, id);
+    if (mirrored === null) {
+        throw new Error(`The song mirror lost Planning Center song ${id} while it was refreshed`);
+    }
+    return { ok: true, song: mirrored };
 }

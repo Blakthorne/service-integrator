@@ -14,15 +14,18 @@ export interface SongHistoryInput {
      * local database.
      */
     serviceTypeNames: Promise<Record<string, string>>;
+    /** When the last history sync finished; null before the first. */
+    asOf: string | null;
 }
 
 /** The card with the names once they are in. */
-async function HistoryCardWithNames({ history, historyRead, serviceTypeNames }: SongHistoryInput) {
+async function HistoryCardWithNames({ history, historyRead, serviceTypeNames, asOf }: SongHistoryInput) {
     return (
         <HistoryCard
             history={history}
             historyRead={historyRead}
             serviceTypeNames={await serviceTypeNames}
+            asOf={asOf}
         />
     );
 }
@@ -43,6 +46,7 @@ export default function SongHistorySection(props: SongHistoryInput) {
                     history={props.history}
                     historyRead={props.historyRead}
                     serviceTypeNames={{}}
+                    asOf={props.asOf}
                 />
             }
         >

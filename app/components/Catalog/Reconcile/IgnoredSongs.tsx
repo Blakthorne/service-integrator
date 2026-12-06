@@ -1,15 +1,13 @@
 "use client";
 
-import { useActionState, useCallback, useMemo } from "react";
-import {
-    unignorePcoSongAction,
-    type LinkActionState,
-} from "@/app/(app)/catalog/reconcile/actions";
-import SubmitButton from "@/app/components/ui/SubmitButton";
+import { useCallback, useMemo } from "react";
+import { putBackAction } from "@/app/(app)/catalog/songs/linkActions";
+import { buttonClasses } from "@/app/components/ui/buttonClasses";
 import { formatCount } from "@/lib/catalog/counts";
 import { unignoredMessage } from "@/lib/catalog/linkText";
 import type { MirroredPcoSong } from "@/lib/domain";
-import { IDLE_FORM, formStateKey } from "@/lib/forms";
+import ActionError from "../Song/ActionError";
+import { useClickAction } from "../Song/useClickAction";
 import PcoSongWebLink from "./PcoSongWebLink";
 import RowNoticeText from "./RowNoticeText";
 import { useRowNotice } from "./useRowNotice";
@@ -29,22 +27,20 @@ function headingIdOf(pcoSongId: string): string {
 
 interface IgnoredRowProps {
     song: MirroredPcoSong;
-    /** Called once Unignore succeeds (the row then leaves the list), with what to say. */
+    /** Called once Put back succeeds (the row then leaves the list), with what to say. */
     onUnignored: (pcoSongId: string, message: string) => void;
 }
 
-/** One ignored song, with a link to it in Planning Center and Unignore. */
+/** One ignored song, with a link to it in Planning Center and Put back. */
 function IgnoredRow({ song, onUnignored }: IgnoredRowProps) {
-    const [state, action] = useActionState(
-        async (previous: LinkActionState, formData: FormData): Promise<LinkActionState> => {
-            const next = await unignorePcoSongAction(previous, formData);
-            if (next.status === "success") {
-                onUnignored(song.id, unignoredMessage(song.title));
-            }
-            return next;
-        },
-        IDLE_FORM
-    );
+    const { pending, refusal, run } = useClickAction();
+
+    async function putBack() {
+        const done = await run("put-back", () => putBackAction(song.id));
+        if (done) {
+            onUnignored(song.id, unignoredMessage(song.title));
+        }
+    }
 
     return (
         <li className="px-4 sm:px-6 py-3 space-y-2">
@@ -62,31 +58,34 @@ function IgnoredRow({ song, onUnignored }: IgnoredRowProps) {
                         <PcoSongWebLink pcoSongId={song.id} />
                     </p>
                 </div>
-                <form action={action} className="shrink-0">
-                    <input type="hidden" name="pcoSongId" value={song.id} />
-                    <SubmitButton variant="secondary" pendingLabel="Unignoring…">
-                        Unignore<span className="sr-only"> {song.title}</span>
-                    </SubmitButton>
-                </form>
-            </div>
-            {state.status === "error" && (
-                // A new key per attempt: a repeated refusal is announced again.
-                <p
-                    key={formStateKey(state)}
-                    role="alert"
-                    className="text-sm text-red-600 dark:text-red-400"
+                <button
+                    type="button"
+                    aria-disabled={pending !== null}
+                    onClick={() => {
+                        if (pending === null) {
+                            void putBack();
+                        }
+                    }}
+                    className={`${buttonClasses("secondary", pending !== null)} shrink-0`}
                 >
-                    {state.message}
-                </p>
-            )}
+                    {pending !== null ? (
+                        "Putting back…"
+                    ) : (
+                        <>
+                            Put back<span className="sr-only"> {song.title}</span>
+                        </>
+                    )}
+                </button>
+            </div>
+            <ActionError refusal={refusal} />
         </li>
     );
 }
 
 /**
- * The songs set aside as not hymnal material, collapsed under their count
+ * The songs left out of the catalog, collapsed under their count
  * (the native `<details>`, which keeps its own open state), each with
- * Unignore, which puts it back on the list of songs not in the catalog.
+ * Put back, which puts it back on the list of songs not in the catalog.
  */
 export default function IgnoredSongs({ songs }: IgnoredSongsProps) {
     const rowIds = useMemo(() => songs.map(({ id }) => id), [songs]);
@@ -102,7 +101,7 @@ export default function IgnoredSongs({ songs }: IgnoredSongsProps) {
             <details className="group bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:px-6 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 [&::-webkit-details-marker]:hidden">
                     <span className="font-medium text-gray-900 dark:text-gray-100">
-                        Ignored songs
+                        Left out of the catalog
                     </span>
                     <span className="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-300">
                         <span className="tabular-nums">{formatCount(songs.length)}</span>
@@ -125,8 +124,8 @@ export default function IgnoredSongs({ songs }: IgnoredSongsProps) {
                 </summary>
                 {songs.length === 0 ? (
                     <p className="border-t border-gray-200 dark:border-gray-700 px-4 py-3 sm:px-6 text-sm text-gray-500 dark:text-gray-400">
-                        None. Ignore a Planning Center song that is not hymnal material to take it
-                        off the list.
+                        None. Leave a Planning Center song out of the catalog to take it off the
+                        list of unmatched songs.
                     </p>
                 ) : (
                     <ul className="border-t border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">

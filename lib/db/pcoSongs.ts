@@ -301,6 +301,23 @@ export function listUnlinkedPcoSongs(db: DatabaseSync): MirroredPcoSong[] {
         .map(toMirroredPcoSong);
 }
 
+/**
+ * The songs a catalog song with no link may be linked to, by title: still in
+ * Planning Center and linked to no catalog song. Left-out songs are included,
+ * since linking one puts it back in the catalog.
+ */
+export function listLinkablePcoSongs(db: DatabaseSync): MirroredPcoSong[] {
+    return db
+        .prepare(
+            `SELECT ${COLUMNS} FROM pco_songs p
+             WHERE p.removed_at IS NULL
+               AND NOT EXISTS (SELECT 1 FROM songs s WHERE s.pco_song_id = p.id)
+             ORDER BY ${BY_TITLE}`
+        )
+        .all()
+        .map(toMirroredPcoSong);
+}
+
 /** The songs set aside as not hymnal material that are still in Planning Center, by title. */
 export function listIgnoredPcoSongs(db: DatabaseSync): MirroredPcoSong[] {
     return db

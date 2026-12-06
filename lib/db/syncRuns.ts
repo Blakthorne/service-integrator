@@ -134,6 +134,19 @@ export function latestSyncRun(
     return row ? toSyncRun(row) : null;
 }
 
+/** The run of `kind` that last finished successfully, or null if none has. */
+export function latestSuccessfulSyncRun(
+    db: DatabaseSync,
+    kind: SyncRunKind
+): SyncRun | null {
+    const row = db
+        .prepare(
+            `SELECT ${COLUMNS} FROM sync_runs WHERE kind = ? AND ok = 1 ORDER BY id DESC LIMIT 1`
+        )
+        .get(kind);
+    return row ? toSyncRun(row) : null;
+}
+
 /**
  * The latest run of each kind that has run. Kinds this build does not know
  * (a newer build's) are left out.

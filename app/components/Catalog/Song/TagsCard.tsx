@@ -19,6 +19,8 @@ import {
 } from "@/lib/catalog/tagsEditor";
 import type { PcoTag, PcoTagGroup } from "@/lib/domain";
 import { formStateKey } from "@/lib/forms";
+import type { ReadOnlyReason } from "@/lib/songPage";
+import { TAGS_READ_ONLY_TEXT, noTagsText } from "@/lib/songPageText";
 import CatalogCard, { NoValue } from "../CatalogCard";
 import { HINT_CLASS } from "../SongForm/Fields";
 import PendingButton from "./PendingButton";
@@ -142,6 +144,8 @@ interface TagsCardProps {
     songTags: PcoTag[];
     /** False for a song deleted from Planning Center: its tags are shown, and cannot be saved. */
     editable: boolean;
+    /** Why it is not editable: says so under the tags. */
+    readOnlyReason?: ReadOnlyReason;
 }
 
 /**
@@ -165,7 +169,7 @@ interface TagsCardProps {
  * choices are this card's state: a revalidation updates the list above
  * them and never the choices.
  */
-export default function TagsCard({ pcoSongId, groups, songTags, editable }: TagsCardProps) {
+export default function TagsCard({ pcoSongId, groups, songTags, editable, readOnlyReason = "deleted" }: TagsCardProps) {
     const shownGroups = groups.filter((group) => group.tags.length > 0);
     /** The tags the editor started from (and, after a save, the ones the song has then): a save sends what changed of them. */
     const [shown, setShown] = useState(() => songTagSelection(shownGroups, songTags));
@@ -225,7 +229,7 @@ export default function TagsCard({ pcoSongId, groups, songTags, editable }: Tags
                         <div>
                             <dt className="sr-only">In Planning Center</dt>
                             <dd>
-                                <NoValue>No tags in Planning Center.</NoValue>
+                                <NoValue>{noTagsText(editable ? null : readOnlyReason)}</NoValue>
                             </dd>
                         </div>
                     ) : (
@@ -284,8 +288,8 @@ export default function TagsCard({ pcoSongId, groups, songTags, editable }: Tags
                         </div>
                     </>
                 ) : (
-                    <p className={WARNING_CLASS}>
-                        This song was deleted from Planning Center, so its tags cannot be changed here.
+                    <p className={readOnlyReason === "deleted" ? WARNING_CLASS : HINT_CLASS}>
+                        {TAGS_READ_ONLY_TEXT[readOnlyReason]}
                     </p>
                 )}
             </div>

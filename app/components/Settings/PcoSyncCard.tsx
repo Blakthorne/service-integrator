@@ -35,7 +35,7 @@ export default function PcoSyncCard({ status }: PcoSyncCardProps) {
                     // a link needs to be told apart by colour alone, so it is underlined.
                     className="text-blue-600 underline underline-offset-2 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                 >
-                    Reconcile
+                    Unmatched
                 </Link>{" "}
                 lists the rest.
             </p>

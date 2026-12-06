@@ -42,7 +42,7 @@ const FIX_PARTS_MESSAGE = "Nothing was sent. Fix the parts marked above, then tr
  * and creating it again would make a second one.
  */
 const CREATE_NO_ANSWER =
-    "The server did not answer, so it is not known whether the song was created in Planning Center. Look for it there, or on Reconcile after the next sync, before trying again, so that it is not created twice.";
+    "The server did not answer, so it is not known whether the song was created in Planning Center. Look for it there, or on Unmatched after the next sync, before trying again, so that it is not created twice.";
 
 /** The id of a part's error text. */
 function errorId(part: NewPcoSongField): string {

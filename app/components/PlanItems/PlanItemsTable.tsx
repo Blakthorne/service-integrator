@@ -23,9 +23,12 @@ function ccliNumberFor(item: PlanItemWithSong): string {
 
 /**
  * The plan's items, with each song's author and CCLI number, and the item
- * count. Every row opens the item's page: the title is a real link stretched
- * over the whole row, so rows work from the keyboard and with cmd-click or
- * "open in new tab".
+ * count. A song's row opens the song's page, with this plan as its way back:
+ * the title is a real link stretched over the whole row, so the row works
+ * from the keyboard and with cmd-click or "open in new tab". It does not
+ * prefetch (convention 13): the page may read Planning Center for a song the
+ * app has not copied yet. An item with no song (a header, an announcement, a
+ * song item whose song is missing) is plain text, with no link and no hover.
  */
 export default function PlanItemsTable() {
     const { plan, serviceType, items } = usePlan();
@@ -55,19 +58,29 @@ export default function PlanItemsTable() {
                             // until 2026 (WebKit bug 240961).
                             <tr
                                 key={item.id}
-                                className="relative transform-gpu hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                className={
+                                    item.song
+                                        ? "relative transform-gpu hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                                        : undefined
+                                }
                             >
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                                    <Link
-                                        href={routes.planItem(
-                                            serviceType.id,
-                                            plan.id,
-                                            item.id
-                                        )}
-                                        className="after:absolute after:inset-0"
-                                    >
-                                        {item.title}
-                                    </Link>
+                                    {item.song ? (
+                                        <Link
+                                            href={routes.catalogPcoSong(item.song.id, {
+                                                plan: {
+                                                    serviceTypeId: serviceType.id,
+                                                    planId: plan.id,
+                                                },
+                                            })}
+                                            prefetch={false}
+                                            className="after:absolute after:inset-0"
+                                        >
+                                            {item.title}
+                                        </Link>
+                                    ) : (
+                                        item.title
+                                    )}
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                                     {authorFor(item)}

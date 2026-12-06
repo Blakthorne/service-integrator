@@ -266,6 +266,7 @@ describe("toReportData", () => {
         expect(data.today).toBe(TODAY);
         expect(data.lastSung[0]).toEqual({
             song: { id: 1, title: "Amazing Grace", tuneName: "NEW BRITAIN", numbers: "R-396 / G-317" },
+            pcoSongId: "5001",
             times: 14,
             lastSungOn: "2026-09-27",
             nextScheduledOn: "2026-10-11",
@@ -329,6 +330,7 @@ describe("report rows", () => {
             {
                 key: "pco-5001",
                 songId: 1,
+                pcoSongId: "5001",
                 title: "Amazing Grace",
                 tuneName: "NEW BRITAIN",
                 numbers: "R-396 / G-317",
@@ -340,6 +342,7 @@ describe("report rows", () => {
             {
                 key: "pco-9001",
                 songId: null,
+                pcoSongId: "9001",
                 title: "10,000 Reasons",
                 tuneName: null,
                 numbers: "",
@@ -354,7 +357,7 @@ describe("report rows", () => {
     test("last sung: every song links to its page and says when it is next scheduled", () => {
         const rows = lastSungRows(data.lastSung);
         expect(rows.map(({ key }) => key)).toEqual(["song-1", "song-2", "song-3", "song-4"]);
-        expect(rows[0]).toMatchObject({ songId: 1, nextScheduledOn: "2026-10-11" });
+        expect(rows[0]).toMatchObject({ songId: 1, pcoSongId: "5001", nextScheduledOn: "2026-10-11" });
         expect(rows[3]).toMatchObject({ songId: 4, times: 0, lastSungOn: null });
     });
 
@@ -363,6 +366,7 @@ describe("report rows", () => {
             {
                 key: "pco-9002",
                 songId: null,
+                pcoSongId: "9002",
                 title: "Build My Life",
                 tuneName: null,
                 numbers: "",
@@ -374,6 +378,7 @@ describe("report rows", () => {
             {
                 key: "song-5",
                 songId: 5,
+                pcoSongId: null,
                 title: "Come, Thou Fount",
                 tuneName: "NETTLETON",
                 numbers: "G-12 / G-13",
@@ -385,6 +390,7 @@ describe("report rows", () => {
             {
                 key: "song-4",
                 songId: 4,
+                pcoSongId: "5004",
                 title: "Never Sung",
                 tuneName: "TUNE",
                 numbers: "R-40",
@@ -487,6 +493,7 @@ describe("pageReportRows", () => {
         Array.from({ length: count }, (_, index) => ({
             key: `song-${index}`,
             songId: index,
+            pcoSongId: null,
             title: `Song ${index}`,
             tuneName: null,
             numbers: "",
@@ -578,6 +585,7 @@ describe("describeRowUse", () => {
     const row = (overrides: Partial<ReportRow>): ReportRow => ({
         key: "song-1",
         songId: 1,
+        pcoSongId: "5001",
         title: "Amazing Grace",
         tuneName: null,
         numbers: "",

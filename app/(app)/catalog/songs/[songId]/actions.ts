@@ -175,7 +175,7 @@ export type CreateInPlanningCenterState =
       });
 
 const CREATE_FAILURE_MESSAGE =
-    "Something went wrong, so it is not known whether the song was created in Planning Center. Look for it there, or on Reconcile after the next sync, before trying again, so that it is not created twice; the server log has the details.";
+    "Something went wrong, so it is not known whether the song was created in Planning Center. Look for it there, or on Unmatched after the next sync, before trying again, so that it is not created twice; the server log has the details.";
 
 /**
  * "Create in Planning Center": create catalog song `songId` in Planning

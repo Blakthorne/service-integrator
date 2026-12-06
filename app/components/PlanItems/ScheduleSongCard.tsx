@@ -5,6 +5,7 @@ import { startTransition, useCallback, useEffect, useRef, useState } from "react
 import type { CatalogMatch, PlanItemWithSong, ScheduleSelection } from "@/lib/domain";
 import { describeRepeatWarning, type RepeatWarning } from "@/lib/repeatWarnings";
 import { routes } from "@/lib/routes";
+import type { PlanRef } from "@/lib/songPage";
 import {
     SAVED_AFTER_FAILURE_NOTICE,
     differentSongTitle,
@@ -16,7 +17,7 @@ import {
 import type { ChooseOption, SetCustomText } from "@/lib/scheduleSelections";
 import type { SelectionSaveState } from "@/lib/scheduleSelectionsStore";
 import EntryNumbers from "./EntryNumbers";
-import LinkToCatalogInline, { type LinkSong } from "./LinkToCatalogInline";
+import LinkToCatalogInline from "./LinkToCatalogInline";
 import type { RetrySave } from "./PlanProvider";
 import ScheduleChoices from "./ScheduleChoices";
 
@@ -68,15 +69,25 @@ function RepeatWarningLine({ warning }: { warning: RepeatWarning }) {
 
 /**
  * The catalog song a linked song is: its hymn's title (a link to the song's
- * page) and its tune, then where it is in the books.
+ * page, opened by its Planning Center id, which survives merges, with this
+ * plan as its way back) and its tune, then where it is in the books.
  */
-function LinkedSong({ match }: { match: CatalogMatch }) {
+function LinkedSong({
+    match,
+    pcoSongId,
+    plan,
+}: {
+    match: CatalogMatch;
+    pcoSongId: string;
+    plan: PlanRef;
+}) {
     return (
         <div className="space-y-1">
             <p className="text-sm text-gray-700 dark:text-gray-300">
-                {/* Default prefetch: a catalog song's page reads the local database (convention 13). */}
+                {/* No prefetch (convention 13): by this address the page may read Planning Center. */}
                 <Link
-                    href={routes.catalogSong(match.songId)}
+                    href={routes.catalogPcoSong(pcoSongId, { plan })}
+                    prefetch={false}
                     className="font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline"
                 >
                     {match.title}
@@ -139,12 +150,13 @@ interface ScheduleSongCardProps {
     repeatWarning: RepeatWarning | null;
     /** What goes between a song's numbers, from the settings, for what a Link says. */
     numberSeparator: string;
+    /** This plan, which a song's page links back to. */
+    plan: PlanRef;
     /** This Schedule tab's address, where the new-song form comes back to. */
     scheduleHref: string;
     onChooseOption: ChooseOption;
     onCustomTextChange: SetCustomText;
     onRetrySave: RetrySave;
-    onLink: LinkSong;
 }
 
 /**
@@ -157,7 +169,7 @@ interface ScheduleSongCardProps {
  *   (`EntryNumbers`); Numbers, Leave blank or Custom.
  * - Not linked: suggestions to link it to, or ways to find or create its
  *   catalog song (`LinkToCatalogInline`); Leave blank or Custom.
- * - Set aside on Reconcile, without a Planning Center song, or with the
+ * - Left out of the catalog on Unmatched, without a Planning Center song, or with the
  *   catalog unavailable (the tab's banner says so): a note, or nothing;
  *   Leave blank or Custom.
  *
@@ -184,11 +196,11 @@ export default function ScheduleSongCard({
     saveState,
     repeatWarning,
     numberSeparator,
+    plan,
     scheduleHref,
     onChooseOption,
     onCustomTextChange,
     onRetrySave,
-    onLink,
 }: ScheduleSongCardProps) {
     const headingRef = useRef<HTMLHeadingElement>(null);
     /** True once a Link made on this card has gone through. */
@@ -239,29 +251,29 @@ export default function ScheduleSongCard({
                 {item.title}
             </h3>
             {repeatWarning !== null && <RepeatWarningLine warning={repeatWarning} />}
-            {view.kind === "linked" ? (
-                <LinkedSong match={view.match} />
+            {view.kind === "linked" && item.songId !== null ? (
+                <LinkedSong match={view.match} pcoSongId={item.songId} plan={plan} />
             ) : view.kind === "unlinked" ? (
                 <LinkToCatalogInline
                     pcoSongId={view.pcoSongId}
                     suggestions={view.suggestions}
                     songTitle={differentSongTitle(item)}
+                    plan={plan}
                     returnTo={scheduleHref}
-                    onLink={onLink}
                     onLinked={onLinked}
                 />
             ) : view.kind === "ignored" ? (
                 <p className={NOTE_CLASS}>
-                    Set aside on{" "}
+                    Left out of the catalog.{" "}
                     {/* Underlined: in running text, its colour alone is under 3:1 against the text's. */}
                     <Link
-                        href={routes.catalogReconcile()}
+                        href={routes.catalogPcoSong(view.pcoSongId, { plan })}
                         prefetch={false}
                         className="text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                     >
-                        Reconcile
+                        Open the song&rsquo;s page
                     </Link>{" "}
-                    as not hymnal material.
+                    to put it back.
                 </p>
             ) : view.kind === "no-song" ? (
                 <p className={NOTE_CLASS}>No Planning Center song, so no numbers.</p>

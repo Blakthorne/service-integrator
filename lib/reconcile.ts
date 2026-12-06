@@ -306,6 +306,82 @@ export function suggestLinks(
         }));
 }
 
+/** A Planning Center song `suggestPcoSongs` may name: its id and title are all it reads. */
+export interface TitledPcoSong {
+    id: string;
+    title: string;
+}
+
+/**
+ * The suggestions of `suggestLinks`, run in reverse: the Planning Center
+ * songs among `pcoSongs` whose own suggestions would name `song`, each with
+ * the reason `suggestLinks` gives for it, strongest first and at most
+ * `TOP_SUGGESTIONS`. Its reasons are `suggestLinks`' (see there), so the two
+ * always agree; a test holds them to it.
+ *
+ * It is cheap for a page view: it compares each Planning Center title only
+ * with this one song's hymn title, other titles and tune names, rather than
+ * running `suggestLinks` over the library for every view. Candidates come
+ * by reason, then those whose title names this song's tune, then by title
+ * and id.
+ */
+export function suggestPcoSongs<T extends TitledPcoSong>(
+    song: IndexableSong,
+    pcoSongs: readonly T[]
+): { pcoSong: T; reason: LinkReason }[] {
+    const titleKey = normalizeTitle(song.title);
+    const aliasKeys = new Set(song.aliases.map(normalizeTitle));
+    aliasKeys.delete("");
+    const nameKeys = [...new Set([titleKey, ...aliasKeys])].filter((key) => key !== "");
+    const tuneKeys = new Set(
+        song.tuneId === null
+            ? []
+            : [song.tuneName ?? "", ...song.tuneAliases].map(normalizeTuneName)
+    );
+    tuneKeys.delete("");
+
+    const found: { pcoSong: T; reason: LinkReason; namesTune: boolean }[] = [];
+    for (const pcoSong of pcoSongs) {
+        const key = normalizeTitle(pcoSong.title);
+        if (key === "") {
+            continue;
+        }
+        const hint = readTuneHint(pcoSong.title);
+        const baseKey = hint === null ? "" : normalizeTitle(hint.base);
+        const namesTune = (hint?.names ?? []).some((name) => tuneKeys.has(normalizeTuneName(name)));
+        const baseIsSong = baseKey !== "" && (baseKey === titleKey || aliasKeys.has(baseKey));
+        let reason: LinkReason | null = null;
+        if (key === titleKey) {
+            reason = "exact";
+        } else if (aliasKeys.has(key)) {
+            reason = "alias";
+        } else if (baseIsSong && namesTune) {
+            reason = "tune-hint";
+        } else if (
+            baseIsSong ||
+            nameKeys.some(
+                (nameKey) =>
+                    isNearMatch(key, nameKey) || (baseKey !== "" && isNearMatch(baseKey, nameKey))
+            )
+        ) {
+            reason = "near";
+        }
+        if (reason !== null) {
+            found.push({ pcoSong, reason, namesTune });
+        }
+    }
+    return found
+        .sort(
+            (a, b) =>
+                REASONS.indexOf(a.reason) - REASONS.indexOf(b.reason) ||
+                Number(b.namesTune) - Number(a.namesTune) ||
+                compareText(a.pcoSong.title, b.pcoSong.title) ||
+                compareText(a.pcoSong.id, b.pcoSong.id)
+        )
+        .slice(0, TOP_SUGGESTIONS)
+        .map(({ pcoSong, reason }) => ({ pcoSong, reason }));
+}
+
 /** What `chooseAutoLinks` needs of a song of the Planning Center mirror. */
 export type AutoLinkablePcoSong = Pick<
     MirroredPcoSong,

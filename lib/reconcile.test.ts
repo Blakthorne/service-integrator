@@ -5,6 +5,8 @@ import {
     chooseAutoLinks,
     readTuneHint,
     suggestLinks,
+    suggestPcoSongs,
+    TOP_SUGGESTIONS,
     tunesNamedBy,
     type AutoLinkablePcoSong,
     type IndexableSong,
@@ -507,5 +509,101 @@ describe("chooseAutoLinks", () => {
         expect(chooseAutoLinks([pco("1001", "Amazing Grace")], buildCatalogIndex([]))).toEqual(
             []
         );
+    });
+});
+
+describe("suggestPcoSongs", () => {
+    const LIBRARY = [
+        "Amazing Grace",
+        "Amazing Grace (NEW BRITAIN)",
+        "Amazing Grace (Descant)",
+        "Amazin Grace",
+        "Abba, Father (PRITCHARD)",
+        "Abba, Father",
+        "Abba Father (Descant) (PRITCHARD)",
+        "O for a Thousand Tongues (AZMON)",
+        "O for a Thousand Tongues to Sing",
+        "Rejoice - the Lord Is King!",
+        "Rejoice, the Lord is King (DARWAL)",
+        "Doxology",
+        "Doxology (OLD HUNDREDTH)",
+        "Jesus Saves (LIMPSFIELD)",
+        "Jesus Saves (JESUS SAVES)",
+        "In Jordan's Stream",
+        "Blessed Assurance (Descant)",
+        "Thank You, Lord (LYNCH)",
+        "Unrelated Song",
+        "Be Thou My Vision",
+        "(",
+        "",
+    ].map((title, index) => ({ id: String(1000 + index), title }));
+
+    test("agrees with suggestLinks, song by song and library song by library song", () => {
+        for (const target of CATALOG) {
+            const reverse = suggestPcoSongs(target, LIBRARY);
+            // The Planning Center songs whose own suggestions name this song, with their reasons.
+            const forward = new Map<string, string>();
+            for (const pcoSong of LIBRARY) {
+                const found = suggestLinks(pcoSong, INDEX).find(({ songId }) => songId === target.id);
+                if (found) {
+                    forward.set(pcoSong.id, found.reason);
+                }
+            }
+            for (const { pcoSong, reason } of reverse) {
+                expect(forward.get(pcoSong.id), `${target.title} / ${pcoSong.title}`).toBe(reason);
+            }
+            expect(reverse).toHaveLength(Math.min(forward.size, TOP_SUGGESTIONS));
+            // The other way round: nothing is left out unless the cap cut it, and the cut is of the weakest.
+            if (forward.size <= TOP_SUGGESTIONS) {
+                expect(new Set(reverse.map(({ pcoSong }) => pcoSong.id))).toEqual(new Set(forward.keys()));
+            } else {
+                const kept = new Set(reverse.map(({ pcoSong }) => pcoSong.id));
+                const order = ["exact", "alias", "tune-hint", "near"];
+                const weakestKept = Math.max(...reverse.map(({ reason }) => order.indexOf(reason)));
+                for (const [id, reason] of forward) {
+                    if (!kept.has(id)) {
+                        expect(order.indexOf(reason)).toBeGreaterThanOrEqual(weakestKept);
+                    }
+                }
+            }
+        }
+    });
+
+    test("names the reasons, strongest first, and ranks a title that names the tune before one that does not", () => {
+        const reverse = (id: number, titles: string[]) =>
+            suggestPcoSongs(
+                CATALOG.find((song) => song.id === id)!,
+                titles.map((title, index) => ({ id: String(index), title }))
+            ).map(({ pcoSong, reason }) => [pcoSong.title, reason]);
+        expect(
+            reverse(1, ["Amazin Grace", "Amazing Grace (Descant)", "Amazing Grace (NEW BRITAIN)", "Amazing Grace", "Doxology"])
+        ).toEqual([
+            ["Amazing Grace", "exact"],
+            ["Amazing Grace (NEW BRITAIN)", "tune-hint"],
+            ["Amazin Grace", "near"],
+        ]);
+        expect(reverse(6, ["Rejoice, the Lord Is King!"])).toEqual([["Rejoice, the Lord Is King!", "exact"]]);
+        expect(reverse(6, ["Rejoice \u2013 the Lord Is King!"])).toEqual([
+            ["Rejoice \u2013 the Lord Is King!", "alias"],
+        ]);
+    });
+
+    test("finds nothing for no library, or a title nobody shares", () => {
+        expect(suggestPcoSongs(SONGS.amazingGrace, [])).toEqual([]);
+        expect(suggestPcoSongs(SONGS.amazingGrace, [{ id: "1", title: "Doxology" }])).toEqual([]);
+    });
+
+    test("stays cheap on a library of 400 songs", () => {
+        const library = Array.from({ length: 400 }, (_, index) => ({
+            id: String(index),
+            title: `Some Hymn Title Number ${index} (TUNE ${index % 37})`,
+        }));
+        const start = performance.now();
+        for (let run = 0; run < 20; run++) {
+            suggestPcoSongs(SONGS.amazingGrace, library);
+        }
+        // Per call, a coarse guard against a cost that grows with the catalog: the
+        // real cost is about a millisecond, so a slow CI runner stays far inside it.
+        expect((performance.now() - start) / 20).toBeLessThan(100);
     });
 });

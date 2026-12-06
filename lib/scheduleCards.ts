@@ -29,7 +29,7 @@ export type ScheduleSongView =
     | { kind: "linked"; match: CatalogMatch }
     /** Its Planning Center song is not linked: suggestions to link it to, and ways to find or create its catalog song. */
     | { kind: "unlinked"; pcoSongId: string; suggestions: readonly LinkSuggestion[] }
-    /** Its Planning Center song was set aside on Reconcile as not hymnal material. */
+    /** Its Planning Center song was left out of the catalog (Leave out, on the song page or Unmatched). */
     | { kind: "ignored"; pcoSongId: string }
     /** It schedules no Planning Center song. */
     | { kind: "no-song" }

@@ -7,6 +7,7 @@ import type {
     PlanItemWithSong,
     ScheduleSelection,
 } from "@/lib/domain";
+import type { PlanRef } from "@/lib/songPage";
 import type { RepeatWarning } from "@/lib/repeatWarnings";
 import {
     catalogUnavailableMessage,
@@ -17,7 +18,6 @@ import {
 import type { ChooseOption, SetCustomText } from "@/lib/scheduleSelections";
 import type { SelectionSaveState } from "@/lib/scheduleSelectionsStore";
 import { buildScheduleCopyText } from "@/lib/serviceSchedule";
-import type { LinkSong } from "./LinkToCatalogInline";
 import PlanNotice from "./PlanNotice";
 import type { RetrySave } from "./PlanProvider";
 import ScheduleSongCard from "./ScheduleSongCard";
@@ -54,6 +54,8 @@ export interface ServiceScheduleProps {
     headerLabel: string | null;
     /** What goes between a song's numbers, from the settings. */
     numberSeparator: string;
+    /** This plan, which a song's page links back to. */
+    plan: PlanRef;
     /** This tab's address, where the new-song form comes back to. */
     scheduleHref: string;
     /** Called when a song's option is chosen. */
@@ -62,8 +64,6 @@ export interface ServiceScheduleProps {
     onCustomTextChange: SetCustomText;
     /** Saves a song's choice again after its save failed. */
     onRetrySave: RetrySave;
-    /** Links a song's Planning Center song to a suggested catalog song. */
-    onLink: LinkSong;
 }
 
 /**
@@ -89,11 +89,11 @@ export default function ServiceSchedule({
     planDate,
     headerLabel,
     numberSeparator,
+    plan,
     scheduleHref,
     onChooseOption,
     onCustomTextChange,
     onRetrySave,
-    onLink,
 }: ServiceScheduleProps) {
     const catalogState = { catalog, suggestions, catalogError };
     return (
@@ -140,11 +140,11 @@ export default function ServiceSchedule({
                                 Object.hasOwn(repeatWarnings, item.id) ? repeatWarnings[item.id] : null
                             }
                             numberSeparator={numberSeparator}
+                            plan={plan}
                             scheduleHref={scheduleHref}
                             onChooseOption={onChooseOption}
                             onCustomTextChange={onCustomTextChange}
                             onRetrySave={onRetrySave}
-                            onLink={onLink}
                         />
                     ))}
             </div>

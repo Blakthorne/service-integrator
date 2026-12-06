@@ -24,6 +24,7 @@ import type { ScheduleSongView } from "./scheduleCards";
  */
 export type DashboardHref =
     | ReturnType<typeof routes.planSchedule>
+    | ReturnType<typeof routes.catalogPcoSong>
     | ReturnType<typeof routes.settings>
     | ReturnType<typeof routes.catalogImport>
     | ReturnType<typeof routes.catalogCredits>;
@@ -38,10 +39,9 @@ export interface DashboardLink {
  * What a song row shows where its numbers go:
  *
  * - "numbers": its numbers as the schedule text prints them ("R-396 / G-317");
- * - "fix": it is not in the catalog, and the text links to the plan's
- *   Schedule tab, where it can be linked;
- * - "note": why it has no numbers (in no book, set aside as not hymnal
- *   material, no Planning Center song, or a catalog that cannot be read).
+ * - "fix": it is not in the catalog, and the text links to the song's
+ *   page, where it can be linked;
+ * - "note": why it has no numbers (in no book, left out of the catalog, no Planning Center song, or a catalog that cannot be read).
  */
 export type SongNumbersView =
     | { kind: "numbers"; text: string }
@@ -61,7 +61,7 @@ export function songNumbersView(song: {
         case "unlinked":
             return { kind: "fix", text: "Not in the catalog" };
         case "ignored":
-            return { kind: "note", text: "Not hymnal material" };
+            return { kind: "note", text: "Left out of the catalog" };
         case "no-song":
             return { kind: "note", text: "No Planning Center song" };
         case "unknown":

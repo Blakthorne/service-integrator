@@ -208,6 +208,14 @@ export function replaceSongTags(
     });
 }
 
+/** When song `pcoSongId`'s tags were last written by a page or a sync (ISO 8601 UTC), or null if never. */
+export function findSongTagsWrittenAt(db: DatabaseSync, pcoSongId: string): string | null {
+    const row = db
+        .prepare("SELECT written_at FROM pco_song_tags_written WHERE pco_song_id = ?")
+        .get(pcoSongId);
+    return row ? String(row.written_at) : null;
+}
+
 function toPcoTag(row: Row): PcoTag {
     return { id: String(row.id), groupId: String(row.group_id), name: String(row.name) };
 }

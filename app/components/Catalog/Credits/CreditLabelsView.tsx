@@ -344,8 +344,16 @@ function CreditLabelRow({ row, chosen, onChoose }: CreditLabelRowProps) {
                             Song page<span className="sr-only"> of {row.title}</span>
                         </Link>
                     ) : (
-                        <PcoSongWebLink pcoSongId={row.pcoSongId} />
+                        // No prefetch: the list runs to hundreds of songs, and a song the app has not copied is read from Planning Center.
+                        <Link
+                            href={routes.catalogPcoSong(row.pcoSongId)}
+                            prefetch={false}
+                            className={LINK_CLASS}
+                        >
+                            Song page<span className="sr-only"> of {row.title}</span>
+                        </Link>
                     )}
+                    <PcoSongWebLink pcoSongId={row.pcoSongId} />
                     {row.queued && (
                         <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">
                             Waiting to be written

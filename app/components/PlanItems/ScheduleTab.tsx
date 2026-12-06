@@ -1,11 +1,9 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
-import { linkPcoSong } from "@/app/(app)/plans/[serviceTypeId]/[planId]/actions";
+import { useMemo } from "react";
 import { planDateFromSortDate } from "@/lib/format";
 import { warningsToShow } from "@/lib/repeatWarnings";
 import { routes } from "@/lib/routes";
-import type { LinkSong } from "./LinkToCatalogInline";
 import { usePlan } from "./PlanProvider";
 import ServiceSchedule from "./ServiceSchedule";
 
@@ -15,9 +13,8 @@ import ServiceSchedule from "./ServiceSchedule";
  * suggestions, the plan's date and the settings its text follows from
  * `usePlan()`, and sends its changes back to the
  * provider, which keeps them while the user visits other tabs and items,
- * and saves them. A Link goes to the `linkPcoSong` action with this plan's
- * ids, and its revalidation brings the new numbers back through the
- * provider. The repeat warnings (songs sung lately) come with the plan, and
+ * and saves them. A Link (`LinkToCatalogInline`) calls `linkSongAction`, and
+ * its revalidation brings the new numbers back through the provider. The repeat warnings (songs sung lately) come with the plan, and
  * go to the cards only for a plan dated today or later (`warningsToShow`).
  */
 export default function ScheduleTab() {
@@ -43,12 +40,6 @@ export default function ScheduleTab() {
         [repeatWarnings, planDate]
     );
 
-    const onLink = useCallback<LinkSong>(
-        (pcoSongId, songId) =>
-            linkPcoSong(serviceType.id, plan.id, pcoSongId, String(songId)),
-        [serviceType.id, plan.id]
-    );
-
     return (
         <ServiceSchedule
             items={scheduleItems}
@@ -63,11 +54,11 @@ export default function ScheduleTab() {
             planDate={planDate}
             headerLabel={scheduleSettings.headerLabel}
             numberSeparator={scheduleSettings.numberSeparator}
+            plan={{ serviceTypeId: serviceType.id, planId: plan.id }}
             scheduleHref={routes.planSchedule(serviceType.id, plan.id)}
             onChooseOption={chooseOption}
             onCustomTextChange={setCustomText}
             onRetrySave={retrySave}
-            onLink={onLink}
         />
     );
 }

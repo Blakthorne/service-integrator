@@ -55,7 +55,7 @@ describe("songNumbersView", () => {
     });
 
     test.each([
-        ["ignored", "Not hymnal material"],
+        ["ignored", "Left out of the catalog"],
         ["no-song", "No Planning Center song"],
         ["unknown", "Numbers unavailable"],
     ] as const)("%s says why it has no numbers: %s", (kind, text) => {

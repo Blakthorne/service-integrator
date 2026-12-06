@@ -11,8 +11,8 @@ export interface RowNotice {
 }
 
 /**
- * For a list whose rows leave when acted on (Reconcile's Link, Ignore,
- * Undo, Unignore): the notice that says what was done, and focus moved to
+ * For a list whose rows leave when acted on (Reconcile's Link, Leave out,
+ * Undo, Put back): the notice that says what was done, and focus moved to
  * the heading of the row that took the place of the one that left (or to
  * the notice, when the list is empty now), so it is not dropped on the
  * page's body.
