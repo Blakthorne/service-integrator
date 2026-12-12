@@ -38,11 +38,7 @@ export type CopyrightItem = Pick<PlanItemWithSong, "itemType" | "sequence"> & {
  */
 export function formatCopyrightText(
     song: CopyrightSong,
-    {
-        ccliLicenseNumber,
-        creditRoles = DEFAULT_SETTINGS.creditRoles,
-        creditPhrases = DEFAULT_SETTINGS.creditPhrases,
-    }: CopyrightSettings = DEFAULT_SETTINGS
+    { ccliLicenseNumber, creditRoles, creditPhrases }: CopyrightSettings = DEFAULT_SETTINGS
 ): string {
     // PCO can send a null author; it reads like an empty one ("Unknown").
     const credits = song.credits ?? parseCredits(song.author, creditRoles);

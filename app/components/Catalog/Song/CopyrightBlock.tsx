@@ -5,7 +5,7 @@ import type { CopyrightSettings } from "@/lib/settings";
 
 interface CopyrightBlockProps {
     song: CopyrightSong;
-    /** The settings the block follows: the CCLI license number. */
+    /** The settings the block follows: the CCLI license number, and the credit roles and phrases. */
     settings: CopyrightSettings;
 }
 

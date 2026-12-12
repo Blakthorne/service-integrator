@@ -647,9 +647,14 @@ export function scheduleHeaderLabel(
 
 /**
  * What the copyright text reads of the settings: the CCLI license number,
- * and the credit roles and phrases, which are the defaults when left out.
+ * and the credit roles and phrases. All three are required, so a caller
+ * cannot leave the saved roles out and have the author read with the
+ * default ones without noticing (a song's page once printed "Words and
+ * Music by Words & Music: John F. Wade; Translator: Frederick Oakeley."
+ * that way, because the saved roles name Translator and the defaults
+ * Trans.).
  */
-export type CopyrightSettings = Pick<AppSettings, "ccliLicenseNumber"> & Partial<CreditSettings>;
+export type CopyrightSettings = Pick<AppSettings, "ccliLicenseNumber"> & CreditSettings;
 
 /** What reading and writing songs' credits follows of the settings. */
 export type CreditSettings = Pick<AppSettings, "creditRoles" | "creditPhrases">;

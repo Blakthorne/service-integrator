@@ -59,7 +59,11 @@ export interface SongPageData {
     /** Every book, for the Books card and its editor; empty for a song not in the catalog. */
     books: EntryEditorBook[];
     creditSettings: CreditSettings;
-    /** What the copyright block follows of the settings: the CCLI license number. */
+    /**
+     * What the copyright block follows of the settings: the CCLI license
+     * number, and the credit roles and phrases it reads and prints the
+     * author with, as the plan's Copyright tab does.
+     */
     copyrightSettings: CopyrightSettings;
     /** Planning Center's song tag groups, for the Tags card; none when it is not offered. */
     tagGroups: PcoTagGroup[];
@@ -137,7 +141,7 @@ function readPage(
                       })
                   ),
         creditSettings: { creditRoles, creditPhrases },
-        copyrightSettings: { ccliLicenseNumber },
+        copyrightSettings: { ccliLicenseNumber, creditRoles, creditPhrases },
         tagGroups: model.tags.offered ? getSongTagGroups() : [],
         songTags: model.tags.offered && mirrored !== null ? getPcoSongTags(mirrored.id) : [],
         history:

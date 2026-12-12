@@ -2,13 +2,14 @@ import { formatCopyrightText, type CopyrightSong } from "@/lib/copyright";
 import type { CopyrightSettings } from "@/lib/settings";
 
 interface SongCopyrightProps extends CopyrightSong {
-    /** The settings the block follows: the CCLI license number. */
+    /** The settings the block follows: the CCLI license number, and the credit roles and phrases. */
     settings: CopyrightSettings;
 }
 
 /**
  * A song's copyright block, as its copy button copies it: the text of
- * `formatCopyrightText`, with the CCLI license number from `settings`.
+ * `formatCopyrightText`, with the CCLI license number and the credit roles
+ * and phrases from `settings`.
  */
 export default function SongCopyright({
     title,
