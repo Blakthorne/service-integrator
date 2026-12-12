@@ -36,6 +36,18 @@ function snapshot(dir: string): string[] {
     return files.sort();
 }
 
+/** The names the last deploy recorded as its build, sorted. */
+function manifest(): string[] {
+    return readFileSync(path.join(app, ".deploy-manifest"), "utf8").trim().split("\n").sort();
+}
+
+/** The app folder's files, leaving out the manifest. */
+function appFiles(): string[] {
+    return snapshot(app).filter((line) => !line.startsWith(".deploy-manifest: "));
+}
+
+const PACKAGE_NAMES = [".next", "next.config.mjs", "node_modules", "package-lock.json", "package.json", "public"];
+
 function writeFiles(dir: string, files: Record<string, string>): void {
     for (const [name, contents] of Object.entries(files)) {
         const file = path.join(dir, name);
@@ -63,8 +75,9 @@ function makePackage(files: Record<string, string>): void {
     expect(tar.status).toBe(0);
 }
 
-function run(env: Record<string, string> = {}) {
+function run(env: Record<string, string> = {}, cwd?: string) {
     const result = spawnSync("bash", [SCRIPT], {
+        cwd,
         encoding: "utf8",
         env: {
             ...process.env,
@@ -146,15 +159,80 @@ describe("install.sh", () => {
         const result = run();
 
         expect(result.status, result.stderr).toBe(0);
-        expect(snapshot(app)).toEqual(
+        expect(appFiles()).toEqual(
             snapshot(path.join(root, "package"))
                 .concat([".env.production: AUTH_SECRET=kept", "hymns.json: an old file the package does not hold"])
                 .sort()
         );
+        expect(manifest()).toEqual(PACKAGE_NAMES);
         expect(result.pm2Calls).toEqual(["restart service-integrator"]);
         expect(readdirSync(home)).toEqual(["service-integrator"]);
         expect(existsSync(pkg)).toBe(false);
         expect(result.stdout).toContain("Deployed: http://127.0.0.1:3000/auth/signin answers 200.");
+    });
+
+    test("before deploys recorded a manifest, clears every name a package has held, such as next.config.ts", () => {
+        writeFiles(app, { "next.config.ts": "the config before it was plain JavaScript" });
+
+        const result = run();
+
+        expect(result.status, result.stderr).toBe(0);
+        expect(existsSync(path.join(app, "next.config.ts"))).toBe(false);
+        expect(existsSync(path.join(app, "hymns.json"))).toBe(true);
+        expect(manifest()).toEqual(PACKAGE_NAMES);
+    });
+
+    test("clears what the recorded build held and the new package does not, and keeps the rest", () => {
+        writeFiles(app, {
+            ".deploy-manifest": [...PACKAGE_NAMES, "dropped-later"].join("\n") + "\n",
+            "dropped-later/file.js": "a top-level entry a later package dropped",
+            "next.config.ts": "not in the recorded build, so not the build's to clear",
+        });
+
+        const result = run();
+
+        expect(result.status, result.stderr).toBe(0);
+        expect(existsSync(path.join(app, "dropped-later"))).toBe(false);
+        expect(existsSync(path.join(app, "next.config.ts"))).toBe(true);
+        expect(manifest()).toEqual(PACKAGE_NAMES);
+    });
+
+    test("puts back what only the recorded build held, and its manifest, when it rolls back", () => {
+        writeFiles(app, {
+            ".deploy-manifest": [...PACKAGE_NAMES, "dropped-later"].join("\n") + "\n",
+            "dropped-later/file.js": "a top-level entry a later package dropped",
+        });
+        const before = snapshot(app);
+        queue("curl", ["000", "000", "000"]);
+
+        const result = run();
+
+        expect(result.status).toBe(1);
+        expect(snapshot(app)).toEqual(before);
+    });
+
+    test("never takes a path or an env file in the manifest for the build", () => {
+        writeFiles(home, { "outside.txt": "outside the app folder" });
+        writeFiles(app, {
+            ".deploy-manifest": ["../outside.txt", ".env.production", "hymns.json"].join("\n") + "\n",
+        });
+
+        const result = run();
+
+        expect(result.status, result.stderr).toBe(0);
+        expect(existsSync(path.join(home, "outside.txt"))).toBe(true);
+        expect(readFileSync(path.join(app, ".env.production"), "utf8")).toBe("AUTH_SECRET=kept");
+        expect(existsSync(path.join(app, "hymns.json"))).toBe(false);
+        expect(readdirSync(home).sort()).toEqual(["outside.txt", "service-integrator"]);
+    });
+
+    test("never expands a pattern in the manifest, even run from the app folder", () => {
+        writeFiles(app, { ".deploy-manifest": "*\n" });
+
+        const result = run({}, app);
+
+        expect(result.status, result.stderr).toBe(0);
+        expect(existsSync(path.join(app, "hymns.json"))).toBe(true);
     });
 
     test("waits for the app to answer after the restart", () => {
