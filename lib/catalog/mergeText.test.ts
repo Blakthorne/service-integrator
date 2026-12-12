@@ -35,7 +35,6 @@ function hymnPreview(overrides: Partial<MergePreview> = {}): MergePreview {
                 source: "Rejoice - the Lord Is King (DARWALL)",
                 target: "Rejoice, the Lord Is King (DARWALL)",
                 entries: ["G-143"],
-                marks: [],
                 notes: false,
                 link: null,
             },
@@ -99,7 +98,7 @@ describe("mergeSections", () => {
         ]);
     });
 
-    test("names everything a merged song brings: entries, marks, notes and its link", () => {
+    test("names everything a merged song brings: entries, notes and its link", () => {
         const preview = hymnPreview({
             moves: [],
             merges: [
@@ -109,7 +108,6 @@ describe("mergeSections", () => {
                     source: "A (DARWALL)",
                     target: "B (DARWALL)",
                     entries: ["G-143", "CB"],
-                    marks: ["to-learn"],
                     notes: true,
                     link: { pcoSongId: "1001", title: "Rejoice the Lord Is King" },
                 },
@@ -119,7 +117,6 @@ describe("mergeSections", () => {
                     source: "A",
                     target: "B",
                     entries: [],
-                    marks: [],
                     notes: false,
                     link: { pcoSongId: "1002", title: null },
                 },
@@ -129,7 +126,6 @@ describe("mergeSections", () => {
                     source: "A (SLANE)",
                     target: "B (SLANE)",
                     entries: [],
-                    marks: [],
                     notes: false,
                     link: null,
                 },
@@ -138,7 +134,7 @@ describe("mergeSections", () => {
         expect(mergeSections(preview)[0]).toEqual({
             heading: "Songs that merge into one to the same tune",
             items: [
-                '"A (DARWALL)" merges into "B (DARWALL)", which takes G-143, CB, its To learn mark, its notes and its link to "Rejoice the Lord Is King" in Planning Center.',
+                '"A (DARWALL)" merges into "B (DARWALL)", which takes G-143, CB, its notes and its link to "Rejoice the Lord Is King" in Planning Center.',
                 '"A" merges into "B", which takes its link to Planning Center song 1002.',
                 '"A (SLANE)" merges into "B (SLANE)".',
             ],
@@ -176,7 +172,6 @@ describe("mergeSections", () => {
                     source: "Ye Holy Angels Bright (DARWAL)",
                     target: "Ye Holy Angels Bright (DARWALL)",
                     entries: [],
-                    marks: [],
                     notes: false,
                     link: null,
                 },

@@ -35,11 +35,6 @@ function data(): CatalogExportData {
             { id: 21, bookId: 2, songId: 10, number: 247, position: null, locationLabel: null, variantNote: null },
             { id: 20, bookId: 1, songId: 10, number: 108, position: null, locationLabel: null, variantNote: null },
         ],
-        marks: [
-            { songId: 11, mark: "to-learn", note: null, createdAt: "2026-10-04T12:00:00.000Z" },
-            { songId: 10, mark: "to-learn", note: "For Advent", createdAt: "2026-10-03T12:00:00.000Z" },
-            { songId: 10, mark: "newer-mark", note: null, createdAt: "2026-10-03T12:00:00.000Z" },
-        ],
     };
 }
 
@@ -49,7 +44,7 @@ describe("buildCatalogExport", () => {
         expect(text.endsWith("}\n")).toBe(true);
         expect(text.startsWith('{\n  "books": [\n    {\n      "active": false,\n      "code": "R",')).toBe(true);
         const document = JSON.parse(text);
-        expect(Object.keys(document)).toEqual(["books", "entries", "format", "hymns", "marks", "songs", "tunes", "version"]);
+        expect(Object.keys(document)).toEqual(["books", "entries", "format", "hymns", "songs", "tunes", "version"]);
         expect(document.format).toBe(CATALOG_EXPORT_FORMAT);
         expect(document.version).toBe(CATALOG_EXPORT_VERSION);
         expect(document.books.map(({ id }: { id: number }) => id)).toEqual([1, 2]);
@@ -69,11 +64,6 @@ describe("buildCatalogExport", () => {
             { alias: "Amazing Grace! How Sweet the Sound", normalized: "amazing grace! how sweet the sound" },
             { alias: "Grace", normalized: "grace" },
         ]);
-        expect(document.marks.map(({ songId, mark }: { songId: number; mark: string }) => [songId, mark])).toEqual([
-            [10, "newer-mark"],
-            [10, "to-learn"],
-            [11, "to-learn"],
-        ]);
     });
 
     test("gives the same text for the same catalog, whatever order its rows come in", () => {
@@ -81,7 +71,6 @@ describe("buildCatalogExport", () => {
         shuffled.books.reverse();
         shuffled.songs.reverse();
         shuffled.entries.reverse();
-        shuffled.marks.reverse();
         shuffled.hymns[0].aliases.reverse();
         expect(buildCatalogExport(shuffled)).toBe(buildCatalogExport(data()));
     });
@@ -96,15 +85,14 @@ describe("buildCatalogExport", () => {
     });
 
     test("holds an empty catalog", () => {
-        expect(JSON.parse(buildCatalogExport({ books: [], hymns: [], tunes: [], songs: [], entries: [], marks: [] }))).toEqual({
+        expect(JSON.parse(buildCatalogExport({ books: [], hymns: [], tunes: [], songs: [], entries: [] }))).toEqual({
             books: [],
             entries: [],
             format: CATALOG_EXPORT_FORMAT,
             hymns: [],
-            marks: [],
             songs: [],
             tunes: [],
-            version: 1,
+            version: 2,
         });
     });
 });

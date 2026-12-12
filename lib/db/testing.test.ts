@@ -20,7 +20,6 @@ import {
     seedScheduleSelection,
     seedSetting,
     seedSong,
-    seedSongMark,
     seedTune,
     seedWriteLog,
     smallSeedRows,
@@ -517,20 +516,6 @@ describe("seedHistoryPlan and seedOccurrence", () => {
         expect(() => seedOccurrence(db, { planId: "123", pcoSongId: "5001" })).toThrow(
             "plan 123 is not in the history"
         );
-    });
-});
-
-describe("seedSongMark", () => {
-    test("marks a song to learn, with no note, by default", () => {
-        const song = seedSong(db);
-        seedSongMark(db, song);
-        seedSongMark(db, song, { mark: "newer-mark", note: "Later", createdAt: "2026-10-05T08:00:00.000Z" });
-        expect(
-            db.prepare("SELECT * FROM song_marks WHERE song_id = ? ORDER BY mark").all(song)
-        ).toEqual([
-            { song_id: song, mark: "newer-mark", note: "Later", created_at: "2026-10-05T08:00:00.000Z" },
-            { song_id: song, mark: "to-learn", note: null, created_at: "2026-10-04T12:00:00.000Z" },
-        ]);
     });
 });
 

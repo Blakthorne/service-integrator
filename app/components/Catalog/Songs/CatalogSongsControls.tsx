@@ -3,8 +3,7 @@
 import DateField from "@/app/components/ui/DateField";
 import ExportCsvButton from "@/app/components/ui/ExportCsvButton";
 import Segmented, { type SegmentedOption } from "@/app/components/ui/Segmented";
-import { formatCount } from "@/lib/catalog/counts";
-import type { CatalogLinked, CatalogMark, CatalogSort, CatalogUsed } from "@/lib/catalog/filter";
+import type { CatalogLinked, CatalogSort, CatalogUsed } from "@/lib/catalog/filter";
 import type { Book, PcoTag, PcoTagGroup } from "@/lib/domain";
 import SearchBox from "../SearchBox";
 
@@ -49,9 +48,6 @@ interface CatalogSongsControlsProps {
     book: string;
     linked: CatalogLinked;
     used: CatalogUsed;
-    mark: CatalogMark;
-    /** How many songs are marked to learn, of every song: the count beside the mark filter. */
-    toLearnCount: number;
     /** The chosen tag's id, or `ANY_TAG`. */
     tag: string;
     /** The date of the not-sung-since filter, `YYYY-MM-DD`, or "" for none. */
@@ -73,7 +69,6 @@ interface CatalogSongsControlsProps {
     onBookChange: (book: string) => void;
     onLinkedChange: (linked: CatalogLinked) => void;
     onUsedChange: (used: CatalogUsed) => void;
-    onMarkChange: (mark: CatalogMark) => void;
     onTagChange: (tag: string) => void;
     /** Called with a date once one is whole, and with "" when the date is emptied or cleared. */
     onNotSinceChange: (notSince: string) => void;
@@ -131,23 +126,11 @@ const NOT_SINCE_HINT = "Linked songs last sung before this date, and those never
 const NOT_SINCE_NO_HISTORY_HINT =
     "The plan history has not been read, so every linked song counts as never sung. Sync it on the Reports page.";
 
-/** The mark filter's choices: every song, or the "to learn" shelf, with how many are on it. */
-function markOptions(toLearnCount: number): SegmentedOption<CatalogMark>[] {
-    return [
-        { value: "all", label: "All" },
-        {
-            value: "to-learn",
-            label: `To learn (${formatCount(toLearnCount)})`,
-            title: "Songs marked to learn on their pages",
-        },
-    ];
-}
-
 /**
- * The songs list's search, book, Planning Center link, usage, mark, tag and
+ * The songs list's search, book, Planning Center link, usage, tag and
  * not-sung-since filters and sort order, the count of what they leave, and
- * the Export CSV button. The mark filter says how many songs are marked to
- * learn. The tag filter shows only once the tags sync has brought some tags.
+ * the Export CSV button. The tag filter shows only once the tags sync has
+ * brought some tags.
  * The date filter keeps the linked songs last sung before a date (and those
  * never sung), from the plan history.
  */
@@ -156,8 +139,6 @@ export default function CatalogSongsControls({
     book,
     linked,
     used,
-    mark,
-    toLearnCount,
     tag,
     notSince,
     historyRead,
@@ -170,7 +151,6 @@ export default function CatalogSongsControls({
     onBookChange,
     onLinkedChange,
     onUsedChange,
-    onMarkChange,
     onTagChange,
     onNotSinceChange,
     onSortChange,
@@ -225,15 +205,6 @@ export default function CatalogSongsControls({
                         options={USED_OPTIONS}
                         onChange={onUsedChange}
                         ariaLabel="Filter by usage"
-                    />
-                </div>
-                <div className="max-w-full space-y-1">
-                    <span className={GROUP_LABEL}>Shelf</span>
-                    <Segmented
-                        value={mark}
-                        options={markOptions(toLearnCount)}
-                        onChange={onMarkChange}
-                        ariaLabel="Filter by mark"
                     />
                 </div>
                 {tagGroups.length > 0 && (

@@ -1,13 +1,13 @@
 /**
  * The catalog as a JSON document, the human-readable backup to keep in
  * git: its books, hymns and tunes with their other names, songs with their
- * Planning Center links, entries and marks. The document is deterministic,
+ * Planning Center links, and entries. The document is deterministic,
  * so two exports of the same catalog are the same text, and an edit
  * changes only its own lines:
  *
  * - every object's keys are sorted;
- * - rows are sorted by id (marks by song, then mark; other names by their
- *   normalized form, which is unique), and keep their ids;
+ * - rows are sorted by id (other names by their normalized form, which is
+ *   unique), and keep their ids;
  * - it is pretty-printed with two spaces, and ends with a line break;
  * - it says nothing about when it was made: the file's name does.
  *
@@ -18,8 +18,8 @@
 /** What the document says it is, so a reader can tell it from other JSON. */
 export const CATALOG_EXPORT_FORMAT = "service-integrator-catalog";
 
-/** The document's version: a change to its shape is a new one. */
-export const CATALOG_EXPORT_VERSION = 1;
+/** The document's version: a change to its shape is a new one (2 dropped the songs' marks). */
+export const CATALOG_EXPORT_VERSION = 2;
 
 /** Another name of a hymn or tune, with the form it is matched by. */
 export interface ExportAlias {
@@ -75,14 +75,6 @@ export interface ExportEntry {
     variantNote: string | null;
 }
 
-export interface ExportMark {
-    songId: number;
-    /** As stored, such as "to-learn": a backup keeps a mark a newer build wrote too. */
-    mark: string;
-    note: string | null;
-    createdAt: string;
-}
-
 /** Everything the document holds, in any order: `buildCatalogExport` sorts it. */
 export interface CatalogExportData {
     books: ExportBook[];
@@ -90,7 +82,6 @@ export interface CatalogExportData {
     tunes: ExportTune[];
     songs: ExportSong[];
     entries: ExportEntry[];
-    marks: ExportMark[];
 }
 
 /** A copy of a JSON value with every object's keys sorted, at every depth. */
@@ -134,7 +125,6 @@ export function buildCatalogExport(data: CatalogExportData): string {
         tunes: byId(data.tunes).map(withSortedAliases),
         songs: byId(data.songs),
         entries: byId(data.entries),
-        marks: [...data.marks].sort((a, b) => a.songId - b.songId || compare(a.mark, b.mark)),
     };
     return `${JSON.stringify(sortKeys(document), null, 2)}\n`;
 }

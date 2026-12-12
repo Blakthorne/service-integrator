@@ -15,7 +15,6 @@ import {
     seedHymn,
     seedPcoSong,
     seedSong,
-    seedSongMark,
     seedTune,
 } from "./testing";
 
@@ -92,7 +91,7 @@ function count(table: string): number {
 /** Every table's rows, to show a refused merge writes nothing. */
 function snapshot() {
     return Object.fromEntries(
-        ["hymns", "hymn_aliases", "tunes", "tune_aliases", "songs", "entries", "song_marks"].map((table) => [
+        ["hymns", "hymn_aliases", "tunes", "tune_aliases", "songs", "entries"].map((table) => [
             table,
             db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all(),
         ])
@@ -181,22 +180,6 @@ describe("applyHymnMerge", () => {
         expect(
             db.prepare("SELECT hymn_id FROM songs WHERE tune_id IS NULL").all()
         ).toEqual([{ hymn_id: hymns.target }]);
-    });
-
-    test("moves the marks the target song lacks, fills an empty note, and keeps marks it does not know", () => {
-        const { hymns, songs } = seed();
-        seedSongMark(db, songs.sourceDarwall, { note: "For Easter" });
-        seedSongMark(db, songs.sourceDarwall, { mark: "newer-mark" });
-        seedSongMark(db, songs.targetDarwall, { note: null, createdAt: "2026-09-01T00:00:00.000Z" });
-        seedSongMark(db, songs.sourceNoTune);
-        applyHymnMerge(db, hymns.source, hymns.target);
-        expect(
-            db.prepare("SELECT song_id, mark, note, created_at FROM song_marks ORDER BY song_id, mark").all()
-        ).toEqual([
-            { song_id: songs.targetDarwall, mark: "newer-mark", note: null, created_at: "2026-10-04T12:00:00.000Z" },
-            { song_id: songs.targetDarwall, mark: "to-learn", note: "For Easter", created_at: "2026-09-01T00:00:00.000Z" },
-            { song_id: songs.targetNoTune, mark: "to-learn", note: null, created_at: "2026-10-04T12:00:00.000Z" },
-        ]);
     });
 
     test("refuses, writing nothing, two songs that would merge linked to different Planning Center songs", () => {
@@ -293,9 +276,8 @@ describe("previewHymnMerge", () => {
         expect(snapshot()).toEqual(before);
     });
 
-    test("reads a hymn with its songs, their entries in book order, links and marks", () => {
+    test("reads a hymn with its songs, their entries in book order and links", () => {
         const { hymns, songs } = seed();
-        seedSongMark(db, songs.sourceDarwall, { note: "For Easter" });
         expect(readMergeHymn(db, hymns.source)?.songs[0]).toEqual({
             id: songs.sourceDarwall,
             hymnId: hymns.source,
@@ -314,7 +296,6 @@ describe("previewHymnMerge", () => {
                     variantNote: null,
                 },
             ],
-            marks: [{ mark: "to-learn", note: "For Easter", createdAt: "2026-10-04T12:00:00.000Z" }],
         });
         expect(readMergeHymn(db, 999)).toBeNull();
     });

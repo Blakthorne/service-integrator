@@ -5,9 +5,8 @@ import { withTransaction } from "./transaction";
 
 /**
  * The catalog's rows for its JSON export (lib/catalog/exportJson.ts), as
- * they are stored: every book, hymn, tune, song, entry and mark, and the
- * hymns' and tunes' other names, marks this build does not know included,
- * since the export is a backup.
+ * they are stored: every book, hymn, tune, song and entry, and the hymns'
+ * and tunes' other names.
  */
 
 function nullableText(value: SQLOutputValue): string | null {
@@ -33,7 +32,7 @@ function aliasesByOwner(db: DatabaseSync, sql: string): Map<number, ExportAlias[
 
 /**
  * Every row the export holds, read in one transaction, so the document is
- * of one state of the catalog. Eight queries, however big the catalog.
+ * of one state of the catalog. Seven queries, however big the catalog.
  */
 export function readCatalogExport(db: DatabaseSync): CatalogExportData {
     return withTransaction(db, (): CatalogExportData => {
@@ -108,15 +107,6 @@ export function readCatalogExport(db: DatabaseSync): CatalogExportData {
                     position: nullableInt(row.position),
                     locationLabel: nullableText(row.location_label),
                     variantNote: nullableText(row.variant_note),
-                })),
-            marks: db
-                .prepare("SELECT song_id, mark, note, created_at FROM song_marks ORDER BY song_id, mark")
-                .all()
-                .map((row) => ({
-                    songId: Number(row.song_id),
-                    mark: String(row.mark),
-                    note: nullableText(row.note),
-                    createdAt: String(row.created_at),
                 })),
         };
     });

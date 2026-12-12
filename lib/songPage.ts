@@ -55,7 +55,7 @@ export type SongAddress =
 
 /** The catalog's half of the song. */
 export type CatalogHalf =
-    /** In the catalog: the Books, Hymn, Tune and To learn cards. */
+    /** In the catalog: the Books, Hymn and Tune cards. */
     | { kind: "in-catalog"; song: CatalogSongDetail }
     /** Not in the catalog yet: link a suggestion, search, add it, or leave it out. */
     | {

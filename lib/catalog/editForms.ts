@@ -1,5 +1,4 @@
 import type { CatalogRowRef, EditProblem, RenameOutcome } from "@/lib/db/catalogEdit";
-import type { SongMarkKind } from "@/lib/domain";
 import type { FieldError, FieldErrors, FormLink } from "@/lib/forms";
 import { routes } from "@/lib/routes";
 
@@ -132,25 +131,4 @@ export function describeAliasAdded(kind: NamedKind, alias: string): string {
 /** 'Removed "Rejoice! The Lord Is King".' */
 export function describeAliasRemoved(kind: NamedKind, alias: string): string {
     return `Removed ${named(kind, alias)}.`;
-}
-
-/** How each mark is said in a sentence: a song is marked "to learn". */
-const MARK_PHRASES: Readonly<Record<SongMarkKind, string>> = { "to-learn": "to learn" };
-
-/**
- * What Mark (and Save note) says: what the song is marked now, with its
- * note; or that it was marked so already, with that note.
- */
-export function describeMarked(mark: SongMarkKind, changed: boolean, note: string | null): string {
-    const phrase = MARK_PHRASES[mark];
-    if (!changed) {
-        return `Nothing changed: the song was marked ${phrase} with this note already.`;
-    }
-    return note === null ? `Marked ${phrase}.` : `Marked ${phrase}, with the note "${note}".`;
-}
-
-/** What Unmark says: that the mark is gone, or was not there. */
-export function describeUnmarked(mark: SongMarkKind, changed: boolean): string {
-    const phrase = MARK_PHRASES[mark];
-    return changed ? `No longer marked ${phrase}.` : `The song was not marked ${phrase}.`;
 }

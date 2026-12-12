@@ -62,7 +62,6 @@ function catalogSong(overrides: Partial<CatalogSongDetail> = {}): CatalogSongDet
         entries: [],
         otherTunes: [],
         otherHymns: [],
-        marks: [],
         ...overrides,
     };
 }

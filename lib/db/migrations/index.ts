@@ -6,6 +6,7 @@ import creditsTags from "./0005_credits_tags";
 import marks from "./0006_marks";
 import history from "./0007_history";
 import creditLabels from "./0008_credit_labels";
+import dropSongMarks from "./0009_drop_song_marks";
 
 /** A schema change, applied once by `migrate()` and recorded in `schema_migrations`. */
 export interface Migration {
@@ -37,4 +38,5 @@ export const MIGRATIONS: readonly Migration[] = [
     marks,
     history,
     creditLabels,
+    dropSongMarks,
 ];

@@ -1,4 +1,3 @@
-import type { SongMark, SongMarkKind } from "@/lib/domain";
 import { normalizeTitle } from "@/lib/normalizeTitle";
 import { normalizeTuneName } from "./normalize";
 
@@ -12,12 +11,12 @@ import { normalizeTuneName } from "./normalize";
  * Merging hymn A into hymn B (the target):
  *
  * - **A song of A moves** to B when B has no song to its tune: it becomes
- *   B's song to that tune, with its entries, link and marks.
+ *   B's song to that tune, with its entries and link.
  * - **A song of A merges** into B's song to the same tune (no tune counts as
  *   a tune: B's tune-less song takes A's), since a hymn has one song per
- *   tune. Its entries and marks move to B's song, its notes are added to
- *   B's, and B's song keeps its own fields and link; it takes A's song's
- *   link when it has none. A's song is then deleted.
+ *   tune. Its entries move to B's song, its notes are added to B's, and
+ *   B's song keeps its own fields and link; it takes A's song's link when
+ *   it has none. A's song is then deleted.
  * - **A's title and other titles become other titles of B** (but one B
  *   already has, or B's own title), B takes A's first line when it has
  *   none and A's notes after its own, and A is deleted.
@@ -58,7 +57,6 @@ export interface MergeSong {
     pcoTitle: string | null;
     notes: string | null;
     entries: MergeEntry[];
-    marks: SongMark[];
 }
 
 /** A hymn as a merge sees it. */
@@ -107,8 +105,6 @@ export interface SongMergeStep {
     target: string;
     /** The labels of the entries that move to the target's song. */
     entries: string[];
-    /** The marks that move: those the target's song lacks. */
-    marks: SongMarkKind[];
     /** Whether the source song's notes are added to the target's. */
     notes: boolean;
     /** The Planning Center link that moves to the target's song, which has none; null when none moves. */
@@ -277,14 +273,12 @@ function plan(rules: Rules, source: Side, target: Side): MergePreview {
             continue;
         }
         preview.refusals.push(...pairRefusals(song, twin));
-        const twinMarks = new Set(twin.marks.map(({ mark }) => mark));
         preview.merges.push({
             sourceSongId: song.id,
             targetSongId: twin.id,
             source: labelOf(song),
             target: labelOf(twin),
             entries: song.entries.map(({ label }) => label),
-            marks: song.marks.map(({ mark }) => mark).filter((mark) => !twinMarks.has(mark)),
             notes: song.notes !== null,
             link:
                 song.pcoSongId !== null && twin.pcoSongId === null

@@ -12,7 +12,7 @@ export const EXPORT_PENDING_LABEL = "Exporting…";
 
 /** What the card says an export holds, and why it is worth keeping in git. */
 export const EXPORT_DESCRIPTION =
-    "Downloads the song catalog as a JSON file: its books, its hymns and tunes with their other names, its songs with their Planning Center links, its entries and its marks. The same catalog always gives the same text, with its rows and keys in a fixed order, so two exports diff cleanly in git: keep them in a repository as a backup you can read, and see exactly what changed between two days.";
+    "Downloads the song catalog as a JSON file: its books, its hymns and tunes with their other names, its songs with their Planning Center links, and its entries. The same catalog always gives the same text, with its rows and keys in a fixed order, so two exports diff cleanly in git: keep them in a repository as a backup you can read, and see exactly what changed between two days.";
 
 /** What the card says about how the export relates to the database's own backups. */
 export const EXPORT_BACKUP_NOTE =

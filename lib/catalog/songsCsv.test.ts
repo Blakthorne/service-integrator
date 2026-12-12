@@ -36,7 +36,6 @@ function song(
         linkedBy: null,
         lastScheduledAt: null,
         lastSungAt: null,
-        marks: [],
         entries: entries.map(
             ([bookCode, label], index): LabelledEntry => ({
                 id: id * 100 + index,
@@ -81,7 +80,7 @@ const withDescant = song("Come, Thou Almighty King", "ITALIAN HYMN", [
 const notInABook = song("Unplaced Hymn", "SOMEWHERE", []);
 
 describe("catalogSongsCsvRecords", () => {
-    test("starts with the header: title, tune, a column for each book, linked, last scheduled, last sung, to learn", () => {
+    test("starts with the header: title, tune, a column for each book, linked, last scheduled, last sung", () => {
         expect(catalogSongsCsvRecords([], BOOKS)).toEqual([
             [
                 "Title",
@@ -92,29 +91,28 @@ describe("catalogSongsCsvRecords", () => {
                 "Linked",
                 "Last scheduled",
                 "Last sung",
-                "To learn",
             ],
         ]);
     });
 
     test("has a header with no book columns when there are no books", () => {
         expect(catalogSongsCsvRecords([amazingGrace], [])).toEqual([
-            ["Title", "Tune", "Linked", "Last scheduled", "Last sung", "To learn"],
-            ["Amazing Grace", "NEW BRITAIN", "yes", "2026-09-27", "2026-09-20", "no"],
+            ["Title", "Tune", "Linked", "Last scheduled", "Last sung"],
+            ["Amazing Grace", "NEW BRITAIN", "yes", "2026-09-27", "2026-09-20"],
         ]);
     });
 
     test("has a record for each song, in the order given", () => {
         expect(catalogSongsCsvRecords([comeThouFount, amazingGrace], BOOKS).slice(1)).toEqual([
-            ["Come, Thou Fount of Every Blessing", "NETTLETON", "", "G-60", "", "yes", "", "", "no"],
-            ["Amazing Grace", "NEW BRITAIN", "R-108", "G-247", "", "yes", "2026-09-27", "2026-09-20", "no"],
+            ["Come, Thou Fount of Every Blessing", "NETTLETON", "", "G-60", "", "yes", "", ""],
+            ["Amazing Grace", "NEW BRITAIN", "R-108", "G-247", "", "yes", "2026-09-27", "2026-09-20"],
         ]);
     });
 
     test("leaves the tune empty when it is unknown, and a book empty when the song is not in it", () => {
         expect(catalogSongsCsvRecords([doxology, notInABook], BOOKS).slice(1)).toEqual([
-            ["Doxology", "", "", "G-Front Cover", "", "no", "", "", "no"],
-            ["Unplaced Hymn", "SOMEWHERE", "", "", "", "no", "", "", "no"],
+            ["Doxology", "", "", "G-Front Cover", "", "no", "", ""],
+            ["Unplaced Hymn", "SOMEWHERE", "", "", "", "no", "", ""],
         ]);
     });
 
@@ -128,7 +126,6 @@ describe("catalogSongsCsvRecords", () => {
             "no",
             "",
             "",
-            "no",
         ]);
     });
 
@@ -167,20 +164,15 @@ describe("catalogSongsCsvRecords", () => {
             ["yes", "2026-10-11", ""],
         ]);
     });
-
-    test("writes whether the song is marked to learn", () => {
-        const marked = song("Be Thou My Vision", "SLANE", [], { marks: ["to-learn"] });
-        expect(catalogSongsCsvRecords([marked], [])[1]).toEqual(["Be Thou My Vision", "SLANE", "no", "", "", "yes"]);
-    });
 });
 
 describe("catalogSongsCsv", () => {
     test("writes the records as CSV: quoted where it must be, with CRLF line ends", () => {
         expect(catalogSongsCsv([comeThouFount, doxology], BOOKS)).toBe(
             [
-                "Title,Tune,Rejoice Hymns,Great Hymns of the Faith,Chorus Book,Linked,Last scheduled,Last sung,To learn",
-                '"Come, Thou Fount of Every Blessing",NETTLETON,,G-60,,yes,,,no',
-                "Doxology,,,G-Front Cover,,no,,,no",
+                "Title,Tune,Rejoice Hymns,Great Hymns of the Faith,Chorus Book,Linked,Last scheduled,Last sung",
+                '"Come, Thou Fount of Every Blessing",NETTLETON,,G-60,,yes,,',
+                "Doxology,,,G-Front Cover,,no,,",
                 "",
             ].join("\r\n")
         );
@@ -188,14 +180,14 @@ describe("catalogSongsCsv", () => {
 
     test("writes just the header for no songs", () => {
         expect(catalogSongsCsv([], BOOKS)).toBe(
-            "Title,Tune,Rejoice Hymns,Great Hymns of the Faith,Chorus Book,Linked,Last scheduled,Last sung,To learn\r\n"
+            "Title,Tune,Rejoice Hymns,Great Hymns of the Faith,Chorus Book,Linked,Last scheduled,Last sung\r\n"
         );
     });
 
     test("guards a title that a spreadsheet would run as a formula", () => {
         const formula = song("=HYPERLINK(\"http://example.com\")", "-TUNE", []);
         expect(catalogSongsCsv([formula], []).split("\r\n")[1]).toBe(
-            "\"'=HYPERLINK(\"\"http://example.com\"\")\",'-TUNE,no,,,no"
+            "\"'=HYPERLINK(\"\"http://example.com\"\")\",'-TUNE,no,,"
         );
     });
 });
@@ -232,11 +224,6 @@ describe("catalogCsvFilename", () => {
         expect(filename({ book: "CB", used: "never" })).toBe("catalog-cb-unused-2026-10-04.csv");
     });
 
-    test("names the mark the list keeps", () => {
-        expect(filename({ mark: "to-learn" })).toBe("catalog-to-learn-2026-10-04.csv");
-        expect(filename({ mark: "all" })).toBe("catalog-2026-10-04.csv");
-    });
-
     test("names the date the list is not sung since", () => {
         expect(filename({ notSince: "2025-10-04" })).toBe("catalog-not-sung-since-2025-10-04-2026-10-04.csv");
         expect(filename({ notSince: null })).toBe("catalog-2026-10-04.csv");
@@ -247,8 +234,8 @@ describe("catalogCsvFilename", () => {
     });
 
     test("puts every filter in use in the name, always in the same order", () => {
-        expect(filename({ q: "grace", book: "R", linked: "yes", used: "never", mark: "to-learn" })).toBe(
-            "catalog-r-linked-unused-to-learn-search-2026-10-04.csv"
+        expect(filename({ q: "grace", book: "R", linked: "yes", used: "never" })).toBe(
+            "catalog-r-linked-unused-search-2026-10-04.csv"
         );
         expect(
             filename({
@@ -256,10 +243,9 @@ describe("catalogCsvFilename", () => {
                 book: "R",
                 linked: "yes",
                 used: "never",
-                mark: "to-learn",
                 notSince: "2025-10-04",
             })
-        ).toBe("catalog-r-linked-unused-to-learn-not-sung-since-2025-10-04-search-2026-10-04.csv");
+        ).toBe("catalog-r-linked-unused-not-sung-since-2025-10-04-search-2026-10-04.csv");
     });
 
     test("keeps only digits and dashes of the date", () => {

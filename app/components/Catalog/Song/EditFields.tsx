@@ -6,8 +6,8 @@ import { buttonClasses, type ButtonVariant } from "../../ui/buttonClasses";
 import { HINT_CLASS, INPUT_CLASS, LABEL_CLASS } from "../SongForm/Fields";
 
 /**
- * The parts the catalog's edit forms share (the song page's Books, Hymn
- * and To learn cards, and a tune's page): labelled fields whose hint and
+ * The parts the catalog's edit forms share (the song page's Books and Hymn
+ * cards, and a tune's page): labelled fields whose hint and
  * error describe them, the error under a field with its link, the
  * submit button that takes its pending state as a prop, and the bottom of
  * a form, with its alert and its status region. Their look comes from the
@@ -165,7 +165,6 @@ interface PendingSubmitProps {
     pending: boolean;
     pendingLabel: string;
     variant?: ButtonVariant;
-    buttonRef?: Ref<HTMLButtonElement>;
     children: React.ReactNode;
 }
 
@@ -175,10 +174,9 @@ interface PendingSubmitProps {
  * `aria-disabled` while pending, not `disabled`, so a keyboard user keeps
  * focus on it when the action comes back with a refusal.
  */
-export function PendingSubmit({ pending, pendingLabel, variant = "primary", buttonRef, children }: PendingSubmitProps) {
+export function PendingSubmit({ pending, pendingLabel, variant = "primary", children }: PendingSubmitProps) {
     return (
         <button
-            ref={buttonRef}
             type="submit"
             aria-disabled={pending}
             onClick={(event) => {

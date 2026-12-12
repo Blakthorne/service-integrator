@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { buildCatalogExport } from "@/lib/catalog/exportJson";
 import { readCatalogExport } from "./export";
-import { openTestDb, seedBook, seedEntry, seedHymn, seedPcoSong, seedSong, seedSongMark, seedTune } from "./testing";
+import { openTestDb, seedBook, seedEntry, seedHymn, seedPcoSong, seedSong, seedTune } from "./testing";
 
 let db: DatabaseSync;
 
@@ -14,7 +14,7 @@ afterEach(() => {
     db.close();
 });
 
-/** Rejoice, a numbered book not in use, and a chorus book; Amazing Grace, linked, in two of them; a chorus marked to learn. */
+/** Rejoice, a numbered book not in use, and a chorus book; Amazing Grace, linked, in two of them; a chorus. */
 function seed() {
     const rejoice = seedBook(db, { code: "R", name: "Rejoice Hymns", shortName: "Rejoice" });
     const old = seedBook(db, { code: "OLD", name: "Old Book", active: false });
@@ -31,7 +31,6 @@ function seed() {
     seedEntry(db, { bookId: rejoice, songId: amazingGrace, number: 108 });
     seedEntry(db, { bookId: old, songId: amazingGrace, locationLabel: "front cover" });
     seedEntry(db, { bookId: chorus, songId: chorusSong, position: 1, variantNote: "A Round" });
-    seedSongMark(db, chorusSong, { note: "For VBS" });
     return { rejoice, amazingGrace, chorusSong };
 }
 
@@ -62,7 +61,7 @@ describe("readCatalogExport", () => {
             expect.objectContaining({ number: null, locationLabel: "front cover" }),
             expect.objectContaining({ songId: chorusSong, position: 1, variantNote: "A Round" }),
         ]);
-        expect(data.marks).toEqual([{ songId: chorusSong, mark: "to-learn", note: "For VBS", createdAt: "2026-10-04T12:00:00.000Z" }]);
+        expect(Object.keys(data)).toEqual(["books", "hymns", "tunes", "songs", "entries"]);
     });
 
     test("gives the same document twice, and one whose edit changes only its lines", () => {
