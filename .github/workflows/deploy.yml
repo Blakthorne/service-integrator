@@ -53,6 +53,12 @@ jobs:
 
                   tar -czf deploy.tar.gz -C deploy .
 
+            # Start the package as the server will, from a fresh unpack with
+            # production dependencies only, and stop here if it does not come up
+            # on its own (see the script).
+            - name: Smoke-test the deployment package
+              run: bash scripts/deploy/smoke-test.sh deploy.tar.gz
+
             # Netbird ephemeral peer
             - name: Install Netbird
               run: |
