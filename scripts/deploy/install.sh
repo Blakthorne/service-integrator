@@ -12,7 +12,11 @@
 #    aside into service-integrator-previous, the new one in. Renames are
 #    instant, so the running app is never left without its files, and the
 #    build is replaced whole, so nothing an earlier build left behind piles up.
-#    The rest of the folder (.env.production) stays.
+#    What the build in place held and the new package does not (a file a later
+#    package dropped, such as next.config.ts) goes aside with it: each deploy
+#    records the names it installed in .deploy-manifest, and before the first
+#    one did, the build in place is taken to hold every name a package has
+#    held. The rest of the folder (.env.production) stays.
 # 4. Restart the app and wait for its sign-in page to answer 200. Then the
 #    previous build is deleted. If the app does not restart or does not
 #    answer, the previous build is put back and restarted, and the deploy
@@ -31,6 +35,9 @@ PREVIOUS="$APP_DIR-previous"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/auth/signin}"
 HEALTH_TRIES="${HEALTH_TRIES:-45}"
 HEALTH_INTERVAL_SECONDS="${HEALTH_INTERVAL_SECONDS:-2}"
+MANIFEST_NAME=".deploy-manifest"
+# Every name a deploy package held before deploys recorded a manifest.
+UNRECORDED_BUILD=".next node_modules public package.json package-lock.json next.config.ts next.config.mjs"
 
 # nvm guards ~/.bashrc with an interactive-shell check, so nvm is
 # never initialised in non-interactive SSH sessions even with bash -l.
@@ -63,6 +70,13 @@ if [ -n "$PM2_NODE" ] && [ "${PM2_NODE%%.*}" -lt 22 ] 2>/dev/null; then
     exit 1
 fi
 
+# The names the build in place holds, as the last deploy recorded them.
+if [ -f "$APP_DIR/$MANIFEST_NAME" ]; then
+    BUILD_IN_PLACE="$(cat "$APP_DIR/$MANIFEST_NAME")"
+else
+    BUILD_IN_PLACE="$UNRECORDED_BUILD"
+fi
+
 rm -rf "$STAGING" "$PREVIOUS"
 mkdir -p "$STAGING" "$PREVIOUS" "$APP_DIR"
 tar -xzf "$PACKAGE" -C "$STAGING"
@@ -79,6 +93,26 @@ for entry in "$STAGING"/* "$STAGING"/.[!.]*; do
     INSTALLED="$INSTALLED $name"
 done
 rmdir "$STAGING"
+# The names are split on whitespace but never expanded as patterns, and a
+# path, the manifest itself and an env file are never taken for the build.
+set -f
+for name in $BUILD_IN_PLACE; do
+    case "$name" in
+        */* | . | .. | "$MANIFEST_NAME" | .env*) continue ;;
+    esac
+    case " $INSTALLED " in
+        *" $name "*) continue ;;
+    esac
+    if [ -e "$APP_DIR/$name" ]; then
+        mv "$APP_DIR/$name" "$PREVIOUS/"
+    fi
+done
+if [ -e "$APP_DIR/$MANIFEST_NAME" ]; then
+    mv "$APP_DIR/$MANIFEST_NAME" "$PREVIOUS/"
+fi
+printf '%s\n' $INSTALLED > "$APP_DIR/$MANIFEST_NAME"
+set +f
+INSTALLED="$INSTALLED $MANIFEST_NAME"
 
 cd "$APP_DIR"
 
