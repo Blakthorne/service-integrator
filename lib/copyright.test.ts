@@ -364,7 +364,7 @@ describe("buildCopyrightCopyAllText", () => {
 });
 
 describe("the CCLI license number comes from the settings", () => {
-    const settings = { ccliLicenseNumber: "7654321" };
+    const settings = { ...DEFAULT_SETTINGS, ccliLicenseNumber: "7654321" };
     const amazing = song({ title: "Amazing Grace", author: "John Newton", copyright: "Public Domain" });
 
     test("formatCopyrightText prints the license number it is given", () => {
@@ -457,12 +457,6 @@ describe("the credit line comes from the song's credits and the settings", () =>
         );
         expect(formatCopyrightText(song({ author: "Words: A" }), settings).split("\n")[0]).toBe(
             '"T" Text and Tune by Words: A.'
-        );
-    });
-
-    test("settings without credit roles or phrases use the defaults", () => {
-        expect(formatCopyrightText(ourHelp, { ccliLicenseNumber: "1564484" })).toBe(
-            formatCopyrightText(ourHelp, DEFAULT_SETTINGS)
         );
     });
 

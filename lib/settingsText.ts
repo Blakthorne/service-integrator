@@ -138,9 +138,10 @@ export function previewCopyrightFooter(ccliLicenseNumber: string): string | null
     if (!parsed.ok) {
         return null;
     }
+    // Only the footer is shown, so the credit roles the line is read with do not matter.
     const text = formatCopyrightText(
         { title: "Amazing Grace", author: null, copyright: null },
-        { ccliLicenseNumber: parsed.value }
+        { ...DEFAULT_SETTINGS, ccliLicenseNumber: parsed.value }
     );
     return text.split("\n").at(-1) ?? null;
 }
