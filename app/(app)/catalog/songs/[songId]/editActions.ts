@@ -6,9 +6,7 @@ import {
     STALE_PAGE_MESSAGE,
     describeAliasAdded,
     describeAliasRemoved,
-    describeMarked,
     describeNameSaved,
-    describeUnmarked,
     editRefusal,
     formRefusal,
     type FormRefusal,
@@ -21,7 +19,6 @@ import {
     ENTRY_FIELDS,
     HYMN_ALIAS_FIELDS,
     HYMN_FIELDS,
-    SONG_MARK_FIELDS,
     validateEntryDelete,
     validateEntryEdit,
     validateEntryMove,
@@ -29,10 +26,8 @@ import {
     validateHymnEdit,
     validateMerge,
     validateNewEntry,
-    validateSongMark,
     type EntryPart,
     type HymnPart,
-    type SongMarkPart,
 } from "@/lib/catalog/validation";
 import type { LabelledEntry } from "@/lib/domain";
 import {
@@ -66,15 +61,13 @@ import {
     type MergePlanResult,
     type MergePreview,
 } from "@/lib/queries/catalogEdit";
-import { markCatalogSong, unmarkCatalogSong, type MarkResult } from "@/lib/queries/marks";
 import { routes } from "@/lib/routes";
 
 /**
- * The song page's edits of the catalog: its mark (Mark to learn, with a
- * note, and Unmark), its entries in books (Add, Edit, Delete, and Move up
- * and Move down in a book without numbers), its hymn (Save, and Add and
- * Remove other titles) and "Merge this hymn into…" (the hymns to choose
- * from, the preview, and the merge).
+ * The song page's edits of the catalog: its entries in books (Add, Edit,
+ * Delete, and Move up and Move down in a book without numbers), its hymn
+ * (Save, and Add and Remove other titles) and "Merge this hymn into…" (the
+ * hymns to choose from, the preview, and the merge).
  *
  * The page's other cards read Planning Center, so each form calls its
  * action from `onSubmit` (or a click) with its pending state in `useState`,
@@ -143,69 +136,6 @@ function revalidateCatalogEdits(): void {
     revalidatePath(routes.catalog(), "layout");
     revalidatePath(routes.plans(), "layout");
     revalidatePath(routes.home());
-}
-
-/** The pages that show a song's marks: the catalog's (the song's page, and the songs list's mark filter). */
-function revalidateMarks(): void {
-    revalidatePath(routes.catalog(), "layout");
-}
-
-// ---------------------------------------------------------------------------
-// Marks
-// ---------------------------------------------------------------------------
-
-/** What Mark to learn, Save note and Unmark give back. */
-export type SongMarkFormState = FormState<SongMarkPart>;
-
-/** The mark forms' parts that are fields: the note. The song and the mark are hidden. */
-const MARK_FIELD_PARTS: readonly SongMarkPart[] = ["note"];
-
-/**
- * Mark to learn (and Save note): put the posted mark on the song with the
- * note, or none when it is blank (`markCatalogSong`). A song already marked
- * keeps when it was marked and takes the new note.
- */
-export async function markSongAction(formData: FormData): Promise<SongMarkFormState> {
-    await requireSession();
-    const values = readValues(formData, SONG_MARK_FIELDS);
-    const checked = validateSongMark(formData);
-    if (!checked.ok) {
-        return refused(formRefusal(checked.fieldErrors, MARK_FIELD_PARTS), values);
-    }
-    const { songId, mark, note } = checked.input;
-    let result: MarkResult;
-    try {
-        result = markCatalogSong(songId, mark, note);
-    } catch (error) {
-        return failed(`mark catalog song ${songId}`, error, values);
-    }
-    if (!result.ok) {
-        return errorState(result.message, values);
-    }
-    revalidateMarks();
-    return formSuccess(describeMarked(mark, result.changed, note), { ...values, note: note ?? "" });
-}
-
-/** Unmark: take the posted mark off the song (`unmarkCatalogSong`); its note goes with it. */
-export async function unmarkSongAction(formData: FormData): Promise<SongMarkFormState> {
-    await requireSession();
-    const values = readValues(formData, SONG_MARK_FIELDS);
-    const checked = validateSongMark(formData);
-    if (!checked.ok) {
-        return refused(formRefusal(checked.fieldErrors, MARK_FIELD_PARTS), values);
-    }
-    const { songId, mark } = checked.input;
-    let result: MarkResult;
-    try {
-        result = unmarkCatalogSong(songId, mark);
-    } catch (error) {
-        return failed(`unmark catalog song ${songId}`, error, values);
-    }
-    if (!result.ok) {
-        return errorState(result.message, values);
-    }
-    revalidateMarks();
-    return formSuccess(describeUnmarked(mark, result.changed), { ...values, note: "" });
 }
 
 // ---------------------------------------------------------------------------

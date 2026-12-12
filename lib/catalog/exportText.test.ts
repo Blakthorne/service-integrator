@@ -14,9 +14,10 @@ describe("the export's words", () => {
 
     test("the description says that two exports diff cleanly in git, and what is in one", () => {
         expect(EXPORT_DESCRIPTION).toContain("two exports diff cleanly in git");
-        for (const part of ["books", "hymns", "tunes", "songs", "entries", "marks"]) {
+        for (const part of ["books", "hymns", "tunes", "songs", "entries"]) {
             expect(EXPORT_DESCRIPTION).toContain(part);
         }
+        expect(EXPORT_DESCRIPTION).not.toContain("marks");
     });
 
     test("the note says what the export leaves out, beside the database's own backups", () => {

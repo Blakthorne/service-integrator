@@ -30,7 +30,6 @@ describe("the old Unused Hymns page", () => {
             book: null,
             linked: "all",
             used: "never",
-            mark: "all",
             notSince: null,
             sort: "title",
             page: 1,

@@ -1,6 +1,5 @@
 import { routes } from "@/lib/routes";
 import { countOf } from "./counts";
-import { SONG_MARK_LABELS } from "./marks";
 import type { MergeKind, MergePreview, SongMergeStep, SongMove } from "./merge";
 
 /**
@@ -53,11 +52,10 @@ function describeMove(move: SongMove): string {
     return `${quoted(move.from)} becomes ${quoted(move.to)}${entries}.`;
 }
 
-/** '"A (DARWALL)" merges into "B (DARWALL)", which takes G-143, its To learn mark and its notes.' */
+/** '"A (DARWALL)" merges into "B (DARWALL)", which takes G-143 and its notes.' */
 function describeSongMerge(step: SongMergeStep): string {
     const taken = [
         ...step.entries,
-        ...step.marks.map((mark) => `its ${SONG_MARK_LABELS[mark]} mark`),
         ...(step.notes ? ["its notes"] : []),
         ...(step.link === null
             ? []

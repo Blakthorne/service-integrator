@@ -27,7 +27,6 @@ function song(fields: Partial<MergeSong> & Pick<MergeSong, "id" | "hymnId" | "ti
         pcoTitle: null,
         notes: null,
         entries: [],
-        marks: [],
         ...fields,
     };
 }
@@ -87,7 +86,6 @@ describe("planHymnMerge", () => {
                     source: "Rejoice - the Lord Is King (DARWALL)",
                     target: "Rejoice, the Lord Is King (DARWALL)",
                     entries: ["G-143"],
-                    marks: [],
                     notes: false,
                     link: null,
                 },
@@ -121,27 +119,18 @@ describe("planHymnMerge", () => {
         expect(preview.refusals).toEqual([]);
     });
 
-    test("moves the marks the target song lacks, its notes, and its link when the target has none", () => {
+    test("moves its notes, and its link when the target has none", () => {
         const { source, target } = rejoiceHymns();
         source.songs[0] = {
             ...source.songs[0],
             pcoSongId: "1001",
             pcoTitle: "Rejoice the Lord Is King",
             notes: "Key of C",
-            marks: [{ mark: "to-learn", note: null, createdAt: "2026-10-01T00:00:00.000Z" }],
         };
         expect(planHymnMerge(source, target).merges[0]).toMatchObject({
-            marks: ["to-learn"],
             notes: true,
             link: { pcoSongId: "1001", title: "Rejoice the Lord Is King" },
         });
-
-        target.songs[0] = {
-            ...target.songs[0],
-            pcoSongId: null,
-            marks: [{ mark: "to-learn", note: "Advent", createdAt: "2026-09-01T00:00:00.000Z" }],
-        };
-        expect(planHymnMerge(source, target).merges[0]).toMatchObject({ marks: [], link: { pcoSongId: "1001" } });
     });
 
     test("keeps the target song's link, moving none, when only the target song is linked", () => {

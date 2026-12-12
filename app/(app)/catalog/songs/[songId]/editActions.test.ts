@@ -5,8 +5,6 @@ const mocks = vi.hoisted(() => ({
     auth: vi.fn(),
     revalidatePath: vi.fn(),
     getCatalogSong: vi.fn(),
-    markCatalogSong: vi.fn(),
-    unmarkCatalogSong: vi.fn(),
     addCatalogEntry: vi.fn(),
     editCatalogEntry: vi.fn(),
     deleteCatalogEntry: vi.fn(),
@@ -21,10 +19,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/queries/catalog", () => ({ getCatalogSong: mocks.getCatalogSong }));
-vi.mock("@/lib/queries/marks", () => ({
-    markCatalogSong: mocks.markCatalogSong,
-    unmarkCatalogSong: mocks.unmarkCatalogSong,
-}));
 vi.mock("@/lib/queries/catalogEdit", () => ({
     addCatalogEntry: mocks.addCatalogEntry,
     editCatalogEntry: mocks.editCatalogEntry,
@@ -49,12 +43,10 @@ import {
     editEntryAction,
     editHymnAction,
     listHymnOptionsAction,
-    markSongAction,
     mergeHymnsAction,
     moveEntryAction,
     previewHymnMergeAction,
     removeHymnAliasAction,
-    unmarkSongAction,
 } from "./editActions";
 
 const SESSION = { user: { email: "someone@example.com" }, expires: "2026-11-03T12:00:00.000Z" };
@@ -91,8 +83,6 @@ afterEach(() => {
 
 describe("every action", () => {
     const calls: [string, () => Promise<unknown>][] = [
-        ["markSongAction", () => markSongAction(form({ songId: "42", mark: "to-learn" }))],
-        ["unmarkSongAction", () => unmarkSongAction(form({ songId: "42", mark: "to-learn" }))],
         ["addEntryAction", () => addEntryAction(form({ songId: "42", bookId: "1", placement: "end" }))],
         ["editEntryAction", () => editEntryAction(form({ entryId: "7", placement: "end" }))],
         ["deleteEntryAction", () => deleteEntryAction(form({ entryId: "7" }))],
@@ -113,80 +103,6 @@ describe("every action", () => {
                 expect(mock).not.toHaveBeenCalled();
             }
         }
-    });
-});
-
-describe("markSongAction and unmarkSongAction", () => {
-    test("marks the song with its note, and revalidates the catalog's pages", async () => {
-        mocks.markCatalogSong.mockReturnValue({ ok: true, changed: true });
-        const state = await markSongAction(form({ songId: "42", mark: "to-learn", note: "  For  Advent " }));
-        expect(mocks.markCatalogSong).toHaveBeenCalledWith(42, "to-learn", "For Advent");
-        expect(state).toEqual({
-            status: "success",
-            message: 'Marked to learn, with the note "For Advent".',
-            values: { songId: "42", mark: "to-learn", note: "For Advent" },
-        });
-        expect(mocks.revalidatePath.mock.calls).toEqual([["/catalog", "layout"]]);
-    });
-
-    test("takes a blank note for none", async () => {
-        mocks.markCatalogSong.mockReturnValue({ ok: true, changed: true });
-        const state = await markSongAction(form({ songId: "42", mark: "to-learn", note: "  " }));
-        expect(mocks.markCatalogSong).toHaveBeenCalledWith(42, "to-learn", null);
-        expect(state).toMatchObject({ status: "success", message: "Marked to learn." });
-    });
-
-    test("marks a note that is too long, and says a song id that is not one as the form's message", async () => {
-        const long = await markSongAction(form({ songId: "42", mark: "to-learn", note: "x".repeat(201) }));
-        expect(long).toEqual({
-            status: "error",
-            message: FIX_MARKED_FIELDS_MESSAGE,
-            fieldErrors: { note: { message: "A note has at most 200 characters." } },
-            values: { songId: "42", mark: "to-learn", note: "x".repeat(201) },
-        });
-        const stale = await markSongAction(form({ songId: "abc", mark: "to-learn" }));
-        expect(stale).toMatchObject({ status: "error", message: "That song is not in the catalog.", fieldErrors: {} });
-        const unknown = await markSongAction(form({ songId: "42", mark: "favourite" }));
-        expect(unknown).toMatchObject({ status: "error", message: "That is not a mark the catalog knows." });
-        expect(mocks.markCatalogSong).not.toHaveBeenCalled();
-        expect(mocks.revalidatePath).not.toHaveBeenCalled();
-    });
-
-    test("gives back the catalog's refusal, and logs a failure", async () => {
-        mocks.markCatalogSong.mockReturnValueOnce({
-            ok: false,
-            reason: "song-not-found",
-            message: "There is no such catalog song.",
-        });
-        expect(await markSongAction(form({ songId: "42", mark: "to-learn" }))).toMatchObject({
-            status: "error",
-            message: "There is no such catalog song.",
-        });
-        mocks.markCatalogSong.mockImplementationOnce(() => {
-            throw new Error("disk I/O error");
-        });
-        expect(await markSongAction(form({ songId: "42", mark: "to-learn" }))).toMatchObject({
-            status: "error",
-            message: FORM_FAILURE_MESSAGE,
-        });
-        expect(console.error).toHaveBeenCalledOnce();
-        expect(mocks.revalidatePath).not.toHaveBeenCalled();
-    });
-
-    test("unmarks the song, ignoring any note, and says when it was not marked", async () => {
-        mocks.unmarkCatalogSong.mockReturnValueOnce({ ok: true, changed: true });
-        expect(await unmarkSongAction(form({ songId: "42", mark: "to-learn" }))).toMatchObject({
-            status: "success",
-            message: "No longer marked to learn.",
-            values: { note: "" },
-        });
-        expect(mocks.unmarkCatalogSong).toHaveBeenCalledWith(42, "to-learn");
-        expect(mocks.revalidatePath.mock.calls).toEqual([["/catalog", "layout"]]);
-
-        mocks.unmarkCatalogSong.mockReturnValueOnce({ ok: true, changed: false });
-        expect(await unmarkSongAction(form({ songId: "42", mark: "to-learn" }))).toMatchObject({
-            message: "The song was not marked to learn.",
-        });
     });
 });
 
@@ -560,7 +476,6 @@ function preview(overrides: Partial<MergePreview> = {}): MergePreview {
                 source: "A (DARWALL)",
                 target: "B (DARWALL)",
                 entries: [],
-                marks: [],
                 notes: false,
                 link: null,
             },

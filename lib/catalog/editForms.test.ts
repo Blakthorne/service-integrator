@@ -3,9 +3,7 @@ import {
     FIX_MARKED_FIELDS_MESSAGE,
     describeAliasAdded,
     describeAliasRemoved,
-    describeMarked,
     describeNameSaved,
-    describeUnmarked,
     editRefusal,
     formRefusal,
     linkToCatalogRow,
@@ -117,20 +115,5 @@ describe("other names", () => {
         expect(describeAliasAdded("tune", "DARWAL")).toBe("Added DARWAL as another name.");
         expect(describeAliasRemoved("hymn", "Rejoice! The Lord Is King")).toBe('Removed "Rejoice! The Lord Is King".');
         expect(describeAliasRemoved("tune", "DARWAL")).toBe("Removed DARWAL.");
-    });
-});
-
-describe("marks", () => {
-    test("says what the song is marked now, with its note", () => {
-        expect(describeMarked("to-learn", true, null)).toBe("Marked to learn.");
-        expect(describeMarked("to-learn", true, "For Advent")).toBe('Marked to learn, with the note "For Advent".');
-        expect(describeMarked("to-learn", false, "For Advent")).toBe(
-            "Nothing changed: the song was marked to learn with this note already."
-        );
-    });
-
-    test("says the mark is gone, or was not there", () => {
-        expect(describeUnmarked("to-learn", true)).toBe("No longer marked to learn.");
-        expect(describeUnmarked("to-learn", false)).toBe("The song was not marked to learn.");
     });
 });

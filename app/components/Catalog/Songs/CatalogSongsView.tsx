@@ -5,12 +5,10 @@ import Pagination from "@/app/components/ui/Pagination";
 import { useUrlState } from "@/app/hooks/useUrlState";
 import {
     arrangeCatalogSongs,
-    countMarked,
     parseCatalogSongsQuery,
     parseCatalogTag,
     selectCatalogSongs,
     type CatalogLinked,
-    type CatalogMark,
     type CatalogSort,
     type CatalogTagFilter,
     type CatalogUsed,
@@ -47,15 +45,14 @@ interface CatalogSongsViewProps {
 /**
  * The songs list: search, filters, sort and pages over every song, in the
  * browser, with `lib/catalog/filter.ts`. The search (`?q=`), book (`?book=`),
- * Planning Center link (`?linked=`), usage (`?used=`), mark (`?mark=`, the
- * "to learn" shelf, with how many songs are on it), Planning Center tag
+ * Planning Center link (`?linked=`), usage (`?used=`), Planning Center tag
  * (`?tag=`), last sung (`?notSince=`, the linked songs last sung before a
  * date, or never, from the plan history), sort (`?sort=`) and page
  * (`?page=`) live in the URL, so a view can be linked to and survives Back.
  * Filters replace the history entry and send the list back to page 1; pages
  * push one, so Back steps through them. A value at its default (no search,
- * every book, linked or not, used or not, marked or not, any tag, any date,
- * by title, page 1) leaves the URL. "Export CSV" downloads every song the
+ * every book, linked or not, used or not, any tag, any date, by title, page
+ * 1) leaves the URL. "Export CSV" downloads every song the
  * filters leave, not just the page shown.
  */
 export default function CatalogSongsView({
@@ -73,7 +70,7 @@ export default function CatalogSongsView({
         () => tagGroups.flatMap((group) => group.tags.map(({ id }) => id)),
         [tagGroups]
     );
-    const { q, book, linked, used, mark, notSince, sort, page } = parseCatalogSongsQuery(
+    const { q, book, linked, used, notSince, sort, page } = parseCatalogSongsQuery(
         searchParams,
         bookCodes
     );
@@ -86,12 +83,11 @@ export default function CatalogSongsView({
         () =>
             selectCatalogSongs(
                 songs,
-                { q, book, linked, used, mark, notSince, tag, sort, page },
+                { q, book, linked, used, notSince, tag, sort, page },
                 bookCodes
             ),
-        [songs, q, book, linked, used, mark, notSince, tag, sort, page, bookCodes]
+        [songs, q, book, linked, used, notSince, tag, sort, page, bookCodes]
     );
-    const toLearnCount = useMemo(() => countMarked(songs, "to-learn"), [songs]);
 
     function handleQueryChange(next: string) {
         setSearchParams({ q: next === "" ? null : next, page: null }, { history: "replace" });
@@ -114,13 +110,6 @@ export default function CatalogSongsView({
     function handleUsedChange(next: CatalogUsed) {
         setSearchParams(
             { used: next === "all" ? null : next, page: null },
-            { history: "replace" }
-        );
-    }
-
-    function handleMarkChange(next: CatalogMark) {
-        setSearchParams(
-            { mark: next === "all" ? null : next, page: null },
             { history: "replace" }
         );
     }
@@ -152,11 +141,11 @@ export default function CatalogSongsView({
         // function as the page: what is exported is what is listed.
         const matching = arrangeCatalogSongs(
             songs,
-            { q, book, linked, used, mark, notSince, tag, sort },
+            { q, book, linked, used, notSince, tag, sort },
             bookCodes
         );
         downloadCsv(
-            catalogCsvFilename({ q, book, linked, used, mark, notSince }, new Date()),
+            catalogCsvFilename({ q, book, linked, used, notSince }, new Date()),
             catalogSongsCsv(matching, books)
         );
     }
@@ -178,8 +167,6 @@ export default function CatalogSongsView({
                 book={book ?? ALL_BOOKS}
                 linked={linked}
                 used={used}
-                mark={mark}
-                toLearnCount={toLearnCount}
                 tag={tagId ?? ANY_TAG}
                 notSince={notSince ?? ""}
                 historyRead={historyRead}
@@ -192,7 +179,6 @@ export default function CatalogSongsView({
                 onBookChange={handleBookChange}
                 onLinkedChange={handleLinkedChange}
                 onUsedChange={handleUsedChange}
-                onMarkChange={handleMarkChange}
                 onTagChange={handleTagChange}
                 onNotSinceChange={handleNotSinceChange}
                 onSortChange={handleSortChange}

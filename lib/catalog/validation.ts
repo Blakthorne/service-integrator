@@ -1,4 +1,4 @@
-import type { Book, SongMarkKind } from "@/lib/domain";
+import type { Book } from "@/lib/domain";
 import {
     readId,
     readOptionalPositiveInteger,
@@ -10,7 +10,6 @@ import { readTuneHint, tunesNamedBy, type CatalogIndex } from "@/lib/reconcile";
 import { formatCount } from "./counts";
 import { parseBookCode, parseCatalogId } from "./ids";
 import { formatEntryLabel, NUMBER_PLACEHOLDER } from "./labels";
-import { isSongMarkKind } from "./marks";
 
 /**
  * The catalog's forms: their fields, and the checks on what they post that
@@ -27,9 +26,9 @@ import { isSongMarkKind } from "./marks";
  *
  * Then the forms that edit the catalog, each with its fields (`…_FIELDS`),
  * the parts that show one error each, and a reader that returns the typed
- * input or every part's problem at once (`FormCheck`): a song's marks,
- * entries, hymns and tunes and their other names, merges, books and the
- * book CSV upload. An id posted in a hidden field goes through its parser
+ * input or every part's problem at once (`FormCheck`): a song's entries,
+ * hymns and tunes and their other names, merges, books and the book CSV
+ * upload. An id posted in a hidden field goes through its parser
  * (convention 19); one that does not parse is an error on the part it names.
  */
 
@@ -475,44 +474,6 @@ function readOptionalLine(
         return { ok: false, message: `${what} has at most ${formatCount(max)} characters.` };
     }
     return { ok: true, value: text === "" ? null : text };
-}
-
-// Marks ----------------------------------------------------------------------
-
-/** The longest note on a mark. */
-export const MARK_NOTE_MAX_LENGTH = 200;
-
-/** The fields the song page's Mark and Unmark post: the song and the mark (hidden), and Mark's note. */
-export const SONG_MARK_FIELDS = ["songId", "mark", "note"] as const;
-
-/** The parts of the mark forms, each of which shows at most one error. */
-export type SongMarkPart = "song" | "mark" | "note";
-
-/** A mark to put on a song, or take off it (Unmark ignores the note). */
-export interface SongMarkInput {
-    songId: number;
-    mark: SongMarkKind;
-    /** Null when left blank. */
-    note: string | null;
-}
-
-/**
- * Read the song page's Mark or Unmark form: the song's id, the mark (one
- * this build knows: "to-learn") and an optional note of at most
- * `MARK_NOTE_MAX_LENGTH` characters, cleaned with `cleanText`.
- */
-export function validateSongMark(formData: FormData): FormCheck<SongMarkInput, SongMarkPart> {
-    const mark = readString(formData, "mark");
-    return checkParts(
-        {
-            song: readCatalogId(formData, "songId", "That song is not in the catalog."),
-            mark: isSongMarkKind(mark)
-                ? { ok: true, value: mark }
-                : { ok: false, message: "That is not a mark the catalog knows." },
-            note: readOptionalLine(formData, "note", MARK_NOTE_MAX_LENGTH, "A note"),
-        },
-        ({ song, mark, note }) => ({ songId: song, mark, note })
-    );
 }
 
 // Entries ----------------------------------------------------------------------

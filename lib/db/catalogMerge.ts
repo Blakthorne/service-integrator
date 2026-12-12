@@ -14,7 +14,6 @@ import {
 } from "@/lib/catalog/merge";
 import { normalizeTuneName } from "@/lib/catalog/normalize";
 import { normalizeTitle } from "@/lib/normalizeTitle";
-import { SONG_MARKS_JSON, songMarksFromJson } from "./marks";
 import { withTransaction } from "./transaction";
 
 /**
@@ -81,14 +80,14 @@ const TUNES: Tables = {
 /**
  * The songs of a hymn or tune as a merge sees them: each with its hymn's
  * title, its tune's name, its link (and the linked song's title, from the
- * mirror), its notes, its entries in book order with their books' names
- * and labels, and its marks. Two queries.
+ * mirror), its notes, and its entries in book order with their books'
+ * names and labels. Two queries.
  */
 function mergeSongs(db: DatabaseSync, tables: Tables, ownerId: number): MergeSong[] {
     const songs = db
         .prepare(
             `SELECT s.id, s.hymn_id, h.title, s.tune_id, t.name AS tune_name, s.pco_song_id,
-                    p.title AS pco_title, s.notes, ${SONG_MARKS_JSON} AS marks
+                    p.title AS pco_title, s.notes
              FROM songs s
              JOIN hymns h ON h.id = s.hymn_id
              LEFT JOIN tunes t ON t.id = s.tune_id
@@ -136,7 +135,6 @@ function mergeSongs(db: DatabaseSync, tables: Tables, ownerId: number): MergeSon
         pcoTitle: nullableText(row.pco_title),
         notes: nullableText(row.notes),
         entries: entries.get(Number(row.id)) ?? [],
-        marks: songMarksFromJson(row.marks),
     }));
 }
 
@@ -207,37 +205,12 @@ function planMerge<Row>(
 
 /**
  * Merge source song `sourceId` into target song `targetId`: its entries
- * move, its marks too (a mark the target has stays the target's, taking the
- * source's note when it has none, and marks this build does not know move
- * as well), its notes are added to the target's, its link moves when the
+ * move, its notes are added to the target's, its link moves when the
  * target has none, and it is deleted. The plan has checked that no entry
  * collides and that the two are not linked apart.
  */
 function mergeSong(db: DatabaseSync, sourceId: number, targetId: number): void {
     db.prepare("UPDATE entries SET song_id = ? WHERE song_id = ?").run(targetId, sourceId);
-
-    const targetMarks = new Map(
-        db
-            .prepare("SELECT mark, note FROM song_marks WHERE song_id = ?")
-            .all(targetId)
-            .map((row) => [String(row.mark), nullableText(row.note)])
-    );
-    for (const row of db.prepare("SELECT mark, note FROM song_marks WHERE song_id = ?").all(sourceId)) {
-        const mark = String(row.mark);
-        if (!targetMarks.has(mark)) {
-            db.prepare("UPDATE song_marks SET song_id = ? WHERE song_id = ? AND mark = ?").run(
-                targetId,
-                sourceId,
-                mark
-            );
-        } else if (targetMarks.get(mark) === null && row.note !== null) {
-            db.prepare("UPDATE song_marks SET note = ? WHERE song_id = ? AND mark = ?").run(
-                row.note,
-                targetId,
-                mark
-            );
-        }
-    }
 
     const source = db
         .prepare("SELECT notes, pco_song_id, linked_at, linked_by FROM songs WHERE id = ?")

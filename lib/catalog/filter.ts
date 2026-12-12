@@ -1,15 +1,13 @@
 import type { CatalogSongSummary, LabelledEntry } from "@/lib/domain";
 import { parseReportDate } from "@/lib/reports";
 import { parseEnum, parsePage } from "@/lib/urlState";
-import { SONG_MARKS } from "./marks";
 
 /**
  * Searching, filtering, sorting and paging the songs list (`/catalog`). The
  * page loads every song once; the view narrows them in the browser, with the
  * search (`?q=`), book (`?book=`), Planning Center link (`?linked=`), usage
- * (`?used=`), mark (`?mark=`), Planning Center tag (`?tag=`), last sung
- * (`?notSince=`), sort (`?sort=`) and page (`?page=`) in the URL. Pure and
- * safe on both sides.
+ * (`?used=`), Planning Center tag (`?tag=`), last sung (`?notSince=`), sort
+ * (`?sort=`) and page (`?page=`) in the URL. Pure and safe on both sides.
  */
 
 /** How the songs list can be sorted: by title, or by number (within the chosen book). */
@@ -30,14 +28,6 @@ export const CATALOG_USED = ["all", "never"] as const;
 
 export type CatalogUsed = (typeof CATALOG_USED)[number];
 
-/**
- * What the mark filter keeps: every song, or only the songs with a mark
- * ("to-learn": the "to learn" shelf). See lib/catalog/marks.ts.
- */
-export const CATALOG_MARKS = ["all", ...SONG_MARKS] as const;
-
-export type CatalogMark = (typeof CATALOG_MARKS)[number];
-
 /** Songs per page of the songs list. */
 export const CATALOG_PAGE_SIZE = 50;
 
@@ -50,8 +40,6 @@ export interface CatalogSongsQuery {
     linked: CatalogLinked;
     /** "never" keeps the songs for which `isUsed` is false: not linked, or linked to a song never scheduled. */
     used: CatalogUsed;
-    /** A mark ("to-learn") keeps the songs that have it; "all" keeps every song. */
-    mark: CatalogMark;
     /**
      * `YYYY-MM-DD` keeps the songs not sung since that date: linked songs
      * whose last past plan is before it, or that were never sung (see
@@ -70,12 +58,12 @@ interface QueryParams {
 
 /**
  * Read the songs list's view from the query string. A missing or unknown
- * value falls back: no search, every book, linked or not, used or not,
- * marked or not, by title, page 1. `?book=` is matched without regard to
- * case against `bookCodes` (the codes the book filter offers: the active
- * books') and comes back as the catalog spells it; `?linked=`, `?used=` and
- * `?mark=` must be spelled exactly ("yes", "no", "never", "to-learn"); and
- * `?notSince=` must be a real date written `YYYY-MM-DD` (`parseReportDate`).
+ * value falls back: no search, every book, linked or not, used or not, by
+ * title, page 1. `?book=` is matched without regard to case against
+ * `bookCodes` (the codes the book filter offers: the active books') and
+ * comes back as the catalog spells it; `?linked=` and `?used=` must be
+ * spelled exactly ("yes", "no", "never"); and `?notSince=` must be a real
+ * date written `YYYY-MM-DD` (`parseReportDate`).
  */
 export function parseCatalogSongsQuery(
     params: QueryParams,
@@ -87,7 +75,6 @@ export function parseCatalogSongsQuery(
         book: bookCodes.find((code) => code.toLowerCase() === book) ?? null,
         linked: parseEnum(params.get("linked"), CATALOG_LINKED, "all"),
         used: parseEnum(params.get("used"), CATALOG_USED, "all"),
-        mark: parseEnum(params.get("mark"), CATALOG_MARKS, "all"),
         notSince: parseReportDate(params.get("notSince")),
         sort: parseEnum(params.get("sort"), CATALOG_SORTS, "title"),
         page: parsePage(params.get("page")),
@@ -290,8 +277,6 @@ function matchesTag(row: CatalogSongSummary, { tagId, tagIdsBySong }: CatalogTag
 
 /** What `filterCatalogSongs` narrows by: the query's filters, and the tag filter, if any. */
 export type CatalogSongsFilters = Pick<CatalogSongsQuery, "q" | "book" | "linked" | "used"> & {
-    /** The mark filter; every song when it is "all" or left out. */
-    mark?: CatalogMark;
     /** The not-sung-since date; every song when it is null or left out. */
     notSince?: string | null;
     /** The tag filter; none (every song) when it is null or left out. */
@@ -303,13 +288,13 @@ export type CatalogSongsFilters = Pick<CatalogSongsQuery, "q" | "book" | "linked
  * digits matches every row) and, when `book` is a code, have an entry in
  * that book; with `linked` "yes" or "no", are or are not linked to a Planning
  * Center song; with `used` "never", are not used (see `isUsed`); with a
- * `mark`, have that mark; with a `notSince` date, have not been sung since
- * it (see `isNotSungSince`); and with a `tag` filter, are linked to a
- * Planning Center song that has the tag. Keeps the rows' order.
+ * `notSince` date, have not been sung since it (see `isNotSungSince`); and
+ * with a `tag` filter, are linked to a Planning Center song that has the
+ * tag. Keeps the rows' order.
  */
 export function filterCatalogSongs(
     rows: readonly CatalogSongSummary[],
-    { q, book, linked, used, mark = "all", notSince = null, tag = null }: CatalogSongsFilters
+    { q, book, linked, used, notSince = null, tag = null }: CatalogSongsFilters
 ): CatalogSongSummary[] {
     const search = prepareSearch(q);
     return rows.filter(
@@ -317,19 +302,10 @@ export function filterCatalogSongs(
             (book === null || row.entries.some(({ bookCode }) => bookCode === book)) &&
             matchesLinked(row, linked) &&
             (used === "all" || !isUsed(row)) &&
-            (mark === "all" || row.marks.includes(mark)) &&
             (notSince === null || isNotSungSince(row, notSince)) &&
             (tag === null || matchesTag(row, tag)) &&
             (search === null || matchesSearch(row, search))
     );
-}
-
-/** How many of `rows` have `mark`: the count beside the mark filter. */
-export function countMarked(
-    rows: readonly Pick<CatalogSongSummary, "marks">[],
-    mark: Exclude<CatalogMark, "all">
-): number {
-    return rows.filter((row) => row.marks.includes(mark)).length;
 }
 
 /** Compare by a key; equal keys give 0. */
@@ -451,15 +427,14 @@ export function pageCatalogSongs(
 }
 
 /**
- * Every row the view's filters leave (the mark, not-sung-since and tag
- * filters too, when the query has them), in the chosen sort order and not
+ * Every row the view's filters leave (the not-sung-since and tag filters
+ * too, when the query has them), in the chosen sort order and not
  * paged: what "Export CSV" writes. `bookCodes` are the catalog's book codes
  * in book order.
  */
 export function arrangeCatalogSongs(
     rows: readonly CatalogSongSummary[],
-    query: Omit<CatalogSongsQuery, "page" | "mark" | "notSince"> &
-        Pick<CatalogSongsFilters, "mark" | "notSince" | "tag">,
+    query: Omit<CatalogSongsQuery, "page" | "notSince"> & Pick<CatalogSongsFilters, "notSince" | "tag">,
     bookCodes: readonly string[]
 ): CatalogSongSummary[] {
     const matching = filterCatalogSongs(rows, query);
@@ -472,8 +447,7 @@ export function arrangeCatalogSongs(
  */
 export function selectCatalogSongs(
     rows: readonly CatalogSongSummary[],
-    query: Omit<CatalogSongsQuery, "mark" | "notSince"> &
-        Pick<CatalogSongsFilters, "mark" | "notSince" | "tag">,
+    query: Omit<CatalogSongsQuery, "notSince"> & Pick<CatalogSongsFilters, "notSince" | "tag">,
     bookCodes: readonly string[],
     pageSize: number = CATALOG_PAGE_SIZE
 ): CatalogSongsPage {

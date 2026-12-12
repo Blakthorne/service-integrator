@@ -11,7 +11,6 @@ import HymnCard from "./HymnCard";
 import PcoSongCard from "./PcoSongCard";
 import SongHistorySection from "./SongHistorySection";
 import TagsCard from "./TagsCard";
-import ToLearnCard from "./ToLearnCard";
 import TuneCard from "./TuneCard";
 import UncatalogedHalf from "./UncatalogedHalf";
 
@@ -27,8 +26,8 @@ interface SongPageViewProps {
 /**
  * A song's page, the same for every song, whichever address it was opened
  * by: the header (with "Back to the plan" when it was opened from a plan),
- * the catalog half (the Books, Hymn, Tune and To learn cards for a song in
- * the catalog; the Not in the catalog or Left out card for one that is not),
+ * the catalog half (the Books, Hymn and Tune cards for a song in the
+ * catalog; the Not in the catalog or Left out card for one that is not),
  * the Planning Center half (its card, whatever state the song is in), then
  * the Credits, Tags and History cards the model offers. The cards of the
  * model's offers follow `editable`. A server component, except for the cards
@@ -79,10 +78,6 @@ export default function SongPageView({ data, serviceTypeNames }: SongPageViewPro
                             />
                             <TuneCard tune={catalogSong.tune} otherHymns={catalogSong.otherHymns} />
                         </div>
-                        <ToLearnCard
-                            songId={catalogSong.id}
-                            mark={catalogSong.marks.find(({ mark }) => mark === "to-learn") ?? null}
-                        />
                     </>
                 ) : (
                     catalog.kind !== "in-catalog" &&
