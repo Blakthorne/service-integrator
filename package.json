@@ -34,6 +34,9 @@
     "vitest": "^2.1.9"
   },
   "overrides": {
-    "nodemailer": "$nodemailer"
+    "nodemailer": "$nodemailer",
+    "next": {
+      "postcss": "^8.5.35"
+    }
   }
 }
