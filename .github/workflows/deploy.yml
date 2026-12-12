@@ -183,7 +183,12 @@ jobs:
                         -P "$DEPLOY_PORT" \
                         -o ConnectTimeout=10 \
                         deploy.tar.gz \
-                        "$DEPLOY_USER@$DEPLOY_HOST:/tmp/deploy.tar.gz"; then
+                        "$DEPLOY_USER@$DEPLOY_HOST:/tmp/deploy.tar.gz" \
+                      && scp -F ~/.ssh/config-ci \
+                        -P "$DEPLOY_PORT" \
+                        -o ConnectTimeout=10 \
+                        scripts/deploy/install.sh \
+                        "$DEPLOY_USER@$DEPLOY_HOST:/tmp/service-integrator-install.sh"; then
                           echo "Transfer succeeded"
                           exit 0
                       fi
@@ -234,7 +239,11 @@ jobs:
                       "$DEPLOY_USER@$DEPLOY_HOST" \
                       'mkdir -p ~/service-integrator ~/service-integrator-data/backups && chmod 700 ~/service-integrator-data && { cat; printf "DATABASE_PATH=%s\nDATABASE_BACKUP_DIR=%s\n" "$HOME/service-integrator-data/service-integrator.sqlite" "$HOME/service-integrator-data/backups"; } > ~/service-integrator/.env.production && chmod 600 ~/service-integrator/.env.production'
 
-            - name: Extract and restart
+            # The script installs the package, restarts the app and checks that it
+            # answers, putting the previous build back when it does not (see the
+            # script). It runs from a file, not ssh's stdin, so nothing it runs can
+            # read the rest of it as input.
+            - name: Install, restart and check the app
               env:
                   DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
                   DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -242,70 +251,8 @@ jobs:
               run: |
                   ssh -F ~/.ssh/config-ci \
                     -p "$DEPLOY_PORT" \
-                    "$DEPLOY_USER@$DEPLOY_HOST" << 'REMOTE'
-                  set -e
-
-                  # nvm guards ~/.bashrc with an interactive-shell check, so nvm is
-                  # never initialised in non-interactive SSH sessions even with bash -l.
-                  # Source it explicitly here so pm2 is on PATH regardless.
-                  export NVM_DIR="${HOME}/.nvm"
-                  [ -s "${NVM_DIR}/nvm.sh" ] && \. "${NVM_DIR}/nvm.sh"
-
-                  # The catalog database needs node:sqlite (Node 22.13+). Check
-                  # before extracting, so a server still on an older Node keeps
-                  # running the current build instead of a broken one.
-                  if ! node -e "require('node:sqlite')" 2>/dev/null; then
-                      echo "Node $(node --version) on the server has no node:sqlite." >&2
-                      echo "Install Node 22 with nvm, make it the default, then run 'pm2 update'." >&2
-                      exit 1
-                  fi
-                  # pm2 restart keeps the Node that PM2 started the app with, so
-                  # the default above is not enough: check the app's own Node too
-                  # (skipped when PM2 does not know the app yet).
-                  PM2_NODE="$(pm2 jlist 2>/dev/null | node -e '
-                      let s = "";
-                      process.stdin.on("data", (d) => (s += d)).on("end", () => {
-                          try {
-                              const app = JSON.parse(s).find((p) => p.name === "service-integrator");
-                              process.stdout.write(String(app?.pm2_env?.node_version ?? ""));
-                          } catch {}
-                      });' 2>/dev/null || true)"
-                  if [ -n "$PM2_NODE" ] && [ "${PM2_NODE%%.*}" -lt 22 ] 2>/dev/null; then
-                      echo "PM2 runs service-integrator on Node $PM2_NODE, which has no node:sqlite." >&2
-                      echo "Run 'pm2 update' so PM2 and the app move to the default Node." >&2
-                      exit 1
-                  fi
-
-                  # Replace the build whole, so that files an earlier build left
-                  # behind (chunks of old code, packages no longer used) do not pile
-                  # up. Only what the package holds is replaced (.next, node_modules,
-                  # public, package.json, package-lock.json, next.config.ts): the rest
-                  # of the folder, .env.production included, stays. The package is
-                  # unpacked beside the app first, so a broken one leaves the running
-                  # build alone. Then each entry is swapped in by renaming, the old one
-                  # aside and the new one in, so the running app is never left without
-                  # its files, and the old build is deleted only once the app restarted
-                  # (after a failed restart it is still in service-integrator-previous).
-                  APP_DIR="$HOME/service-integrator"
-                  STAGING="$HOME/service-integrator-staging"
-                  PREVIOUS="$HOME/service-integrator-previous"
-                  rm -rf "$STAGING" "$PREVIOUS"
-                  mkdir -p "$STAGING" "$PREVIOUS"
-                  tar -xzf /tmp/deploy.tar.gz -C "$STAGING"
-                  rm -f /tmp/deploy.tar.gz
-                  cd "$APP_DIR"
-                  for entry in "$STAGING"/* "$STAGING"/.[!.]*; do
-                      [ -e "$entry" ] || continue
-                      name="${entry##*/}"
-                      if [ -e "$name" ]; then
-                          mv "$name" "$PREVIOUS/"
-                      fi
-                      mv "$entry" "$name"
-                  done
-                  rmdir "$STAGING"
-                  pm2 restart service-integrator || pm2 start npm --name service-integrator -- start
-                  rm -rf "$PREVIOUS"
-                  REMOTE
+                    "$DEPLOY_USER@$DEPLOY_HOST" \
+                    'bash /tmp/service-integrator-install.sh; status=$?; rm -f /tmp/service-integrator-install.sh; exit $status'
 
             - name: Disconnect from Netbird
               if: always()
