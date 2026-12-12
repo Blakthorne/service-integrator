@@ -1,6 +1,11 @@
-import type { NextConfig } from "next";
+// Plain JavaScript, not TypeScript: `next start` on the server loads this
+// file, and a next.config.ts would make it look for the `typescript` package,
+// which the deploy package leaves out (it has production dependencies only).
+// Without it, Next installs TypeScript from npm as the app starts, rewriting
+// package.json, and a start with no network could fail.
 
-const nextConfig: NextConfig = {
+/** @type {import("next").NextConfig} */
+const nextConfig = {
     images: {
         dangerouslyAllowSVG: true,
         contentDispositionType: 'attachment',
