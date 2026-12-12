@@ -304,7 +304,7 @@ describe("historyStats", () => {
     const run = syncRun({ kind: "history", message: "Synced 216 plans" });
     const history = (overrides: Partial<DashboardHistory> = {}): DashboardHistory => ({
         today: "2026-10-04",
-        since: "2021-10-04",
+        since: "2025-10-04",
         coverage: [
             { bookId: 1, code: "R", name: "Rejoice Hymns", shortName: "Rejoice", entries: 400, sungRecently: 120, sungEver: 300 },
         ],
@@ -318,9 +318,13 @@ describe("historyStats", () => {
             kind: "figures",
             year: "2026",
             songsSungThisYear: 87,
-            recentlyLabel: "Last 5 years",
+            recentlyLabel: "Last year",
             coverage: coverageRows(history().coverage),
         });
+    });
+
+    test("names a window of more than a year in years", () => {
+        expect(historyStats(history({ since: "2021-10-04" }))).toMatchObject({ recentlyLabel: "Last 5 years" });
     });
 
     test("says there are no figures before the history is first synced, whatever the figures say", () => {

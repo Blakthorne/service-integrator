@@ -309,7 +309,7 @@ export type HistoryStats =
           year: string;
           /** How many different songs were sung in past plans this year, in the catalog or not. */
           songsSungThisYear: number;
-          /** What the first share column says: "Last 5 years". */
+          /** What the first share column says: "Last year". */
           recentlyLabel: string;
           /** Each active book's coverage. */
           coverage: CoverageRowView[];
