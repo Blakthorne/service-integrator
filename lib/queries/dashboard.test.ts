@@ -348,7 +348,7 @@ describe("getDashboard's history figures", () => {
         const { history } = await getDashboard(TODAY);
         expect(history).toEqual({
             today: "2026-10-04",
-            since: "2021-10-04",
+            since: "2025-10-04",
             coverage: [
                 expect.objectContaining({ code: "R", entries: 2, sungRecently: 0, sungEver: 0 }),
                 expect.objectContaining({ code: "G", entries: 1, sungRecently: 0, sungEver: 0 }),
@@ -358,7 +358,7 @@ describe("getDashboard's history figures", () => {
         });
     });
 
-    test("counts each active book's entries sung in the last 5 years and ever, the songs sung this year, and the last history sync", async () => {
+    test("counts each active book's entries sung in the last year and ever, the songs sung this year, and the last history sync", async () => {
         // O God, Our Help (77) lately, Amazing Grace (88) only long ago, a
         // song not in the catalog (99) this year; today's plan is upcoming.
         plan("2026-09-27", "77");
@@ -379,9 +379,9 @@ describe("getDashboard's history figures", () => {
         expect(history?.lastSync).toMatchObject({ id: run, kind: "history", ok: true, message: "Synced 4 plans" });
     });
 
-    test("is as of the day it is asked on: a song in a plan 5 years and a day ago is not sung lately", async () => {
-        plan("2021-10-04", "77");
-        plan("2021-10-03", "88");
+    test("is as of the day it is asked on: a song in a plan a year and a day ago is not sung lately", async () => {
+        plan("2025-10-04", "77");
+        plan("2025-10-03", "88");
         stubFetchRoutes(routes());
         const coverage = (await getDashboard(TODAY)).history?.coverage;
         expect(coverage?.[0]).toMatchObject({ code: "R", sungRecently: 1, sungEver: 2 });

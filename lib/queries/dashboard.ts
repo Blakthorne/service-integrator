@@ -38,7 +38,7 @@ import { getSettings } from "./settings";
 export const PCO_SONGS_SYNC_STALE_MS = 3 * 60 * 60 * 1000;
 
 /** How many years back the coverage of a book counts a song as sung lately. */
-export const COVERAGE_YEARS = 5;
+export const COVERAGE_YEARS = 1;
 
 /** What the dashboard shows of the plan history. */
 export interface DashboardHistory {

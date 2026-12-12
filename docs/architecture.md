@@ -8,7 +8,7 @@ A Next.js 15 App Router app (React 19, strict TypeScript, Tailwind 4, Auth.js v5
 
 | URL | Page | Data |
 |---|---|---|
-| `/` | the dashboard: each service type's next plan as a card, its song items with their numbers (or "Not in the catalog", linking to the Schedule tab); then the to-dos, each linking to what fixes it; then the song history's figures: the songs sung this year, how much of each active book was sung in the last 5 years and ever, and when the history last synced | `getDashboard()`, in the page |
+| `/` | the dashboard: each service type's next plan as a card, its song items with their numbers (or "Not in the catalog", linking to the Schedule tab); then the to-dos, each linking to what fixes it; then the song history's figures: the songs sung this year, how much of each active book was sung in the last year and ever, and when the history last synced | `getDashboard()`, in the page |
 | `/plans` | every plan grouped by date: the plans dated today or later first, under Upcoming, then the past plans, 25 dates a page (`?page=`), with Jump to month | `getPlansByDate()`, in the page, and today's date by the server's calendar |
 | `/plans/{serviceTypeId}/{planId}` | one plan: header with Email this plan (a preview, then the send), the items table with Reorder items above it (up and down buttons, a preview of the new order, then Confirm), Copyright Information tab | `getPlanDetail()`, once, in the `[planId]` layout; Email this plan's preview and send, and Reorder items' Confirm, are server actions, each called from a click |
 | `/plans/{st}/{plan}/schedule` | the plan's Service Schedule tab: a card per song with its numbers from its catalog link, or suggestions to link it, a warning when its song was sung lately ("Sung Sep 20 (2 weeks ago)", a link to that plan; only on a plan dated today or later), and Numbers, Leave blank or Custom, each choice saved as it is made | the same data, through `usePlan()` (the warnings are `PlanDetail.repeatWarnings`); Link and each save are server actions |
@@ -776,7 +776,7 @@ Each title links to the song's page, by its Planning Center address with the pla
 **The song history** (`HistoryStats`, below the to-dos; `getDashboard()`'s `history`):
 
 - how many different songs were sung this year (in past plans since January 1, in the catalog or not);
-- for each active book, in book order, the share of its entries whose song was sung in the last 5 years (`COVERAGE_YEARS`) and the share ever sung, each as a percent, a count and a bar;
+- for each active book, in book order, the share of its entries whose song was sung in the last year (`COVERAGE_YEARS`, "Last year") and the share ever sung, each as a percent, a count and a bar;
 - when the history last synced and how that went, and a link to Reports.
 
 An entry counts as sung when its catalog song is linked to a Planning Center song that was in a past plan, so the entries of songs that are not linked count in the book's total only. A share is never 0% for some or 100% for less than all, and a book with no entries says so instead of a percent (`shareView`). Before the first sync, and when no song in the history was sung, the card says so in place of figures (`historyStats`), never 0% of everything.

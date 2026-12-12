@@ -69,8 +69,8 @@ interface HistoryStatsProps {
 
 /**
  * The dashboard's song history card: how many different songs were sung this
- * year, how much of each active book's entries were sung in the last five
- * years and ever (the share of its entries whose song is linked to Planning
+ * year, how much of each active book's entries were sung in the last year
+ * and ever (the share of its entries whose song is linked to Planning
  * Center and was in a past plan), and when the history was last synced, with
  * how it went. Before the first sync, and when no song in it was sung, it
  * says so in place of figures, never "0%" of everything. A link leads to the
