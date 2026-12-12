@@ -270,10 +270,35 @@ jobs:
                       exit 1
                   fi
 
-                  cd ~/service-integrator
-                  tar -xzf /tmp/deploy.tar.gz
+                  # Replace the build whole, so that files an earlier build left
+                  # behind (chunks of old code, packages no longer used) do not pile
+                  # up. Only what the package holds is replaced (.next, node_modules,
+                  # public, package.json, package-lock.json, next.config.ts): the rest
+                  # of the folder, .env.production included, stays. The package is
+                  # unpacked beside the app first, so a broken one leaves the running
+                  # build alone. Then each entry is swapped in by renaming, the old one
+                  # aside and the new one in, so the running app is never left without
+                  # its files, and the old build is deleted only once the app restarted
+                  # (after a failed restart it is still in service-integrator-previous).
+                  APP_DIR="$HOME/service-integrator"
+                  STAGING="$HOME/service-integrator-staging"
+                  PREVIOUS="$HOME/service-integrator-previous"
+                  rm -rf "$STAGING" "$PREVIOUS"
+                  mkdir -p "$STAGING" "$PREVIOUS"
+                  tar -xzf /tmp/deploy.tar.gz -C "$STAGING"
                   rm -f /tmp/deploy.tar.gz
+                  cd "$APP_DIR"
+                  for entry in "$STAGING"/* "$STAGING"/.[!.]*; do
+                      [ -e "$entry" ] || continue
+                      name="${entry##*/}"
+                      if [ -e "$name" ]; then
+                          mv "$name" "$PREVIOUS/"
+                      fi
+                      mv "$entry" "$name"
+                  done
+                  rmdir "$STAGING"
                   pm2 restart service-integrator || pm2 start npm --name service-integrator -- start
+                  rm -rf "$PREVIOUS"
                   REMOTE
 
             - name: Disconnect from Netbird
