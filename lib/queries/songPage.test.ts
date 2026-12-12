@@ -1,5 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { formatCopyrightText } from "@/lib/copyright";
+import { writeSettings } from "@/lib/db/settings";
 import { finishSyncRun, startSyncRun } from "@/lib/db/syncRuns";
 import {
     openTestDb,
@@ -237,7 +239,11 @@ describe("getSongPage by a catalog address", () => {
                 credits: { offered: true, editable: true },
             },
             creditSettings: { creditRoles: expect.any(Array), creditPhrases: expect.anything() },
-            copyrightSettings: { ccliLicenseNumber: expect.any(String) },
+            copyrightSettings: {
+                ccliLicenseNumber: expect.any(String),
+                creditRoles: expect.any(Array),
+                creditPhrases: expect.anything(),
+            },
             history: { historyRead: true, asOf: "2026-12-05T03:01:00.000Z", history: { times: 1 } },
         });
         if (result.kind !== "page") {
@@ -247,6 +253,47 @@ describe("getSongPage by a catalog address", () => {
         expect(result.songTags.map(({ id }) => id)).toEqual(["71"]);
         expect(result.books).toHaveLength(1);
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    test("prints the copyright block with the saved credit roles and phrases, not the defaults", async () => {
+        const faithful = seedSong(db, {
+            hymnId: seedHymn(db, { title: "O Come, All Ye Faithful" }),
+            pcoSongId: "1070",
+            linkedAt: "2026-12-01T00:00:00.000Z",
+            linkedBy: "manual",
+        });
+        seedPcoSong(db, {
+            id: "1070",
+            title: "O Come, All Ye Faithful",
+            author: "Words & Music: John F. Wade; Translator: Frederick Oakeley",
+            copyright: "Public Domain",
+        });
+        writeSettings(db, {
+            ccliLicenseNumber: "7654321",
+            creditRoles: ["Words", "Music", "Arranger", "Translator"],
+            creditPhrases: {
+                Words: "Words by",
+                Music: "Music by",
+                "Words & Music": "Words and Music by",
+                Arranger: "Arr. by",
+                Translator: "Translated by",
+            },
+        });
+        stubFetchRoutes({});
+
+        const result = await getSongPage({ kind: "catalog", songId: faithful }, NO_PLAN, NOW);
+        if (result.kind !== "page" || result.model.pco.kind !== "mirrored") {
+            throw new Error("expected the page of a mirrored song");
+        }
+        expect(result.copyrightSettings).toEqual({
+            ccliLicenseNumber: "7654321",
+            ...result.creditSettings,
+        });
+        expect(formatCopyrightText(result.model.pco.song, result.copyrightSettings)).toBe(
+            '"O Come, All Ye Faithful" Words and Music by John F. Wade. Translated by Frederick Oakeley.\n' +
+                "Public Domain.\n" +
+                "Used by permission. CCLI Streaming License 7654321."
+        );
     });
 
     test("says the history was never read before the first sync", async () => {
