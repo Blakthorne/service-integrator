@@ -47,7 +47,7 @@ jobs:
                   mkdir -p deploy
                   cp -r .next deploy/
                   cp -r public deploy/ 2>/dev/null || :
-                  cp package.json package-lock.json next.config.ts deploy/
+                  cp package.json package-lock.json next.config.mjs deploy/
 
                   cd deploy && npm ci --omit=dev --ignore-scripts && cd ..
 
