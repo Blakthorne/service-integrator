@@ -1,4 +1,4 @@
-import { phraseFor } from "./credits";
+import { creditPairRoles, phraseFor } from "./credits";
 import type { FormValues } from "./forms";
 import { CREDIT_ROLES_MAX, type CreditPhrases } from "./settings";
 
@@ -21,7 +21,7 @@ export const CREDIT_ROLE_FIELD_PREFIX = "creditRole-";
 /** A role's phrase field is its prefix and the row's number: `creditPhrase-0`. */
 export const CREDIT_PHRASE_FIELD_PREFIX = "creditPhrase-";
 
-/** The field of the phrase for the first two roles when the same people hold both ("Words and Music by"). */
+/** The field of the phrase for the words' role and the music's when the same people hold both ("Words and Music by"). */
 export const CREDIT_PAIR_PHRASE_FIELD = "creditPairPhrase";
 
 /** The fewest roles: the words' and the music's. */
@@ -62,7 +62,7 @@ export function creditRowsOf(values: FormValues): CreditRow[] {
  * What the form's fields hold for the saved roles and phrases: each role,
  * and the phrase the copyright text prints for it (the saved one, else
  * "<role> by", which is what a role with no phrase prints), and the phrase
- * for the first two roles when the same people hold both.
+ * for the words' role and the music's when the same people hold both.
  */
 export function creditFormValues(
     roles: readonly string[],
@@ -73,7 +73,7 @@ export function creditFormValues(
         values[creditRoleField(index)] = role;
         values[creditPhraseField(index)] = phraseFor([role], phrases);
     });
-    values[CREDIT_PAIR_PHRASE_FIELD] = phraseFor([roles[0] ?? "Words", roles[1] ?? "Music"], phrases);
+    values[CREDIT_PAIR_PHRASE_FIELD] = phraseFor(creditPairRoles(roles), phrases);
     return values;
 }
 

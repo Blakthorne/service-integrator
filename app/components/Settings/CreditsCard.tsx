@@ -28,7 +28,7 @@ export default function CreditsCard({ creditRoles, creditPhrases, labelSets }: C
         <SettingsCard
             title={SETTINGS_CARD_TITLES.credits}
             headingId="credits-heading"
-            description="In print order. The first two are the words and the music."
+            description="In print order."
         >
             <CreditsForm
                 creditRoles={creditRoles}

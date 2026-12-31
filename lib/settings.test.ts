@@ -6,10 +6,6 @@ import {
     CREDIT_ROLES_MAX,
     CREDIT_ROLE_MAX_LENGTH,
     DEFAULT_SETTINGS,
-    EMAIL_ADDRESS_MAX_LENGTH,
-    EMAIL_RECIPIENTS_MAX,
-    EMAIL_SUBJECT_MAX_LENGTH,
-    EMAIL_SUBJECT_PLACEHOLDERS,
     HEADER_LABEL_MAX_LENGTH,
     NUMBER_SEPARATOR_MAX_LENGTH,
     REPEAT_WARNING_WEEKS_MAX,
@@ -48,8 +44,6 @@ describe("the registry", () => {
             "numberSeparator",
             "creditRoles",
             "creditPhrases",
-            "emailRecipients",
-            "emailSubjectTemplate",
             "repeatWarningWeeks",
             "creditAutoLabelSince",
             "shepherdsField",
@@ -73,8 +67,6 @@ describe("the registry", () => {
                 "Arr.": "Arr. by",
                 "Trans.": "Trans. by",
             },
-            emailRecipients: [],
-            emailSubjectTemplate: "Songs for {date} · {service}",
             repeatWarningWeeks: 6,
             creditAutoLabelSince: null,
             shepherdsField: null,
@@ -93,7 +85,6 @@ describe("the registry", () => {
         expect(Object.isFrozen(DEFAULT_SETTINGS.scheduleHeaderLabels)).toBe(true);
         expect(Object.isFrozen(DEFAULT_SETTINGS.creditRoles)).toBe(true);
         expect(Object.isFrozen(DEFAULT_SETTINGS.creditPhrases)).toBe(true);
-        expect(Object.isFrozen(DEFAULT_SETTINGS.emailRecipients)).toBe(true);
     });
 
     test("isSettingKey knows the keys and nothing else", () => {
@@ -299,116 +290,6 @@ describe("creditPhrases", () => {
     });
 });
 
-describe("emailRecipients", () => {
-    test("takes every plain address: letters, digits, dots between them and the atoms' other characters", () => {
-        for (const address of [
-            "o'brien@example.org",
-            "first.last@sub-domain.example.co.uk",
-            "a_b-c+d=e!f#g$h%i&j*k?l^m{n|o}p~q@example.org",
-            "x@y.zz",
-        ]) {
-            expect([address, parsed("emailRecipients", [address])]).toEqual([address, { value: [address] }]);
-        }
-    });
-
-    test("is the addresses in order, each trimmed; none is fine", () => {
-        expect(
-            parsed("emailRecipients", [" pastor@example.org ", "Music.Director@Example.co.uk", "a+songs@b.c"])
-        ).toEqual({ value: ["pastor@example.org", "Music.Director@Example.co.uk", "a+songs@b.c"] });
-        expect(parsed("emailRecipients", [])).toEqual({ value: [] });
-    });
-
-    test("refuses what is not one plain address", () => {
-        const notAddresses = [
-            "",
-            "pastor",
-            "pastor@",
-            "@example.org",
-            "pastor@example",
-            "pastor@example..org",
-            "pastor@example.org.",
-            "pastor@@example.org",
-            "two words@example.org",
-            "a@b.org, c@d.org",
-            "a@b.org; c@d.org",
-            "Pastor <pastor@example.org>",
-            '"pastor"@example.org',
-            "pastor@example.org\nBcc: x@y.org",
-            "pastor@[127.0.0.1]",
-            "team:x@y.org",
-            "x@y.org:",
-            "team:;",
-            ".pastor@example.org",
-            "pastor.@example.org",
-            "pas..tor@example.org",
-            "pastor@-example.org",
-            "pastor@example-.org",
-            "pastor@exa_mple.org",
-            "pas/tor@example.org",
-            `jos${String.fromCharCode(0xe9)}@example.org`,
-            `${"a".repeat(EMAIL_ADDRESS_MAX_LENGTH - 7)}@b.co.uk`,
-        ];
-        for (const address of notAddresses) {
-            expect([address, refused("emailRecipients", [address])]).toEqual([address, true]);
-        }
-        expect(parsed("emailRecipients", ["pastor"])).toEqual({
-            message: '"pastor" is not an email address, such as name@example.org.',
-        });
-        // "@b.co.uk" is 8 characters, so this is the longest address taken.
-        const longest = `${"a".repeat(EMAIL_ADDRESS_MAX_LENGTH - 8)}@b.co.uk`;
-        expect(parsed("emailRecipients", [longest])).toEqual({ value: [longest] });
-    });
-
-    test("refuses an address listed twice, without regard to case", () => {
-        expect(parsed("emailRecipients", ["pastor@example.org", "Pastor@Example.org"])).toEqual({
-            message: '"Pastor@Example.org" is listed twice.',
-        });
-    });
-
-    test("takes at most the limit, and nothing but a list of text", () => {
-        const many = Array.from({ length: EMAIL_RECIPIENTS_MAX }, (_, i) => `r${i}@example.org`);
-        expect(parsed("emailRecipients", many)).toEqual({ value: many });
-        expect(parsed("emailRecipients", [...many, "one@more.org"])).toEqual({
-            message: `List at most ${EMAIL_RECIPIENTS_MAX} recipients.`,
-        });
-        for (const value of ["pastor@example.org", null, {}, [1], [null]]) {
-            expect(refused("emailRecipients", value)).toBe(true);
-        }
-    });
-});
-
-describe("emailSubjectTemplate", () => {
-    test("is the subject, trimmed, with the placeholders it may hold", () => {
-        expect(EMAIL_SUBJECT_PLACEHOLDERS).toEqual(["date", "service"]);
-        expect(parsed("emailSubjectTemplate", "  {service} songs, {date} ")).toEqual({
-            value: "{service} songs, {date}",
-        });
-        expect(parsed("emailSubjectTemplate", "This Sunday's songs")).toEqual({
-            value: "This Sunday's songs",
-        });
-        // Only a {name} with both braces is a placeholder.
-        expect(parsed("emailSubjectTemplate", "Songs { date")).toEqual({ value: "Songs { date" });
-    });
-
-    test("refuses a placeholder it does not know", () => {
-        expect(parsed("emailSubjectTemplate", "Songs for {Date}")).toEqual({
-            message: '"{Date}" is not a placeholder the subject can hold: use {date} or {service}.',
-        });
-        for (const value of ["{title}", "Songs {}", "{date} {service} {plan}"]) {
-            expect(refused("emailSubjectTemplate", value)).toBe(true);
-        }
-    });
-
-    test("refuses a blank subject, a line break, a long one, or one that is not text", () => {
-        for (const value of ["", "  ", "Songs\r\nBcc: x@y.org", "x".repeat(EMAIL_SUBJECT_MAX_LENGTH + 1), 1, null]) {
-            expect(refused("emailSubjectTemplate", value)).toBe(true);
-        }
-        expect(parsed("emailSubjectTemplate", "x".repeat(EMAIL_SUBJECT_MAX_LENGTH))).toEqual({
-            value: "x".repeat(EMAIL_SUBJECT_MAX_LENGTH),
-        });
-    });
-});
-
 describe("repeatWarningWeeks", () => {
     const MESSAGE = "Enter a whole number of weeks from 0 to 52; 0 turns the warnings off.";
 
@@ -525,7 +406,7 @@ describe("resolveSettings", () => {
     test("falls back to the default for a stored value that no longer parses, and reports it", () => {
         const { settings, issues } = resolveSettings([
             { key: "ccliLicenseNumber", value: "1564484" },
-            { key: "emailSubjectTemplate", value: '""' },
+            { key: "repeatWarningWeeks", value: "99" },
             { key: "numberSeparator", value: "not json" },
         ]);
         expect(settings).toEqual(DEFAULT_SETTINGS);
@@ -536,9 +417,9 @@ describe("resolveSettings", () => {
                 message: "The CCLI license number must be text.",
             },
             {
-                key: "emailSubjectTemplate",
-                stored: '""',
-                message: "Enter the subject, such as Songs for {date} · {service}.",
+                key: "repeatWarningWeeks",
+                stored: "99",
+                message: "Enter a whole number of weeks from 0 to 52; 0 turns the warnings off.",
             },
             { key: "numberSeparator", stored: "not json", message: "It is not JSON." },
         ]);

@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe("isWriteLogKind", () => {
     test("accepts the known kinds only", () => {
-        expect(WRITE_LOG_KINDS).toEqual(["song", "item", "tags", "email", "shepherds"]);
+        expect(WRITE_LOG_KINDS).toEqual(["song", "item", "tags", "shepherds"]);
         for (const kind of WRITE_LOG_KINDS) {
             expect(isWriteLogKind(kind)).toBe(true);
         }

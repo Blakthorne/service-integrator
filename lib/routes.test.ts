@@ -19,7 +19,6 @@ describe("routes", () => {
         expect(routes.plans()).toBe("/plans");
         expect(routes.settings()).toBe("/settings");
         expect(routes.settingsSchedule()).toBe("/settings/schedule");
-        expect(routes.settingsEmail()).toBe("/settings/email");
         expect(routes.settingsLiveStream()).toBe("/settings/live-stream");
         expect(routes.settingsData()).toBe("/settings/data");
         expect(routes.settingsActivity()).toBe("/settings/activity");
@@ -94,7 +93,6 @@ describe("routes", () => {
             routes.planSchedule("1", "2"),
             routes.settings(),
             routes.settingsSchedule(),
-            routes.settingsEmail(),
             routes.settingsLiveStream(),
             routes.settingsData(),
             routes.settingsActivity(),
@@ -330,11 +328,10 @@ describe("CATALOG_SECTIONS", () => {
 });
 
 describe("SETTINGS_SECTIONS", () => {
-    test("lists Copyright, Schedule, Email, Live stream, Data and Activity, linked by the builders", () => {
+    test("lists Copyright, Schedule, Live stream, Data and Activity, linked by the builders", () => {
         expect(SETTINGS_SECTIONS.map(({ label, href }) => [label, href])).toEqual([
             ["Copyright", routes.settings()],
             ["Schedule", routes.settingsSchedule()],
-            ["Email", routes.settingsEmail()],
             ["Live stream", routes.settingsLiveStream()],
             ["Data", routes.settingsData()],
             ["Activity", routes.settingsActivity()],

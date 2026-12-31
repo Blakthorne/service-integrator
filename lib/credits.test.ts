@@ -3,6 +3,7 @@ import {
     CREDIT_NAME_MAX_LENGTH,
     checkCredits,
     creditLineOf,
+    creditPairRoles,
     parseCredits,
     renderCreditLine,
     renderCredits,
@@ -200,7 +201,24 @@ describe("parseCredits: an author with no labels is legacy", () => {
         }
     });
 
-    test("fills whatever the first two roles are called", () => {
+    test("credits the roles called Words and Music wherever they stand, in the order of the roles", () => {
+        const roles = ["Words", "Translator", "Music", "Arranger"];
+        expect(parseCredits("A and B", roles)).toMatchObject({
+            status: "legacy",
+            credits: [
+                { role: "Words", names: ["A"] },
+                { role: "Music", names: ["B"] },
+            ],
+        });
+        expect(parseCredits("A and B", ["Arr.", "music", "WORDS"])).toMatchObject({
+            credits: [
+                { role: "music", names: ["B"] },
+                { role: "WORDS", names: ["A"] },
+            ],
+        });
+    });
+
+    test("fills whatever the first two roles are called when neither is Words or Music", () => {
         expect(parseCredits("A and B", ["Text", "Tune", "Arr."])).toMatchObject({
             status: "legacy",
             credits: [
@@ -499,7 +517,43 @@ describe("renderCreditLine", () => {
     });
 });
 
+describe("creditPairRoles", () => {
+    test("is the roles called Words and Music, wherever they stand and in the order they are listed", () => {
+        expect(creditPairRoles(["Words", "Music", "Arr."])).toEqual(["Words", "Music"]);
+        expect(creditPairRoles(["Words", "Translator", "Music"])).toEqual(["Words", "Music"]);
+        expect(creditPairRoles(["Arr.", " MUSIC", "Trans.", "words"])).toEqual([" MUSIC", "words"]);
+    });
+
+    test("takes the first other role for one that goes by another name", () => {
+        expect(creditPairRoles(["Lyrics", "Translator", "Music"])).toEqual(["Lyrics", "Music"]);
+        expect(creditPairRoles(["Music", "Lyrics", "Arr."])).toEqual(["Music", "Lyrics"]);
+        expect(creditPairRoles(["Words", "Tune", "Arr."])).toEqual(["Words", "Tune"]);
+        expect(creditPairRoles(["Arr.", "Words"])).toEqual(["Arr.", "Words"]);
+    });
+
+    test("is the first two roles when neither name is there, and the two names when there are no roles", () => {
+        expect(creditPairRoles(["Text", "Tune", "Arr."])).toEqual(["Text", "Tune"]);
+        expect(creditPairRoles(["", "", "Arr."])).toEqual(["", ""]);
+        expect(creditPairRoles([])).toEqual(["Words", "Music"]);
+    });
+});
+
 describe("renderLegacyCreditLine", () => {
+    test("prints the music's phrase for the music's author when another role is listed second", () => {
+        const settings: CreditSettings = {
+            creditRoles: ["Words", "Translator", "Music"],
+            creditPhrases: {
+                Words: "Words by",
+                Translator: "Trans. by",
+                Music: "Music by",
+                "Words & Music": "Words and Music by",
+            },
+        };
+        expect(renderLegacyCreditLine("A and B", settings)).toBe("Words by A. Music by B");
+        expect(renderLegacyCreditLine("A, B, C", settings)).toBe("Words by A and B. Music by C");
+        expect(renderLegacyCreditLine("A", settings)).toBe("Words and Music by A");
+    });
+
     test("prints the settings' phrases for the first two roles and for both", () => {
         const settings: CreditSettings = {
             creditRoles: ["Text", "Tune"],

@@ -17,7 +17,6 @@ const KIND_WORDS: Readonly<Record<WriteLogKind, string>> = {
     song: "Song",
     item: "Plan item",
     tags: "Song tags",
-    email: "Email",
     shepherds: "Shepherd's Message",
 };
 
@@ -86,8 +85,8 @@ function quote(text: string): string {
 /**
  * What a kind's reader makes of a row: what was done, what it wrote, and
  * where; null for a place the row does not say. A row of a write that
- * failed or was refused is worded in the failure voice ("Adding ... failed",
- * "Email to ... not sent"), never as if it had been made: the card shows
+ * failed or was refused is worded in the failure voice ("Adding ...
+ * failed"), never as if it had been made: the card shows
  * Failed beside it, and a person decides from it whether to try again.
  */
 interface Described {
@@ -111,66 +110,6 @@ function changeText(ok: boolean, previous: string | null, now: string): string {
         return previous === null ? `Now ${now}.` : `Was ${previous}; now ${now}.`;
     }
     return previous === null ? `Tried to set ${now}.` : `Tried to change ${previous} to ${now}.`;
-}
-
-/**
- * The error codes of a send that failed with the email's fate not known:
- * Nodemailer's timeout (the server may have taken the email before it went
- * quiet) and its dropped connection. Every other failure (a refused login,
- * recipient or message, a server that could not be reached) means nothing
- * was sent.
- */
-const EMAIL_FATE_UNKNOWN_CODES: readonly string[] = ["ETIMEDOUT", "ECONNECTION"];
-
-/** What a failed send says when it is not known whether the email went. */
-const EMAIL_FATE_UNKNOWN_NOTE =
-    "The mail server went quiet or dropped the connection, so it is not certain that nothing was sent: ask a recipient before sending it again.";
-
-/**
- * What a plan's email row says, from its payload and result: who it was
- * sent to and its subject (never its text: the log does not keep it), and
- * who the mail server refused. A send that failed says so in its headline
- * ("Email to ... not sent"), and, when it failed with the email's fate not
- * known (a timeout), that it may have gone. Null when the payload is not
- * one this build knows (an empty one, or a newer build's), so the row keeps
- * its kind and its target.
- */
-function describeEmail(ok: boolean, payload: unknown, result: unknown): Described | null {
-    const record = asRecord(payload);
-    if (record === null) {
-        return null;
-    }
-    const to = textsOf(record.to);
-    const subject = asText(record.subject);
-    if (to.length === 0 && subject === null) {
-        return null;
-    }
-    if (!ok) {
-        const code = asText(asRecord(result)?.code);
-        const unknown = code !== null && EMAIL_FATE_UNKNOWN_CODES.includes(code);
-        const recipients = to.length === 0 ? "" : ` to ${to.join(", ")}`;
-        const parts = [
-            subject === null ? null : `Subject ${quote(subject)}.`,
-            unknown ? EMAIL_FATE_UNKNOWN_NOTE : null,
-        ].filter((part) => part !== null);
-        return {
-            what: unknown ? `Email${recipients} may not have been sent` : `Email${recipients} not sent`,
-            detail: parts.length === 0 ? null : parts.join(" "),
-            place: null,
-        };
-    }
-    const sentTo =
-        to.length === 0
-            ? `Subject ${quote(subject ?? "")}.`
-            : subject === null
-              ? `To ${to.join(", ")}.`
-              : `To ${to.join(", ")}: ${quote(subject)}.`;
-    const refused = textsOf(asRecord(result)?.rejected);
-    return {
-        what: "Sent a plan's email",
-        detail: refused.length > 0 ? `${sentTo} The mail server refused ${refused.join(", ")}.` : sentTo,
-        place: null,
-    };
 }
 
 /**
@@ -506,8 +445,6 @@ function describeKind(row: WriteLogRow): Described | null {
             return describeItem(row.ok, row.payload, row.result);
         case "tags":
             return describeTags(row.ok, row.payload);
-        case "email":
-            return describeEmail(row.ok, row.payload, row.result);
         case "shepherds":
             return describeShepherds(row.ok, row.payload);
         default:

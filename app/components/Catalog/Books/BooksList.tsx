@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { moveBookAction } from "@/app/(app)/catalog/books/actions";
 import EmptyState from "@/app/components/ui/EmptyState";
+import { useMoveAnimation } from "@/app/components/ui/useMoveAnimation";
 import { formatEntryCount } from "@/lib/catalog/bookText";
 import type { MoveDirection } from "@/lib/catalog/validation";
 import type { BookSummary } from "@/lib/domain";
@@ -41,6 +42,7 @@ export default function BooksList({ books }: BooksListProps) {
         rows: books,
         buttonId: moveButtonId,
     });
+    const listRef = useMoveAnimation<HTMLUListElement>(books.map(({ id }) => id));
 
     if (books.length === 0) {
         return (
@@ -58,11 +60,14 @@ export default function BooksList({ books }: BooksListProps) {
 
     return (
         <div>
-            <ul className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden divide-y divide-gray-200 dark:divide-gray-700">
+            <ul
+                ref={listRef}
+                className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden divide-y divide-gray-200 dark:divide-gray-700"
+            >
                 {books.map((book, index) => (
                     <li
                         key={book.id}
-                        className="relative flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                        className="relative flex items-center gap-3 sm:gap-4 bg-white dark:bg-gray-800 px-4 sm:px-6 py-4 focus-within:z-10 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                     >
                         <span className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-md bg-gray-100 px-2 text-sm font-semibold text-gray-700 dark:bg-gray-700 dark:text-gray-200">
                             {book.code}

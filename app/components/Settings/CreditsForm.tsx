@@ -8,11 +8,14 @@ import {
     ROLES_IMPACT_UNKNOWN_NOTICE,
     confirmRolesImpactLabel,
     creditRolesImpact,
+    removeRoleQuestion,
     rolesImpactHeadline,
     rolesImpactKey,
     rolesImpactLabels,
+    songsWithRole,
     type CreditLabelSet,
     type CreditRolesImpact,
+    type RemoveRoleQuestion,
 } from "@/lib/creditRoleImpact";
 import {
     CREDIT_PAIR_PHRASE_FIELD,
@@ -27,6 +30,7 @@ import {
     removeCreditRow,
 } from "@/lib/creditRows";
 import { fieldErrorOf, type FieldError } from "@/lib/forms";
+import { moveItem } from "@/lib/planItemOrder";
 import type { CreditPhrases } from "@/lib/settings";
 import { CREDIT_ROLES_CONFIRM_FIELD, CREDIT_ROLES_FIELD } from "@/lib/settingsForms";
 import {
@@ -39,6 +43,9 @@ import {
 } from "@/lib/settingsText";
 import MoveButtons, { ICON_BUTTON_CLASS } from "../Catalog/Books/MoveButtons";
 import { FieldErrorText, FormNotice, HINT_CLASS } from "../Catalog/SongForm/Fields";
+import { buttonClasses } from "../ui/buttonClasses";
+import Dialog from "../ui/Dialog";
+import { useMoveAnimation } from "../ui/useMoveAnimation";
 import { PreviewSample, SettingsFormFooter } from "./SettingsFields";
 import { SETTINGS_INPUT_CLASS, SettingsRowsFooter } from "./SettingsRow";
 import { useSettingsForm } from "./useSettingsForm";
@@ -63,6 +70,9 @@ const ADD_BUTTON_CLASS =
  */
 const COLUMNS_CLASS =
     "grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_6.5rem]";
+
+/** A role's line: it covers the one it passes when it moves (`useMoveAnimation`), so it has the card's colour. */
+const ROW_CLASS = `${COLUMNS_CLASS} relative bg-white focus-within:z-10 dark:bg-gray-800`;
 
 /** The ids of a row's controls, which focus is handed to after a row is added, removed or moved. */
 const roleInputId = (index: number) => `credit-role-${index}`;
@@ -210,11 +220,17 @@ function RolesImpactNotice({
     );
 }
 
+/** The role a person asked to remove, and what they are asked before it goes. */
+interface Removal {
+    index: number;
+    question: RemoveRoleQuestion;
+}
+
 /**
  * The Credit roles card's form: the roles as a table, a line for each with
  * the phrase the copyright text prints before its names and the buttons that
- * move and remove it; a last line for the phrase the first two roles share
- * when the same people hold both; Add role; and a preview of the credit line
+ * move and remove it; a last line for the phrase the words' role and the
+ * music's share when the same people hold both; Add role; and a preview of the credit line
  * as it will print, for different people and for the same person. Its action
  * (`saveCreditsAction`) saves them and reads every song's author again with
  * the new roles, and says how many songs that was.
@@ -226,9 +242,15 @@ function RolesImpactNotice({
  * confirmation holds for the impact it was given: any change to what would
  * change clears it. The action checks the same against the mirror.
  *
+ * Removing a role asks first, in a dialog that says how many songs use it
+ * (`removeRoleQuestion`). A row with nothing in it goes at once: there is
+ * nothing to lose.
+ *
  * The fields are a flat map like the other forms' (`lib/creditRows.ts` adds,
  * removes and moves rows in it), so the row buttons and the keyboard work
- * as the form's other controls do. A row that is added, removed or moved
+ * as the form's other controls do. The map numbers its rows by their place,
+ * so each row's React key is kept beside it (`rowKeys`) and goes with the row
+ * when it moves, which is what lets it slide there (`useMoveAnimation`). A row that is added, removed or moved
  * hands focus to the control that stands for it now, and says what was done
  * in a status line, so a keyboard or screen reader user is never left on a
  * button that has gone. The buttons that cannot act (the first row's Move
@@ -241,8 +263,8 @@ export default function CreditsForm({ creditRoles, creditPhrases, labelSets }: C
     const canAdd = canAddCreditRow(values);
     const canRemove = canRemoveCreditRow(values);
     const limitHint = creditRolesLimitHint(rows.length);
-    const [firstRole, secondRole] = [rows[0]?.role ?? "", rows[1]?.role ?? ""];
-    const pairLabel = creditPairLabel(firstRole, secondRole);
+    const roles = rows.map((row) => row.role);
+    const pairLabel = creditPairLabel(roles);
     const rolesError = fieldErrorOf(state, CREDIT_ROLES_FIELD);
     const preview = previewCreditLines(rows, values[CREDIT_PAIR_PHRASE_FIELD] ?? "");
     // While the fields show what was just saved, no song would change, though
@@ -251,11 +273,18 @@ export default function CreditsForm({ creditRoles, creditPhrases, labelSets }: C
     const impact =
         labelSets === null || form.saved
             ? NO_ROLES_IMPACT
-            : creditRolesImpact(labelSets, rows.map((row) => row.role));
+            : creditRolesImpact(labelSets, roles);
     const impactKey = rolesImpactKey(impact);
     /** The impact the checkbox was ticked for; it confirms only that one. */
     const [confirmedKey, setConfirmedKey] = useState<string | null>(null);
     const [announcement, setAnnouncement] = useState("");
+    const [rowKeys, setRowKeys] = useState<string[]>(() => rows.map(({ index }) => `role-${index}`));
+    /** How many rows there have ever been, to give each new one a key of its own. */
+    const rowsMade = useRef(rows.length);
+    const listRef = useMoveAnimation<HTMLUListElement>(rowKeys);
+    const [removal, setRemoval] = useState<Removal | null>(null);
+    /** The Remove button that asked, which gets focus back when the answer is Cancel. */
+    const askedFromRef = useRef<HTMLButtonElement | null>(null);
     /** The id of the control that takes focus once the rows have changed. */
     const focusRef = useRef<string | null>(null);
 
@@ -268,13 +297,32 @@ export default function CreditsForm({ creditRoles, creditPhrases, labelSets }: C
 
     function addRole() {
         if (canAdd && form.replaceValues(addCreditRow)) {
+            const key = `role-${rowsMade.current}`;
+            rowsMade.current += 1;
+            setRowKeys((keys) => [...keys, key]);
             focusRef.current = roleInputId(rows.length);
             setAnnouncement(`Added role ${rows.length + 1}.`);
         }
     }
 
+    /** Ask before a role goes; one with nothing in it just goes. */
+    function askToRemove(index: number, button: HTMLButtonElement) {
+        if (!canRemove || form.pending) {
+            return;
+        }
+        const { role, phrase } = rows[index];
+        if (role.trim() === "" && phrase.trim() === "") {
+            removeRole(index);
+            return;
+        }
+        askedFromRef.current = button;
+        const songs = labelSets === null ? null : songsWithRole(labelSets, role);
+        setRemoval({ index, question: removeRoleQuestion(role, songs) });
+    }
+
     function removeRole(index: number) {
         if (canRemove && form.replaceValues((current) => removeCreditRow(current, index))) {
+            setRowKeys((keys) => keys.filter((_, place) => place !== index));
             const left = rows.length - 1;
             focusRef.current = roleInputId(Math.min(index, left - 1));
             setAnnouncement(`Removed role ${index + 1}. ${left} roles left.`);
@@ -288,6 +336,7 @@ export default function CreditsForm({ creditRoles, creditPhrases, labelSets }: C
             target < rows.length &&
             form.replaceValues((current) => moveCreditRow(current, index, by))
         ) {
+            setRowKeys((keys) => moveItem(keys, keys[index], by < 0 ? "up" : "down"));
             focusRef.current = by < 0 ? upButtonId(target) : downButtonId(target);
             setAnnouncement(
                 `Moved ${rows[index].role.trim() || `role ${index + 1}`} to position ${target + 1}.`
@@ -296,135 +345,162 @@ export default function CreditsForm({ creditRoles, creditPhrases, labelSets }: C
     }
 
     return (
-        <form onSubmit={form.onSubmit} className="space-y-5">
-            {/* First, since the form spaces out everything but its last child. */}
-            <p role="status" className="sr-only">
-                {announcement}
-            </p>
-            <fieldset
-                aria-describedby={rolesError ? "credit-roles-error" : undefined}
-                className="min-w-0 space-y-3"
-            >
-                <legend className="sr-only">Roles, in print order</legend>
-                <div
-                    // Each field says its column and its role itself.
-                    aria-hidden="true"
-                    className={`${COLUMNS_CLASS} text-sm font-medium text-gray-700 dark:text-gray-300`}
+        <>
+            <form onSubmit={form.onSubmit} className="space-y-5">
+                {/* First, since the form spaces out everything but its last child. */}
+                <p role="status" className="sr-only">
+                    {announcement}
+                </p>
+                <fieldset
+                    aria-describedby={rolesError ? "credit-roles-error" : undefined}
+                    className="min-w-0 space-y-3"
                 >
-                    <span>Role</span>
-                    <span>Printed as</span>
-                </div>
-                <ul role="list" className="space-y-3 sm:space-y-2">
-                    {rows.map((row, index) => {
-                        const roleField = creditRoleField(index);
-                        const phraseField = creditPhraseField(index);
-                        const legend = creditRoleLegend(index);
-                        return (
-                            <li key={index} className={COLUMNS_CLASS}>
-                                <RoleField
-                                    id={roleInputId(index)}
-                                    name={roleField}
-                                    label={legend}
-                                    value={row.role}
-                                    onChange={(value) => form.setValue(roleField, value)}
-                                    error={fieldErrorOf(state, roleField)}
-                                    readOnly={form.pending}
-                                />
-                                <RoleField
-                                    id={`credit-phrase-${index}`}
-                                    name={phraseField}
-                                    label={`${legend}, printed as`}
-                                    placeholder={creditPhrasePlaceholder(row.role)}
-                                    value={row.phrase}
-                                    onChange={(value) => form.setValue(phraseField, value)}
-                                    error={fieldErrorOf(state, phraseField)}
-                                    readOnly={form.pending}
-                                />
-                                <div className="col-span-2 flex items-start justify-end gap-1 sm:col-span-1 sm:pt-[3px]">
-                                    <MoveButtons
-                                        name={`role ${index + 1}`}
-                                        upId={upButtonId(index)}
-                                        downId={downButtonId(index)}
-                                        first={index === 0}
-                                        last={index === rows.length - 1}
-                                        pending={form.pending}
-                                        onMove={(direction) => moveRole(index, direction === "up" ? -1 : 1)}
+                    <legend className="sr-only">Roles, in print order</legend>
+                    <div
+                        // Each field says its column and its role itself.
+                        aria-hidden="true"
+                        className={`${COLUMNS_CLASS} text-sm font-medium text-gray-700 dark:text-gray-300`}
+                    >
+                        <span>Role</span>
+                        <span>Printed as</span>
+                    </div>
+                    <ul ref={listRef} role="list" className="space-y-3 sm:space-y-2">
+                        {rows.map((row, index) => {
+                            const roleField = creditRoleField(index);
+                            const phraseField = creditPhraseField(index);
+                            const legend = creditRoleLegend(index);
+                            return (
+                                <li key={rowKeys[index]} className={ROW_CLASS}>
+                                    <RoleField
+                                        id={roleInputId(index)}
+                                        name={roleField}
+                                        label={legend}
+                                        value={row.role}
+                                        onChange={(value) => form.setValue(roleField, value)}
+                                        error={fieldErrorOf(state, roleField)}
+                                        readOnly={form.pending}
                                     />
-                                    <button
-                                        type="button"
-                                        onClick={() => removeRole(index)}
-                                        aria-disabled={!canRemove || form.pending}
-                                        aria-label={`Remove role ${index + 1}`}
-                                        aria-describedby={canRemove ? undefined : "credit-roles-limit"}
-                                        className={ICON_BUTTON_CLASS}
-                                    >
-                                        <CrossIcon />
-                                    </button>
-                                </div>
-                            </li>
-                        );
-                    })}
-                </ul>
-                <div className={`${COLUMNS_CLASS} border-t border-gray-200 pt-3 dark:border-gray-700`}>
-                    <p className="min-w-0 break-words pt-2 text-sm text-gray-900 dark:text-gray-100">
-                        {pairLabel}
-                    </p>
-                    <RoleField
-                        id="credit-pair-phrase"
-                        name={CREDIT_PAIR_PHRASE_FIELD}
-                        label={`${pairLabel} by the same people, printed as`}
-                        placeholder={creditPairPhrasePlaceholder(firstRole, secondRole)}
-                        value={values[CREDIT_PAIR_PHRASE_FIELD] ?? ""}
-                        onChange={(value) => form.setValue(CREDIT_PAIR_PHRASE_FIELD, value)}
-                        error={fieldErrorOf(state, CREDIT_PAIR_PHRASE_FIELD)}
-                        readOnly={form.pending}
-                    />
-                </div>
-                <FieldErrorText id="credit-roles-error" error={rolesError} />
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                    <RoleField
+                                        id={`credit-phrase-${index}`}
+                                        name={phraseField}
+                                        label={`${legend}, printed as`}
+                                        placeholder={creditPhrasePlaceholder(row.role)}
+                                        value={row.phrase}
+                                        onChange={(value) => form.setValue(phraseField, value)}
+                                        error={fieldErrorOf(state, phraseField)}
+                                        readOnly={form.pending}
+                                    />
+                                    <div className="col-span-2 flex items-start justify-end gap-1 sm:col-span-1 sm:pt-[3px]">
+                                        <MoveButtons
+                                            name={`role ${index + 1}`}
+                                            upId={upButtonId(index)}
+                                            downId={downButtonId(index)}
+                                            first={index === 0}
+                                            last={index === rows.length - 1}
+                                            pending={form.pending}
+                                            onMove={(direction) => moveRole(index, direction === "up" ? -1 : 1)}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={(event) => askToRemove(index, event.currentTarget)}
+                                            aria-disabled={!canRemove || form.pending}
+                                            aria-label={`Remove role ${index + 1}`}
+                                            aria-describedby={canRemove ? undefined : "credit-roles-limit"}
+                                            className={ICON_BUTTON_CLASS}
+                                        >
+                                            <CrossIcon />
+                                        </button>
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    <div className={`${COLUMNS_CLASS} border-t border-gray-200 pt-3 dark:border-gray-700`}>
+                        <p className="min-w-0 break-words pt-2 text-sm text-gray-900 dark:text-gray-100">
+                            {pairLabel}
+                        </p>
+                        <RoleField
+                            id="credit-pair-phrase"
+                            name={CREDIT_PAIR_PHRASE_FIELD}
+                            label={`${pairLabel} by the same people, printed as`}
+                            placeholder={creditPairPhrasePlaceholder(roles)}
+                            value={values[CREDIT_PAIR_PHRASE_FIELD] ?? ""}
+                            onChange={(value) => form.setValue(CREDIT_PAIR_PHRASE_FIELD, value)}
+                            error={fieldErrorOf(state, CREDIT_PAIR_PHRASE_FIELD)}
+                            readOnly={form.pending}
+                        />
+                    </div>
+                    <FieldErrorText id="credit-roles-error" error={rolesError} />
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <button
+                            type="button"
+                            onClick={addRole}
+                            aria-disabled={!canAdd || form.pending}
+                            aria-describedby={canAdd ? undefined : "credit-roles-limit"}
+                            className={ADD_BUTTON_CLASS}
+                        >
+                            Add role
+                        </button>
+                        {limitHint !== "" && (
+                            <p id="credit-roles-limit" className={HINT_CLASS}>
+                                {limitHint}
+                            </p>
+                        )}
+                    </div>
+                </fieldset>
+                {preview && (
+                    <dl className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 ${HINT_CLASS}`}>
+                        <dt>Different people</dt>
+                        <dd>
+                            <PreviewSample>{preview.apart}</PreviewSample>
+                        </dd>
+                        <dt>Same person</dt>
+                        <dd>
+                            <PreviewSample>{preview.together}</PreviewSample>
+                        </dd>
+                    </dl>
+                )}
+                <RolesImpactNotice
+                    impact={impact}
+                    unknown={labelSets === null}
+                    confirmed={impact.songs > 0 && confirmedKey === impactKey}
+                    onConfirmedChange={(confirmed) => {
+                        if (!form.pending) {
+                            setConfirmedKey(confirmed ? impactKey : null);
+                        }
+                    }}
+                    error={fieldErrorOf(state, CREDIT_ROLES_CONFIRM_FIELD)}
+                    pending={form.pending}
+                />
+                <SettingsRowsFooter>
+                    <SettingsFormFooter form={form} saveLabel="Save credit roles" />
+                </SettingsRowsFooter>
+            </form>
+            <Dialog
+                open={removal !== null}
+                onClose={() => setRemoval(null)}
+                title={removal?.question.title ?? ""}
+                description={removal?.question.description}
+                returnFocusRef={askedFromRef}
+            >
+                <div className="flex flex-wrap justify-end gap-3">
+                    <button type="button" onClick={() => setRemoval(null)} className={buttonClasses("secondary")}>
+                        Cancel
+                    </button>
                     <button
                         type="button"
-                        onClick={addRole}
-                        aria-disabled={!canAdd || form.pending}
-                        aria-describedby={canAdd ? undefined : "credit-roles-limit"}
-                        className={ADD_BUTTON_CLASS}
+                        onClick={() => {
+                            if (removal) {
+                                removeRole(removal.index);
+                                setRemoval(null);
+                            }
+                        }}
+                        className={buttonClasses("danger")}
                     >
-                        Add role
+                        Remove
                     </button>
-                    {limitHint !== "" && (
-                        <p id="credit-roles-limit" className={HINT_CLASS}>
-                            {limitHint}
-                        </p>
-                    )}
                 </div>
-            </fieldset>
-            {preview && (
-                <dl className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 ${HINT_CLASS}`}>
-                    <dt>Different people</dt>
-                    <dd>
-                        <PreviewSample>{preview.apart}</PreviewSample>
-                    </dd>
-                    <dt>Same person</dt>
-                    <dd>
-                        <PreviewSample>{preview.together}</PreviewSample>
-                    </dd>
-                </dl>
-            )}
-            <RolesImpactNotice
-                impact={impact}
-                unknown={labelSets === null}
-                confirmed={impact.songs > 0 && confirmedKey === impactKey}
-                onConfirmedChange={(confirmed) => {
-                    if (!form.pending) {
-                        setConfirmedKey(confirmed ? impactKey : null);
-                    }
-                }}
-                error={fieldErrorOf(state, CREDIT_ROLES_CONFIRM_FIELD)}
-                pending={form.pending}
-            />
-            <SettingsRowsFooter>
-                <SettingsFormFooter form={form} saveLabel="Save credit roles" />
-            </SettingsRowsFooter>
-        </form>
+            </Dialog>
+        </>
     );
 }

@@ -1,12 +1,10 @@
 import type { Route } from "next";
 import { formatCopyrightText } from "./copyright";
 import { CREDIT_ROLES_MIN } from "./creditRows";
-import { renderCreditLine } from "./credits";
+import { creditPairPlaces, creditPairRoles, renderCreditLine } from "./credits";
 // Types only: the module itself is server-only.
 import type { SyncRun } from "./db/syncRuns";
 import type { ServiceType } from "./domain";
-import { formatPlanEmailSubject } from "./planEmail";
-import { recipientCount } from "./planEmailText";
 import { describeRepeatWarning } from "./repeatWarnings";
 import { routes } from "./routes";
 import { formatScheduleNumbers, type ScheduleEntry } from "./serviceSchedule";
@@ -16,13 +14,11 @@ import {
     defaultScheduleHeaderLabel,
     parseCreditPhrase,
     parseCreditRole,
-    parseEmailAddress,
     parseSetting,
     type ScheduleHeaderLabels,
     type SettingIssue,
     type SettingKey,
 } from "./settings";
-import { splitRecipients } from "./settingsForms";
 
 /**
  * The Settings pages' words: the previews of what a setting makes, what a
@@ -42,7 +38,6 @@ export const SETTINGS_CARD_TITLES = {
     copyright: "CCLI license",
     scheduleText: "Schedule text",
     credits: "Credit roles",
-    email: "Plan email",
     repeatWarnings: "Repeat warnings",
     newSongCredits: "New songs",
     shepherds: "Shepherd's Message",
@@ -76,16 +71,6 @@ export const SETTING_DESCRIPTIONS: Readonly<
         label: "Credit phrases",
         card: SETTINGS_CARD_TITLES.credits,
         href: routes.settings(),
-    },
-    emailRecipients: {
-        label: "Email recipients",
-        card: SETTINGS_CARD_TITLES.email,
-        href: routes.settingsEmail(),
-    },
-    emailSubjectTemplate: {
-        label: "Email subject",
-        card: SETTINGS_CARD_TITLES.email,
-        href: routes.settingsEmail(),
     },
     repeatWarningWeeks: {
         label: "Repeat warning window",
@@ -123,8 +108,6 @@ function defaultInWords(key: SettingKey): string {
             return Object.entries(DEFAULT_SETTINGS.creditPhrases)
                 .map(([role, phrase]) => `${role}: "${phrase}"`)
                 .join(", ");
-        case "emailRecipients":
-            return "no recipients";
         case "repeatWarningWeeks":
             return `${DEFAULT_SETTINGS.repeatWarningWeeks} weeks`;
         case "creditAutoLabelSince":
@@ -283,9 +266,9 @@ export const SERVICE_TYPES_UNAVAILABLE_TEXT =
 /** What the Schedule text card says when Planning Center has no service types. */
 export const NO_SERVICE_TYPES_TEXT = "Planning Center has no service types.";
 
-/** What each credit role's fieldset is called: the first two are the words' and the music's. */
+/** What the row at `index` of the credit roles is called, for a screen reader. */
 export function creditRoleLegend(index: number): string {
-    return index === 0 ? "Role 1 (the words)" : index === 1 ? "Role 2 (the music)" : `Role ${index + 1}`;
+    return `Role ${index + 1}`;
 }
 
 /** What a blank phrase prints, shown in its field: "Words by". Nothing for a role with no name yet. */
@@ -294,18 +277,21 @@ export function creditPhrasePlaceholder(role: string): string {
     return name === "" ? "" : `${name} by`;
 }
 
-/** What a blank phrase for the first two roles together prints, shown in its field: "Words and Music by". */
-export function creditPairPhrasePlaceholder(firstRole: string, secondRole: string): string {
-    const [first, second] = [firstRole.trim(), secondRole.trim()];
+/** What a blank phrase for words and music together prints, shown in its field: "Words and Music by". */
+export function creditPairPhrasePlaceholder(roles: readonly string[]): string {
+    const [first, second] = creditPairRoles(roles).map((role) => role.trim());
     return first === "" || second === "" ? "" : `${first} and ${second} by`;
 }
 
 /**
- * What the row for the first two roles together is called: "Words & Music",
- * as Planning Center's author names both. A role with no name yet is its place.
+ * What the row for words and music together is called, whatever roles are
+ * listed between them: "Words & Music", as Planning Center's author names
+ * both. A role with no name yet is its place.
  */
-export function creditPairLabel(firstRole: string, secondRole: string): string {
-    return `${firstRole.trim() || "Role 1"} & ${secondRole.trim() || "Role 2"}`;
+export function creditPairLabel(roles: readonly string[]): string {
+    return creditPairPlaces(roles)
+        .map((place) => roles[place]?.trim() || creditRoleLegend(place))
+        .join(" & ");
 }
 
 /** Why a role cannot be added, or removed, when there are `count`; "" when both can be. */
@@ -332,8 +318,8 @@ export interface CreditPreview {
 
 /**
  * The credit line the copyright text prints with these rows (the role and
- * the phrase typed for each, in order) and the phrase for the first two
- * roles together, as the form holds them: the text itself, from the credits'
+ * the phrase typed for each, in order) and the phrase for words and music
+ * together, as the form holds them: the text itself, from the credits'
  * own function (`renderCreditLine`), so the preview cannot drift from it. A
  * role that is not one the setting takes, or is listed twice, is left out,
  * and so is a phrase that is blank or not one the setting takes (the text
@@ -361,9 +347,10 @@ export function previewCreditLines(
     if (roles.length < 2) {
         return null;
     }
+    const both = creditPairRoles(roles);
     const pair = parseCreditPhrase(pairPhrase);
     if (pair.ok) {
-        phrases[`${roles[0]} & ${roles[1]}`] = pair.value;
+        phrases[both.join(" & ")] = pair.value;
     }
     return {
         apart: renderCreditLine(
@@ -374,10 +361,7 @@ export function previewCreditLines(
             phrases
         ),
         together: renderCreditLine(
-            [
-                { role: roles[0], names: [SAMPLE_SAME_PERSON] },
-                { role: roles[1], names: [SAMPLE_SAME_PERSON] },
-            ],
+            both.map((role) => ({ role, names: [SAMPLE_SAME_PERSON] })),
             phrases
         ),
     };
@@ -432,58 +416,6 @@ export function describeRederivedCredits(counts: RederivedCreditCounts): string 
         );
     }
     return `Saved. Read the credits of ${songCount(counts.songs)} again: ${listedParts(parts)}.`;
-}
-
-/** What the subject field explains: its two placeholders. */
-export const EMAIL_SUBJECT_HINT = "{date} and {service} come from the plan.";
-
-/** What the recipients field explains: how to list them. */
-export const EMAIL_RECIPIENTS_HINT = "One address on each line.";
-
-/** The plan a subject preview is for. */
-const SAMPLE_PLAN = { dates: "October 4, 2026", sortDate: "2026-10-04T11:00:00Z" } as const;
-const SAMPLE_SERVICE_TYPE = { name: "Sunday Morning" } as const;
-
-/**
- * The subject of a plan's email with this template, for a sample plan
- * (`SAMPLE_PLAN`): "Songs for 10/4/26 · Sunday Morning", from the email's
- * own function (`formatPlanEmailSubject`). Null when `template` is not one
- * the setting accepts (blank, too long, an unknown placeholder), so there is
- * nothing to show.
- */
-export function previewEmailSubject(template: string): string | null {
-    const parsed = parseSetting("emailSubjectTemplate", template);
-    return parsed.ok ? formatPlanEmailSubject(parsed.value, SAMPLE_PLAN, SAMPLE_SERVICE_TYPE) : null;
-}
-
-/** What the recipients field says under it while nothing is typed. */
-export const NO_RECIPIENTS_PREVIEW = "No recipients yet, so nothing is sent.";
-
-/** The most entries a preview names. */
-const NAMED_ENTRIES_MAX = 3;
-
-/**
- * What the recipients typed come to, as they are typed: how many people the
- * email goes to, or which entries are not email addresses, or what is wrong
- * with the list (an address twice, too many). Said quietly under the field:
- * the save marks the field.
- */
-export function previewRecipients(text: string): string {
-    const entries = splitRecipients(text);
-    if (entries.length === 0) {
-        return NO_RECIPIENTS_PREVIEW;
-    }
-    const refused = entries.filter((entry) => !parseEmailAddress(entry).ok);
-    if (refused.length > 0) {
-        const named = refused
-            .slice(0, NAMED_ENTRIES_MAX)
-            .map((entry) => JSON.stringify(entry.length > 40 ? `${entry.slice(0, 40)}…` : entry));
-        const more =
-            refused.length > NAMED_ENTRIES_MAX ? ` and ${refused.length - NAMED_ENTRIES_MAX} more` : "";
-        return `Not an email address: ${named.join(", ")}${more}.`;
-    }
-    const parsed = parseSetting("emailRecipients", entries);
-    return parsed.ok ? recipientCount(entries.length) : parsed.message;
 }
 
 /** How a background run stands, for a status line: a colour's tone, the words that say the same, and the time. */

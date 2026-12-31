@@ -1,7 +1,7 @@
 /**
- * What the plan page's dialogs (Email this plan, Reorder items) share: the
- * look of their links, the header's button that opens Email this plan, the
- * row of buttons along the bottom, and the line that takes focus when an
+ * What the plan page's dialogs (Send to Shepherd's Message, Reorder items)
+ * share: the look of their links, the header's button that sends the music,
+ * the row of buttons along the bottom, and the line that takes focus when an
  * action answers.
  * Their buttons take their look from `ui/buttonClasses`, as every solid
  * button does.

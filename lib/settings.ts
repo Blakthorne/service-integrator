@@ -44,8 +44,10 @@ export interface AppSettings {
      * The roles a song's credits name, in the order they are written and
      * printed: the labels of the credits convention in Planning Center's
      * author field (`Words: Isaac Watts; Music: Lowell Mason`), matched
-     * without regard to case. The first two are the words' and the music's:
-     * an author with no labels is read as naming those two.
+     * without regard to case. "Words" and "Music" are the words' and the
+     * music's wherever they stand, and an author with no labels is read as
+     * naming those two; under other names they are the first two (see
+     * `creditPairRoles`).
      */
     creditRoles: readonly string[];
     /**
@@ -55,13 +57,6 @@ export interface AppSettings {
      * "<role> and <role> by".
      */
     creditPhrases: CreditPhrases;
-    /** The addresses a plan's email goes to; none until some are saved. */
-    emailRecipients: readonly string[];
-    /**
-     * A plan email's subject. `{date}` becomes the plan's date and
-     * `{service}` its service type's name (see `EMAIL_SUBJECT_PLACEHOLDERS`).
-     */
-    emailSubjectTemplate: string;
     /**
      * A plan's song item warns when its song was sung in a past plan within
      * this many weeks ("Sung Sep 20 (2 weeks ago)"): a whole number from 0
@@ -114,8 +109,6 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
         "Arr.": "Arr. by",
         "Trans.": "Trans. by",
     }),
-    emailRecipients: Object.freeze([]),
-    emailSubjectTemplate: "Songs for {date} · {service}",
     repeatWarningWeeks: 6,
     creditAutoLabelSince: null,
     shepherdsField: null,
@@ -147,24 +140,12 @@ export const CREDIT_ROLES_MAX = 12;
 export const CREDIT_PHRASE_MAX_LENGTH = 40;
 /** The most credit phrases taken: one for each role and for each pair of roles next to each other. */
 export const CREDIT_PHRASES_MAX = 2 * CREDIT_ROLES_MAX - 1;
-/** The most email recipients taken. */
-export const EMAIL_RECIPIENTS_MAX = 25;
-/** The longest email address taken (RFC 5321's limit on a forward path). */
-export const EMAIL_ADDRESS_MAX_LENGTH = 254;
-/** The longest email subject template taken. */
-export const EMAIL_SUBJECT_MAX_LENGTH = 150;
 /** The most weeks the repeat warning looks back: a year. */
 export const REPEAT_WARNING_WEEKS_MAX = 52;
 /** The most services in Shepherd's Message one service type's plans go to. */
 export const SHEPHERDS_SERVICES_MAX = 2;
 /** The longest id or name kept of something in Shepherd's Message. */
 const SHEPHERDS_REF_MAX_LENGTH = 200;
-
-/**
- * The placeholders a plan email's subject may hold, as `{name}`: the plan's
- * date and its service type's name.
- */
-export const EMAIL_SUBJECT_PLACEHOLDERS = ["date", "service"] as const;
 
 /** A Planning Center id, as `parsePcoId` (server-only) accepts it. */
 const PCO_ID_PATTERN = /^[1-9][0-9]{0,19}$/;
@@ -397,97 +378,6 @@ function parseCreditPhrases(value: unknown): SettingParse<CreditPhrases> {
 }
 
 /**
- * A plain email address, local@domain.tld, and nothing a mail library could
- * read as more. The local part is dot-separated runs of ASCII letters,
- * digits and ! # $ % & ' * + = ? ^ _ { | } ~ - (RFC 5322's atoms, less / and
- * the backquote); the domain is two or more dot-separated labels of
- * letters, digits and inner hyphens. So no whitespace, quote, comma,
- * semicolon, colon (nodemailer reads "team:x@y.org" as a group named
- * "team"), angle bracket, parenthesis, square bracket or backslash, no
- * leading, trailing or doubled dot, and no letter outside ASCII.
- */
-const EMAIL_ADDRESS =
-    /^[A-Za-z0-9!#$%&'*+=?^_{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+=?^_{|}~-]+)*@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
-
-/** One recipient: an address `EMAIL_ADDRESS` matches, trimmed, at most `EMAIL_ADDRESS_MAX_LENGTH` characters. */
-export function parseEmailAddress(value: unknown): SettingParse<string> {
-    if (typeof value !== "string") {
-        return refuse("An email address must be text.");
-    }
-    const text = value.trim();
-    if (text === "") {
-        return refuse("An email address cannot be blank.");
-    }
-    if (
-        text.length > EMAIL_ADDRESS_MAX_LENGTH ||
-        hasControlCharacter(text) ||
-        !EMAIL_ADDRESS.test(text)
-    ) {
-        return refuse(`${quoted(text)} is not an email address, such as name@example.org.`);
-    }
-    return { ok: true, value: text };
-}
-
-/**
- * The recipients: a list of at most `EMAIL_RECIPIENTS_MAX` addresses, each
- * one `parseEmailAddress` takes, none listed twice (without regard to case).
- * An empty list is fine: no email is sent until there are recipients.
- */
-function parseEmailRecipients(value: unknown): SettingParse<readonly string[]> {
-    if (!Array.isArray(value)) {
-        return refuse("The recipients must be a list of email addresses.");
-    }
-    if (value.length > EMAIL_RECIPIENTS_MAX) {
-        return refuse(`List at most ${EMAIL_RECIPIENTS_MAX} recipients.`);
-    }
-    const recipients: string[] = [];
-    const seen = new Set<string>();
-    for (const item of value) {
-        const parsed = parseEmailAddress(item);
-        if (!parsed.ok) {
-            return parsed;
-        }
-        const key = parsed.value.toLowerCase();
-        if (seen.has(key)) {
-            return refuse(`${quoted(parsed.value)} is listed twice.`);
-        }
-        seen.add(key);
-        recipients.push(parsed.value);
-    }
-    return { ok: true, value: recipients };
-}
-
-/**
- * A plan email's subject: trimmed, not blank, on one line, at most
- * `EMAIL_SUBJECT_MAX_LENGTH` characters, and every `{name}` in it one of
- * `EMAIL_SUBJECT_PLACEHOLDERS`.
- */
-function parseEmailSubjectTemplate(value: unknown): SettingParse<string> {
-    if (typeof value !== "string") {
-        return refuse("The subject must be text.");
-    }
-    const text = value.trim();
-    if (text === "") {
-        return refuse("Enter the subject, such as Songs for {date} · {service}.");
-    }
-    if (hasControlCharacter(text)) {
-        return refuse("The subject must be on one line.");
-    }
-    if (text.length > EMAIL_SUBJECT_MAX_LENGTH) {
-        return refuse(`The subject is at most ${EMAIL_SUBJECT_MAX_LENGTH} characters.`);
-    }
-    const known: readonly string[] = EMAIL_SUBJECT_PLACEHOLDERS;
-    for (const [placeholder, name] of text.matchAll(/\{([^{}]*)\}/g)) {
-        if (!known.includes(name)) {
-            return refuse(
-                `${quoted(placeholder)} is not a placeholder the subject can hold: use {date} or {service}.`
-            );
-        }
-    }
-    return { ok: true, value: text };
-}
-
-/**
  * The repeat warning's window in weeks: a whole number from 0 (no warnings)
  * to `REPEAT_WARNING_WEEKS_MAX`, given as a number (what is stored) or as the
  * digits a form posts, which may have spaces around them.
@@ -596,14 +486,6 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<AppSettin
     creditPhrases: {
         defaultValue: DEFAULT_SETTINGS.creditPhrases,
         parse: parseCreditPhrases,
-    },
-    emailRecipients: {
-        defaultValue: DEFAULT_SETTINGS.emailRecipients,
-        parse: parseEmailRecipients,
-    },
-    emailSubjectTemplate: {
-        defaultValue: DEFAULT_SETTINGS.emailSubjectTemplate,
-        parse: parseEmailSubjectTemplate,
     },
     repeatWarningWeeks: {
         defaultValue: DEFAULT_SETTINGS.repeatWarningWeeks,
@@ -746,9 +628,6 @@ export type CreditSettings = Pick<AppSettings, "creditRoles" | "creditPhrases">;
 
 /** What labelling new songs' authors automatically follows of the settings. */
 export type AutoCreditLabelSettings = CreditSettings & Pick<AppSettings, "creditAutoLabelSince">;
-
-/** What a plan's email follows of the settings. */
-export type EmailSettings = Pick<AppSettings, "emailRecipients" | "emailSubjectTemplate">;
 
 /**
  * The settings a plan's pages follow, resolved for the plan's service type.

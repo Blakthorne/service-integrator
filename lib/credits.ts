@@ -179,9 +179,43 @@ interface LegacyPhrases {
     both: string;
 }
 
-/** The first two roles: the words' and the music's ("Words" and "Music" when there are fewer). */
-function wordsAndMusicRoles(roles: readonly string[]): [string, string] {
-    return [roles[0] ?? "Words", roles[1] ?? "Music"];
+/**
+ * Where the words' role and the music's stand in `roles`: the ones called
+ * "Words" and "Music" (in any case), wherever they are, so the order the
+ * roles are printed in never decides who wrote the music. One that goes by
+ * another name ("Lyrics", "Tune") is the first role that is not the other,
+ * which with neither name in the list makes them the first two.
+ */
+function wordsAndMusicPlaces(roles: readonly string[]): { words: number; music: number } {
+    const named = (name: string) => roles.findIndex((role) => labelKey(role) === name);
+    const firstBut = (place: number) => (place === 0 ? 1 : 0);
+    const music = named("music");
+    const words = named("words");
+    const wordsPlace = words === -1 ? firstBut(music) : words;
+    return { words: wordsPlace, music: music === -1 ? firstBut(wordsPlace) : music };
+}
+
+/** The words' role and the music's ("Words" and "Music" when `roles` has too few). */
+function wordsAndMusicRoles(roles: readonly string[]): { words: string; music: string } {
+    const places = wordsAndMusicPlaces(roles);
+    return { words: roles[places.words] ?? "Words", music: roles[places.music] ?? "Music" };
+}
+
+/** Where the words' role and the music's stand in `roles`, the first of them first. */
+export function creditPairPlaces(roles: readonly string[]): [number, number] {
+    const { words, music } = wordsAndMusicPlaces(roles);
+    return words < music ? [words, music] : [music, words];
+}
+
+/**
+ * The words' role and the music's, in the order `roles` lists them, which is
+ * how an author names both at once ("Words & Music") and how the phrase for
+ * the two together is kept (`phraseFor`).
+ */
+export function creditPairRoles(roles: readonly string[]): [string, string] {
+    const { words, music } = wordsAndMusicRoles(roles);
+    const places = wordsAndMusicPlaces(roles);
+    return places.words < places.music ? [words, music] : [music, words];
 }
 
 /** Names, each once, in order, leaving out empty ones. */
@@ -190,14 +224,15 @@ function namesOf(names: readonly string[]): string[] {
 }
 
 /**
- * An author with no labels as credits: what the legacy reading says of it,
- * the words' credit under the first role and the music's under the second.
+ * An author with no labels as credits, in the order of `roles`: what the
+ * legacy reading says of it, under the words' role and the music's
+ * (`wordsAndMusicPlaces`).
  * Who the copyright text calls "Unknown" is credited to nobody, and a music
  * part it prints as the words' author is credited to them.
  */
 function legacyCredits(author: string, roles: readonly string[]): Credit[] {
     const reading = readLegacyAuthor(author);
-    const [wordsRole, musicRole] = wordsAndMusicRoles(roles);
+    const { words: wordsRole, music: musicRole } = wordsAndMusicRoles(roles);
     let words: string[];
     let music: string[];
     switch (reading.kind) {
@@ -214,10 +249,11 @@ function legacyCredits(author: string, roles: readonly string[]): Credit[] {
             music = namesOf([reading.music || reading.words]);
             break;
     }
-    return [
-        ...(words.length > 0 ? [{ role: wordsRole, names: words }] : []),
-        ...(music.length > 0 ? [{ role: musicRole, names: [...music] }] : []),
-    ];
+    const credits = [
+        { role: wordsRole, names: words },
+        { role: musicRole, names: [...music] },
+    ].filter(({ names }) => names.length > 0);
+    return creditPairRoles(roles)[0] === wordsRole ? credits : credits.reverse();
 }
 
 /**
@@ -426,13 +462,13 @@ export function renderCreditLine(credits: readonly Credit[], phrases: CreditPhra
         .join(" ");
 }
 
-/** The phrases the legacy line prints, for the first two roles. */
+/** The phrases the legacy line prints, for the words' role and the music's. */
 function legacyPhrases({ creditRoles, creditPhrases }: CreditSettings): LegacyPhrases {
-    const [words, music] = wordsAndMusicRoles(creditRoles);
+    const { words, music } = wordsAndMusicRoles(creditRoles);
     return {
         words: phraseFor([words], creditPhrases),
         music: phraseFor([music], creditPhrases),
-        both: phraseFor([words, music], creditPhrases),
+        both: phraseFor(creditPairRoles(creditRoles), creditPhrases),
     };
 }
 
@@ -443,7 +479,7 @@ function legacyPhrases({ creditRoles, creditPhrases }: CreditSettings): LegacyPh
  * "Unknown", and so is an empty words' part, while an empty music part is
  * the words' author; the two comma-separated words' authors are joined
  * with " and " even when one is empty. The phrases are the settings' for
- * the first two roles and for both, which by default print exactly what
+ * the words' role, the music's and both, which by default print exactly what
  * the text always printed: "Words by", "Music by", "Words and Music by".
  */
 export function renderLegacyCreditLine(author: string, settings: CreditSettings): string {

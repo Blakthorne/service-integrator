@@ -4,7 +4,7 @@ import {
     creditPhraseField,
     creditRoleField,
 } from "./creditRows";
-import { phraseFor } from "./credits";
+import { creditPairRoles, phraseFor } from "./credits";
 import {
     readOptionalPositiveInteger,
     readValues,
@@ -15,7 +15,6 @@ import {
 import {
     parseCreditPhrase,
     parseCreditRole,
-    parseEmailAddress,
     parseHeaderLabel,
     parseSetting,
     type ScheduleHeaderLabels,
@@ -47,7 +46,7 @@ export const NUMBER_SEPARATOR_FIELD = "numberSeparator" satisfies SettingKey;
 /**
  * The Credits form's fields: a role and a phrase for each row
  * (`creditRoleField`, `creditPhraseField`: lib/creditRows.ts), and the
- * phrase for the first two roles held by the same people. Errors about the
+ * phrase for the words' role and the music's held by the same people. Errors about the
  * list of roles as a whole (too few, too many) are marked on
  * `CREDIT_ROLES_FIELD`, which no input has: the form shows it under the list.
  */
@@ -63,10 +62,6 @@ export const CREDIT_PHRASES_FIELD = "creditPhrases" satisfies SettingKey;
  * it. It holds no setting, so it is not one of the form's values.
  */
 export const CREDIT_ROLES_CONFIRM_FIELD = "creditRolesConfirmed";
-
-/** The Email form's fields, each named for the setting it holds. */
-export const EMAIL_RECIPIENTS_FIELD = "emailRecipients" satisfies SettingKey;
-export const EMAIL_SUBJECT_FIELD = "emailSubjectTemplate" satisfies SettingKey;
 
 /** The Repeat warnings form's field, named for the setting it holds. */
 export const REPEAT_WARNING_WEEKS_FIELD = "repeatWarningWeeks" satisfies SettingKey;
@@ -287,7 +282,8 @@ interface ReadRow {
 
 /**
  * The Credits form: a role and a phrase for each row, in the order they
- * stand, and the phrase for the first two roles held by the same people.
+ * stand, and the phrase for the words' role and the music's held by the same
+ * people.
  *
  * - **Every field is checked on its own**, with the registry's parsers, so
  *   the refusal marks the field: a role that is blank, too long or has a
@@ -297,7 +293,7 @@ interface ReadRow {
  * - **A blank phrase is no phrase of its own**: the copyright text prints
  *   "<role> by" for it, so it is not saved, and the form shows that text.
  * - **What is saved replaces every phrase.** Only a phrase for each role and
- *   the one for the first two roles are edited here, so a phrase saved
+ *   the one for words and music together are edited here, so a phrase saved
  *   under a role that was renamed or removed goes with it.
  * - `shown` holds each field as the form shows it after the save: the role
  *   trimmed and each phrase as the text prints it (a blank one filled in).
@@ -355,7 +351,7 @@ export function readCreditsForm(formData: FormData): SettingsFormRead {
         }
     });
     if (pair.value !== null) {
-        typed[`${roles[0]} & ${roles[1]}`] = pair.value;
+        typed[creditPairRoles(roles).join(" & ")] = pair.value;
     }
     const phrases = parseSetting("creditPhrases", typed);
     if (!phrases.ok) {
@@ -368,7 +364,7 @@ export function readCreditsForm(formData: FormData): SettingsFormRead {
         into.shown[creditRoleField(index)] = roles[i];
         into.shown[creditPhraseField(index)] = phraseFor([roles[i]], phrases.value);
     });
-    into.shown[CREDIT_PAIR_PHRASE_FIELD] = phraseFor([roles[0], roles[1]], phrases.value);
+    into.shown[CREDIT_PAIR_PHRASE_FIELD] = phraseFor(creditPairRoles(roles), phrases.value);
     return finish(into, posted);
 }
 
@@ -394,65 +390,6 @@ export function creditRolesOf(read: SettingsFormRead): readonly string[] | null 
 export function readCreditRolesConfirmation(formData: FormData): number | null {
     const confirmed = readOptionalPositiveInteger(formData, CREDIT_ROLES_CONFIRM_FIELD);
     return confirmed.ok ? confirmed.value : null;
-}
-
-/** What separates the recipients typed in the Email form: a line break, a comma or a semicolon. */
-const RECIPIENT_SEPARATORS = /[\n\r,;]+/;
-
-/** The entries of the recipients field: split at line breaks, commas and semicolons, trimmed, with the blank ones left out. */
-export function splitRecipients(text: string): string[] {
-    return text
-        .split(RECIPIENT_SEPARATORS)
-        .map((entry) => entry.trim())
-        .filter((entry) => entry !== "");
-}
-
-/** The most entries named in a message about entries that are not addresses. */
-const NAMED_ENTRIES_MAX = 3;
-
-/** What the recipients field says of entries that are not email addresses (at least one): the first few, named. */
-function notAddressesMessage(entries: readonly string[]): string {
-    if (entries.length === 1) {
-        const parsed = parseEmailAddress(entries[0]);
-        return parsed.ok ? "That is not an email address." : parsed.message;
-    }
-    const named = entries
-        .slice(0, NAMED_ENTRIES_MAX)
-        .map((entry) => JSON.stringify(entry.length > 40 ? `${entry.slice(0, 40)}…` : entry));
-    const more = entries.length > NAMED_ENTRIES_MAX ? ` and ${entries.length - NAMED_ENTRIES_MAX} more` : "";
-    return `${entries.length} entries are not email addresses: ${named.join(", ")}${more}. Each is like name@example.org.`;
-}
-
-/**
- * The Email form: the recipients, one per line or separated by commas or
- * semicolons (`splitRecipients`), and the subject.
- *
- * - **Every entry is checked as an address** (`parseEmailAddress`) and the
- *   field says which are not, all at once; only then is the list checked
- *   (no address twice, at most 25). A blank field is fine: no one is
- *   emailed until there are recipients.
- * - The subject is parsed as the registry does (trimmed, not blank, only
- *   `{date}` and `{service}`).
- * - `shown` has the recipients one to a line, as saved.
- */
-export function readEmailForm(formData: FormData): SettingsFormRead {
-    const posted = readValues(formData, [EMAIL_RECIPIENTS_FIELD, EMAIL_SUBJECT_FIELD]);
-    const into = emptyCollected();
-    const entries = splitRecipients(posted[EMAIL_RECIPIENTS_FIELD]);
-    const refused = entries.filter((entry) => !parseEmailAddress(entry).ok);
-    if (refused.length > 0) {
-        into.fieldErrors[EMAIL_RECIPIENTS_FIELD] = { message: notAddressesMessage(refused) };
-    } else {
-        const recipients = parseSetting("emailRecipients", entries);
-        if (recipients.ok) {
-            into.values.emailRecipients = recipients.value;
-            into.shown[EMAIL_RECIPIENTS_FIELD] = recipients.value.join("\n");
-        } else {
-            into.fieldErrors[EMAIL_RECIPIENTS_FIELD] = { message: recipients.message };
-        }
-    }
-    take(into, "emailSubjectTemplate", EMAIL_SUBJECT_FIELD, posted[EMAIL_SUBJECT_FIELD]);
-    return finish(into, posted);
 }
 
 /** True when two forms' values are the same, field for field. */

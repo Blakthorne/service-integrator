@@ -29,7 +29,6 @@ import {
     readCopyrightForm,
     readCreditRolesConfirmation,
     readCreditsForm,
-    readEmailForm,
     readNewSongCreditsForm,
     readRepeatWarningsForm,
     readScheduleTextForm,
@@ -224,14 +223,6 @@ function revalidateCreditPages(): void {
     revalidatePath(routes.settings(), "layout");
     revalidatePath(routes.plans(), "layout");
     revalidatePath(routes.catalog(), "layout");
-}
-
-/**
- * The pages that show the email settings: Settings alone. The plan's Email
- * dialog reads them afresh each time it opens.
- */
-function revalidateEmailPages(): void {
-    revalidatePath(routes.settings(), "layout");
 }
 
 /**
@@ -457,16 +448,6 @@ export async function saveCreditsAction(formData: FormData): Promise<SettingsFor
         revalidate: revalidateCreditPages,
         after: rederiveCredits,
     });
-}
-
-/**
- * The Plan email card's action: save the recipients, one address each, and the
- * subject's template. It reads nothing from Planning Center and sends
- * nothing: the plan's Email dialog does, with what is saved here.
- */
-export async function saveEmailAction(formData: FormData): Promise<SettingsFormState> {
-    await requireSession();
-    return saveRead(readEmailForm(formData), { revalidate: revalidateEmailPages });
 }
 
 /**
