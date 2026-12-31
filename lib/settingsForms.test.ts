@@ -383,7 +383,7 @@ describe("readNewSongCreditsForm", () => {
     });
 });
 
-/** The Credits form with these rows (role, phrase) and the phrase for the first two roles together. */
+/** The Credits form with these rows (role, phrase) and the phrase for words and music together. */
 function creditsForm(
     rows: readonly (readonly [string, string])[],
     pair = "Words and Music by"
@@ -420,6 +420,23 @@ describe("readCreditsForm", () => {
                 },
             },
         });
+    });
+
+    test("keeps the shared phrase for words and music when another role is listed between them", () => {
+        const read = readCreditsForm(
+            creditsForm([
+                ["Words", "Words by"],
+                ["Translator", "Trans. by"],
+                ["Music", "Music by"],
+            ])
+        );
+        expect(read.ok && read.values.creditPhrases).toEqual({
+            Words: "Words by",
+            Translator: "Trans. by",
+            Music: "Music by",
+            "Words & Music": "Words and Music by",
+        });
+        expect(read.ok && read.shown[CREDIT_PAIR_PHRASE_FIELD]).toBe("Words and Music by");
     });
 
     test("reads back the defaults as they are", () => {

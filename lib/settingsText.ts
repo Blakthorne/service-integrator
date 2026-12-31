@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import { formatCopyrightText } from "./copyright";
 import { CREDIT_ROLES_MIN } from "./creditRows";
-import { renderCreditLine } from "./credits";
+import { creditPairPlaces, creditPairRoles, renderCreditLine } from "./credits";
 // Types only: the module itself is server-only.
 import type { SyncRun } from "./db/syncRuns";
 import type { ServiceType } from "./domain";
@@ -266,9 +266,9 @@ export const SERVICE_TYPES_UNAVAILABLE_TEXT =
 /** What the Schedule text card says when Planning Center has no service types. */
 export const NO_SERVICE_TYPES_TEXT = "Planning Center has no service types.";
 
-/** What each credit role's fieldset is called: the first two are the words' and the music's. */
+/** What the row at `index` of the credit roles is called, for a screen reader. */
 export function creditRoleLegend(index: number): string {
-    return index === 0 ? "Role 1 (the words)" : index === 1 ? "Role 2 (the music)" : `Role ${index + 1}`;
+    return `Role ${index + 1}`;
 }
 
 /** What a blank phrase prints, shown in its field: "Words by". Nothing for a role with no name yet. */
@@ -277,18 +277,21 @@ export function creditPhrasePlaceholder(role: string): string {
     return name === "" ? "" : `${name} by`;
 }
 
-/** What a blank phrase for the first two roles together prints, shown in its field: "Words and Music by". */
-export function creditPairPhrasePlaceholder(firstRole: string, secondRole: string): string {
-    const [first, second] = [firstRole.trim(), secondRole.trim()];
+/** What a blank phrase for words and music together prints, shown in its field: "Words and Music by". */
+export function creditPairPhrasePlaceholder(roles: readonly string[]): string {
+    const [first, second] = creditPairRoles(roles).map((role) => role.trim());
     return first === "" || second === "" ? "" : `${first} and ${second} by`;
 }
 
 /**
- * What the row for the first two roles together is called: "Words & Music",
- * as Planning Center's author names both. A role with no name yet is its place.
+ * What the row for words and music together is called, whatever roles are
+ * listed between them: "Words & Music", as Planning Center's author names
+ * both. A role with no name yet is its place.
  */
-export function creditPairLabel(firstRole: string, secondRole: string): string {
-    return `${firstRole.trim() || "Role 1"} & ${secondRole.trim() || "Role 2"}`;
+export function creditPairLabel(roles: readonly string[]): string {
+    return creditPairPlaces(roles)
+        .map((place) => roles[place]?.trim() || creditRoleLegend(place))
+        .join(" & ");
 }
 
 /** Why a role cannot be added, or removed, when there are `count`; "" when both can be. */
@@ -315,8 +318,8 @@ export interface CreditPreview {
 
 /**
  * The credit line the copyright text prints with these rows (the role and
- * the phrase typed for each, in order) and the phrase for the first two
- * roles together, as the form holds them: the text itself, from the credits'
+ * the phrase typed for each, in order) and the phrase for words and music
+ * together, as the form holds them: the text itself, from the credits'
  * own function (`renderCreditLine`), so the preview cannot drift from it. A
  * role that is not one the setting takes, or is listed twice, is left out,
  * and so is a phrase that is blank or not one the setting takes (the text
@@ -344,9 +347,10 @@ export function previewCreditLines(
     if (roles.length < 2) {
         return null;
     }
+    const both = creditPairRoles(roles);
     const pair = parseCreditPhrase(pairPhrase);
     if (pair.ok) {
-        phrases[`${roles[0]} & ${roles[1]}`] = pair.value;
+        phrases[both.join(" & ")] = pair.value;
     }
     return {
         apart: renderCreditLine(
@@ -357,10 +361,7 @@ export function previewCreditLines(
             phrases
         ),
         together: renderCreditLine(
-            [
-                { role: roles[0], names: [SAMPLE_SAME_PERSON] },
-                { role: roles[1], names: [SAMPLE_SAME_PERSON] },
-            ],
+            both.map((role) => ({ role, names: [SAMPLE_SAME_PERSON] })),
             phrases
         ),
     };

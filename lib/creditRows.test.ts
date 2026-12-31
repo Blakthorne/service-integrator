@@ -55,9 +55,11 @@ describe("creditFormValues", () => {
         });
     });
 
-    test("takes the phrase for the first two roles from the settings", () => {
-        const values = creditFormValues(["Words", "Music"], { "Words & Music": "Text and tune by" });
-        expect(values[CREDIT_PAIR_PHRASE_FIELD]).toBe("Text and tune by");
+    test("takes the phrase for words and music together from the settings, whatever is listed between them", () => {
+        const phrases = { "Words & Music": "Text and tune by", "Words & Translator": "Words and Music by" };
+        for (const roles of [["Words", "Music"], ["Words", "Translator", "Music"]]) {
+            expect(creditFormValues(roles, phrases)[CREDIT_PAIR_PHRASE_FIELD]).toBe("Text and tune by");
+        }
     });
 });
 

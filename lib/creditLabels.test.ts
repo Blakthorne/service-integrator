@@ -49,6 +49,16 @@ describe("proposeCreditLabel", () => {
         expect(propose("Words & Music: John Newton")).toEqual({ kind: "labelled" });
     });
 
+    test("two names are labelled Words and Music when another role is listed between them", () => {
+        const settings: CreditSettings = { ...SETTINGS, creditRoles: ["Words", "Translator", "Music"] };
+        expect(proposeCreditLabel("Isaac Watts and Lowell Mason", settings)).toMatchObject({
+            kind: "proposed",
+            author: "Words: Isaac Watts; Music: Lowell Mason",
+            lineBefore: "Words by Isaac Watts. Music by Lowell Mason.",
+            lineAfter: "Words by Isaac Watts. Music by Lowell Mason.",
+        });
+    });
+
     test("one name is labelled as the words' and the music's, and prints as it did", () => {
         expect(propose("Fanny Crosby")).toEqual({
             kind: "proposed",

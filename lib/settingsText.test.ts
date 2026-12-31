@@ -266,10 +266,8 @@ describe("pcoTimedOutReason", () => {
 });
 
 describe("creditRoleLegend", () => {
-    test("says the first two roles are the words' and the music's", () => {
-        expect(creditRoleLegend(0)).toBe("Role 1 (the words)");
-        expect(creditRoleLegend(1)).toBe("Role 2 (the music)");
-        expect(creditRoleLegend(2)).toBe("Role 3");
+    test("is the role's place, from 1", () => {
+        expect(creditRoleLegend(0)).toBe("Role 1");
         expect(creditRoleLegend(11)).toBe("Role 12");
     });
 });
@@ -283,24 +281,30 @@ describe("creditPhrasePlaceholder", () => {
 });
 
 describe("creditPairPhrasePlaceholder", () => {
-    test("shows what a blank phrase for the first two roles together prints", () => {
-        expect(creditPairPhrasePlaceholder("Words", "Music")).toBe("Words and Music by");
-        expect(creditPairPhrasePlaceholder(" Lyrics ", "Tune")).toBe("Lyrics and Tune by");
-        expect(creditPairPhrasePlaceholder("Words", " ")).toBe("");
+    test("shows what a blank phrase for words and music together prints", () => {
+        expect(creditPairPhrasePlaceholder(["Words", "Music"])).toBe("Words and Music by");
+        expect(creditPairPhrasePlaceholder(["Words", "Translator", "Music"])).toBe("Words and Music by");
+        expect(creditPairPhrasePlaceholder([" Lyrics ", "Tune"])).toBe("Lyrics and Tune by");
+        expect(creditPairPhrasePlaceholder(["Words", " "])).toBe("");
     });
 
     test("is what the preview prints for a blank phrase", () => {
         const preview = previewCreditLines([{ role: "Lyrics", phrase: "" }, { role: "Tune", phrase: "" }], "");
-        expect(preview?.together.startsWith(creditPairPhrasePlaceholder("Lyrics", "Tune"))).toBe(true);
+        expect(preview?.together.startsWith(creditPairPhrasePlaceholder(["Lyrics", "Tune"]))).toBe(true);
         expect(preview?.apart.startsWith(creditPhrasePlaceholder("Lyrics"))).toBe(true);
     });
 });
 
 describe("creditPairLabel", () => {
-    test("names the first two roles as an author does, or their places while they have no name", () => {
-        expect(creditPairLabel("Words", " Music ")).toBe("Words & Music");
-        expect(creditPairLabel("", "Music")).toBe("Role 1 & Music");
-        expect(creditPairLabel(" ", "")).toBe("Role 1 & Role 2");
+    test("names words and music as an author does, whatever is listed between them", () => {
+        expect(creditPairLabel(["Words", " Music "])).toBe("Words & Music");
+        expect(creditPairLabel(["Words", "Translator", "Music", "Arranger"])).toBe("Words & Music");
+        expect(creditPairLabel(["Lyrics", "Tune"])).toBe("Lyrics & Tune");
+    });
+
+    test("gives a role with no name yet as its place", () => {
+        expect(creditPairLabel(["", "Music"])).toBe("Role 1 & Music");
+        expect(creditPairLabel([" ", ""])).toBe("Role 1 & Role 2");
     });
 });
 
@@ -374,6 +378,14 @@ describe("previewCreditLines", () => {
     test("prints the default roles as the copyright text does", () => {
         expect(previewCreditLines(DEFAULT_ROWS, "Words and Music by")).toEqual({
             apart: "Words by Isaac Watts. Music by Lowell Mason. Arr. by John Doe. Trans. by Jane Roe.",
+            together: "Words and Music by John Newton.",
+        });
+    });
+
+    test("prints words and music together as one, whatever is listed between them", () => {
+        const [words, music, , trans] = DEFAULT_ROWS;
+        expect(previewCreditLines([words, trans, music], "Words and Music by")).toEqual({
+            apart: "Words by Isaac Watts. Trans. by Lowell Mason. Music by John Doe.",
             together: "Words and Music by John Newton.",
         });
     });

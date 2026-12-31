@@ -44,8 +44,10 @@ export interface AppSettings {
      * The roles a song's credits name, in the order they are written and
      * printed: the labels of the credits convention in Planning Center's
      * author field (`Words: Isaac Watts; Music: Lowell Mason`), matched
-     * without regard to case. The first two are the words' and the music's:
-     * an author with no labels is read as naming those two.
+     * without regard to case. "Words" and "Music" are the words' and the
+     * music's wherever they stand, and an author with no labels is read as
+     * naming those two; under other names they are the first two (see
+     * `creditPairRoles`).
      */
     creditRoles: readonly string[];
     /**

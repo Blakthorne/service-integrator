@@ -213,8 +213,8 @@ function RolesImpactNotice({
 /**
  * The Credit roles card's form: the roles as a table, a line for each with
  * the phrase the copyright text prints before its names and the buttons that
- * move and remove it; a last line for the phrase the first two roles share
- * when the same people hold both; Add role; and a preview of the credit line
+ * move and remove it; a last line for the phrase the words' role and the
+ * music's share when the same people hold both; Add role; and a preview of the credit line
  * as it will print, for different people and for the same person. Its action
  * (`saveCreditsAction`) saves them and reads every song's author again with
  * the new roles, and says how many songs that was.
@@ -241,8 +241,8 @@ export default function CreditsForm({ creditRoles, creditPhrases, labelSets }: C
     const canAdd = canAddCreditRow(values);
     const canRemove = canRemoveCreditRow(values);
     const limitHint = creditRolesLimitHint(rows.length);
-    const [firstRole, secondRole] = [rows[0]?.role ?? "", rows[1]?.role ?? ""];
-    const pairLabel = creditPairLabel(firstRole, secondRole);
+    const roles = rows.map((row) => row.role);
+    const pairLabel = creditPairLabel(roles);
     const rolesError = fieldErrorOf(state, CREDIT_ROLES_FIELD);
     const preview = previewCreditLines(rows, values[CREDIT_PAIR_PHRASE_FIELD] ?? "");
     // While the fields show what was just saved, no song would change, though
@@ -251,7 +251,7 @@ export default function CreditsForm({ creditRoles, creditPhrases, labelSets }: C
     const impact =
         labelSets === null || form.saved
             ? NO_ROLES_IMPACT
-            : creditRolesImpact(labelSets, rows.map((row) => row.role));
+            : creditRolesImpact(labelSets, roles);
     const impactKey = rolesImpactKey(impact);
     /** The impact the checkbox was ticked for; it confirms only that one. */
     const [confirmedKey, setConfirmedKey] = useState<string | null>(null);
@@ -373,7 +373,7 @@ export default function CreditsForm({ creditRoles, creditPhrases, labelSets }: C
                         id="credit-pair-phrase"
                         name={CREDIT_PAIR_PHRASE_FIELD}
                         label={`${pairLabel} by the same people, printed as`}
-                        placeholder={creditPairPhrasePlaceholder(firstRole, secondRole)}
+                        placeholder={creditPairPhrasePlaceholder(roles)}
                         value={values[CREDIT_PAIR_PHRASE_FIELD] ?? ""}
                         onChange={(value) => form.setValue(CREDIT_PAIR_PHRASE_FIELD, value)}
                         error={fieldErrorOf(state, CREDIT_PAIR_PHRASE_FIELD)}

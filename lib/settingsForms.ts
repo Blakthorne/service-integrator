@@ -4,7 +4,7 @@ import {
     creditPhraseField,
     creditRoleField,
 } from "./creditRows";
-import { phraseFor } from "./credits";
+import { creditPairRoles, phraseFor } from "./credits";
 import {
     readOptionalPositiveInteger,
     readValues,
@@ -46,7 +46,7 @@ export const NUMBER_SEPARATOR_FIELD = "numberSeparator" satisfies SettingKey;
 /**
  * The Credits form's fields: a role and a phrase for each row
  * (`creditRoleField`, `creditPhraseField`: lib/creditRows.ts), and the
- * phrase for the first two roles held by the same people. Errors about the
+ * phrase for the words' role and the music's held by the same people. Errors about the
  * list of roles as a whole (too few, too many) are marked on
  * `CREDIT_ROLES_FIELD`, which no input has: the form shows it under the list.
  */
@@ -282,7 +282,8 @@ interface ReadRow {
 
 /**
  * The Credits form: a role and a phrase for each row, in the order they
- * stand, and the phrase for the first two roles held by the same people.
+ * stand, and the phrase for the words' role and the music's held by the same
+ * people.
  *
  * - **Every field is checked on its own**, with the registry's parsers, so
  *   the refusal marks the field: a role that is blank, too long or has a
@@ -292,7 +293,7 @@ interface ReadRow {
  * - **A blank phrase is no phrase of its own**: the copyright text prints
  *   "<role> by" for it, so it is not saved, and the form shows that text.
  * - **What is saved replaces every phrase.** Only a phrase for each role and
- *   the one for the first two roles are edited here, so a phrase saved
+ *   the one for words and music together are edited here, so a phrase saved
  *   under a role that was renamed or removed goes with it.
  * - `shown` holds each field as the form shows it after the save: the role
  *   trimmed and each phrase as the text prints it (a blank one filled in).
@@ -350,7 +351,7 @@ export function readCreditsForm(formData: FormData): SettingsFormRead {
         }
     });
     if (pair.value !== null) {
-        typed[`${roles[0]} & ${roles[1]}`] = pair.value;
+        typed[creditPairRoles(roles).join(" & ")] = pair.value;
     }
     const phrases = parseSetting("creditPhrases", typed);
     if (!phrases.ok) {
@@ -363,7 +364,7 @@ export function readCreditsForm(formData: FormData): SettingsFormRead {
         into.shown[creditRoleField(index)] = roles[i];
         into.shown[creditPhraseField(index)] = phraseFor([roles[i]], phrases.value);
     });
-    into.shown[CREDIT_PAIR_PHRASE_FIELD] = phraseFor([roles[0], roles[1]], phrases.value);
+    into.shown[CREDIT_PAIR_PHRASE_FIELD] = phraseFor(creditPairRoles(roles), phrases.value);
     return finish(into, posted);
 }
 
