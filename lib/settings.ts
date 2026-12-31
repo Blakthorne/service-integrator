@@ -76,7 +76,28 @@ export interface AppSettings {
      * sync brings it.
      */
     creditAutoLabelSince: string | null;
+    /**
+     * The field in Shepherd's Message that a plan's music goes in, by its
+     * permanent id there; null until one is chosen. The name is only what it
+     * was called when it was chosen.
+     */
+    shepherdsField: ShepherdsRef | null;
+    /**
+     * Where each service type's plans go in Shepherd's Message: by the type's
+     * Planning Center id, the services there, by their permanent ids. More
+     * than one is for a plan used at more than one service of its day.
+     */
+    shepherdsServices: ShepherdsServices;
 }
+
+/** Something in Shepherd's Message: its permanent id, and its name when it was chosen. */
+export interface ShepherdsRef {
+    readonly id: string;
+    readonly name: string;
+}
+
+/** The services in Shepherd's Message each service type's plans go to, by the type's id. */
+export type ShepherdsServices = Readonly<Record<string, readonly ShepherdsRef[]>>;
 
 export type SettingKey = keyof AppSettings;
 
@@ -97,6 +118,8 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
     emailSubjectTemplate: "Songs for {date} · {service}",
     repeatWarningWeeks: 6,
     creditAutoLabelSince: null,
+    shepherdsField: null,
+    shepherdsServices: Object.freeze({}),
 });
 
 /** What a parser made of a value: the setting's value, or why it is not one, fit to show. */
@@ -132,6 +155,10 @@ export const EMAIL_ADDRESS_MAX_LENGTH = 254;
 export const EMAIL_SUBJECT_MAX_LENGTH = 150;
 /** The most weeks the repeat warning looks back: a year. */
 export const REPEAT_WARNING_WEEKS_MAX = 52;
+/** The most services in Shepherd's Message one service type's plans go to. */
+export const SHEPHERDS_SERVICES_MAX = 2;
+/** The longest id or name kept of something in Shepherd's Message. */
+const SHEPHERDS_REF_MAX_LENGTH = 200;
 
 /**
  * The placeholders a plan email's subject may hold, as `{name}`: the plan's
@@ -498,6 +525,56 @@ function parseCreditAutoLabelSince(value: unknown): SettingParse<string | null> 
     return refuse("Labelling new songs automatically must be on since a time, or off.");
 }
 
+/** Something chosen in Shepherd's Message, or null when `value` is not one. */
+function shepherdsRef(value: unknown): ShepherdsRef | null {
+    if (typeof value !== "object" || value === null) {
+        return null;
+    }
+    const { id, name } = value as Record<string, unknown>;
+    const fits = (text: unknown): text is string =>
+        typeof text === "string" &&
+        text.trim() !== "" &&
+        text.length <= SHEPHERDS_REF_MAX_LENGTH &&
+        !hasControlCharacter(text);
+    return fits(id) && fits(name) ? { id, name } : null;
+}
+
+function parseShepherdsField(value: unknown): SettingParse<ShepherdsRef | null> {
+    if (value === null) {
+        return { ok: true, value: null };
+    }
+    const field = shepherdsRef(value);
+    return field === null ? refuse("Choose the field again.") : { ok: true, value: field };
+}
+
+function parseShepherdsServices(value: unknown): SettingParse<ShepherdsServices> {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+        return refuse("The services must be listed by service type.");
+    }
+    const pairs: Record<string, readonly ShepherdsRef[]> = {};
+    for (const [typeId, list] of Object.entries(value)) {
+        if (!PCO_ID_PATTERN.test(typeId)) {
+            return refuse(`${quoted(typeId)} is not a service type's id.`);
+        }
+        if (!Array.isArray(list) || list.length > SHEPHERDS_SERVICES_MAX) {
+            return refuse(`Choose at most ${SHEPHERDS_SERVICES_MAX} services for a service type.`);
+        }
+        const services = list.map(shepherdsRef);
+        if (services.some((service) => service === null)) {
+            return refuse("Choose the services again.");
+        }
+        const chosen = services as ShepherdsRef[];
+        if (new Set(chosen.map(({ id }) => id)).size !== chosen.length) {
+            return refuse("Choose two different services.");
+        }
+        // A type that goes nowhere is one with no entry.
+        if (chosen.length > 0) {
+            pairs[typeId] = chosen;
+        }
+    }
+    return { ok: true, value: pairs };
+}
+
 /** Every setting's default and parser, by key. */
 export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<AppSettings[K]> } = {
     ccliLicenseNumber: {
@@ -535,6 +612,14 @@ export const SETTINGS: { readonly [K in SettingKey]: SettingDefinition<AppSettin
     creditAutoLabelSince: {
         defaultValue: DEFAULT_SETTINGS.creditAutoLabelSince,
         parse: parseCreditAutoLabelSince,
+    },
+    shepherdsField: {
+        defaultValue: DEFAULT_SETTINGS.shepherdsField,
+        parse: parseShepherdsField,
+    },
+    shepherdsServices: {
+        defaultValue: DEFAULT_SETTINGS.shepherdsServices,
+        parse: parseShepherdsServices,
     },
 };
 

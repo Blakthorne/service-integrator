@@ -21,6 +21,8 @@ import {
     type ScheduleHeaderLabels,
     type SettingKey,
     type SettingParse,
+    type ShepherdsRef,
+    type ShepherdsServices,
 } from "./settings";
 
 /**
@@ -475,4 +477,82 @@ export function valuesAfterSave(current: FormValues, state: FormState): FormValu
 /** True while a form that shows `values` shows exactly what `state` says was saved, so its "Saved." is still true. */
 export function isSaved(values: FormValues, state: FormState): boolean {
     return state.status === "success" && sameValues(values, state.values);
+}
+
+/** The Shepherd's Message form's field for the field there, named for the setting it holds. */
+export const SHEPHERDS_FIELD_FIELD = "shepherdsField" satisfies SettingKey;
+
+const SHEPHERDS_SERVICE_FIELD_PREFIX = "shepherdsService-";
+
+/** The name of the field that holds a service type's first or second service in Shepherd's Message. */
+export function shepherdsServiceField(serviceTypeId: string, place: 1 | 2): string {
+    return `${SHEPHERDS_SERVICE_FIELD_PREFIX}${serviceTypeId}-${place}`;
+}
+
+/** Something in Shepherd's Message as a select posts it: its id and its name, so that a save asks nobody. */
+export function shepherdsRefValue({ id, name }: ShepherdsRef): string {
+    return JSON.stringify({ id, name });
+}
+
+/** What a select posted: null for nothing chosen, undefined for what is no choice of ours. */
+function postedRef(value: string): unknown {
+    if (value === "") {
+        return null;
+    }
+    try {
+        return JSON.parse(value);
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * The Shepherd's Message form: the field a plan's music goes in, and the
+ * service, or the two, each service type's plans go to. A service type the
+ * form did not post (Planning Center did not list it) keeps what is `stored`.
+ */
+export function readShepherdsForm(
+    formData: FormData,
+    stored: ShepherdsServices,
+    parseServiceTypeId: (raw: string) => string | null
+): SettingsFormRead {
+    const fields = [...new Set(formData.keys())].filter((name) =>
+        name.startsWith(SHEPHERDS_SERVICE_FIELD_PREFIX)
+    );
+    const posted = readValues(formData, [SHEPHERDS_FIELD_FIELD, ...fields]);
+    const into = emptyCollected();
+    const services: Record<string, unknown> = { ...stored };
+    const chosen = new Map<string, unknown[]>();
+    for (const field of fields.sort()) {
+        const [, rawId, place] = /^shepherdsService-(.*)-([12])$/.exec(field) ?? [];
+        const serviceTypeId = rawId === undefined ? null : parseServiceTypeId(rawId);
+        if (serviceTypeId === null || place === undefined) {
+            into.fieldErrors[field] = { message: "That is not a service type's id." };
+            continue;
+        }
+        const ref = postedRef(posted[field]);
+        chosen.set(serviceTypeId, [...(chosen.get(serviceTypeId) ?? []), ...(ref === null ? [] : [ref])]);
+        into.shown[field] = posted[field];
+    }
+    for (const [serviceTypeId, refs] of chosen) {
+        const parsed = parseSetting("shepherdsServices", { [serviceTypeId]: refs });
+        if (!parsed.ok) {
+            into.fieldErrors[shepherdsServiceField(serviceTypeId, refs.length > 1 ? 2 : 1)] = {
+                message: parsed.message,
+            };
+            continue;
+        }
+        services[serviceTypeId] = refs;
+    }
+    const field = parseSetting("shepherdsField", postedRef(posted[SHEPHERDS_FIELD_FIELD]));
+    if (field.ok) {
+        into.values.shepherdsField = field.value;
+        into.shown[SHEPHERDS_FIELD_FIELD] = posted[SHEPHERDS_FIELD_FIELD];
+    } else {
+        into.fieldErrors[SHEPHERDS_FIELD_FIELD] = { message: field.message };
+    }
+    if (Object.keys(into.fieldErrors).length === 0) {
+        into.values.shepherdsServices = services;
+    }
+    return finish(into, posted);
 }

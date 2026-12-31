@@ -41,6 +41,7 @@ import {
     saveNewSongCreditsAction,
     saveRepeatWarningsAction,
     saveScheduleTextAction,
+    saveShepherdsAction,
     syncPcoSongsAction,
     syncPlanHistoryAction,
 } from "./actions";
@@ -338,6 +339,8 @@ const FORM_ACTIONS = [
         { creditAutoLabelSince: "no" },
         NEW_SONG_CREDIT_PAGES,
     ],
+    // Its plans' pages show the button once they are paired.
+    ["saveShepherdsAction", saveShepherdsAction, { shepherdsField: "" }, REPEAT_WARNING_PAGES],
 ] as const;
 
 describe.each(FORM_ACTIONS)("%s", (_name, action, fields, pages) => {

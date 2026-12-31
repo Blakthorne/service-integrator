@@ -27,6 +27,7 @@ import { TOP_SUGGESTIONS, buildCatalogIndex, suggestLinks } from "@/lib/reconcil
 import { repeatWarningFor, repeatWindowStart, type RepeatWarning } from "@/lib/repeatWarnings";
 import { planTextSettings, type PlanTextSettings } from "@/lib/settings";
 import { createTtlCache } from "@/lib/ttlCache";
+import { readPlanShepherds, type PlanShepherds } from "./planShepherds";
 import { getScheduleSelections } from "./selections";
 import { getSettings } from "./settings";
 
@@ -119,6 +120,8 @@ export interface PlanDetail extends PlanData {
      * without the warnings.
      */
     repeatWarnings: Record<string, RepeatWarning>;
+    /** Whether the plan's music can be sent to Shepherd's Message, and what was sent. */
+    shepherds: PlanShepherds;
 }
 
 /**
@@ -297,6 +300,7 @@ export const getPlanDetail = cache(
             scheduleSettings: planTextSettings(settings, serviceType),
             settingsError,
             repeatWarnings: readRepeatWarnings(plan.id, items, settings.repeatWarningWeeks),
+            shepherds: readPlanShepherds(plan.id, serviceType.id, settings),
         };
     }
 );

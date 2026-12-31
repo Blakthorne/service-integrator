@@ -687,6 +687,20 @@ lib/queries/email.ts      previewPlanEmail, sendPlanEmail, getEmailStatus
 
 The unit tests give `sendEmail` a stand-in transport (`SendEmailOptions.transport`), so no test connects to anything. To check Send in a browser, see [Testing](#testing).
 
+### Shepherd's Message
+
+`Send to Shepherd's Message`, in a plan's header, puts the text of the Copy All button in one field ("Music") of that day's live stream in [Shepherd's Message](https://shepherdsmessage.com), which the stream's YouTube description shows. One press, no preview, never by itself.
+
+- **The client** is `lib/shepherds.ts`: four calls (list streams, list fields, read a stream, write one field), with `SHEPHERDS_MESSAGE_KEY`. The key is never shown, logged or put in an error. `ShepherdsError` carries its status, its `code`, and with `details_changed` what is there now.
+- **Everything is by permanent id.** Settings' card pairs each service type with a service there, or two for a plan used twice in its day, and names the field. Both are saved as `{ id, name }` (`shepherdsServices`, `shepherdsField`); the name is only for showing when Shepherd's Message cannot be read. Renaming on either side changes nothing. The card opens on suggestions by name (`shepherdsRows`), which count for nothing until Save.
+- **The send** is `sendPlanMusic` (`lib/queries/shepherds.ts`). It reads the plan afresh, takes its date from the date part of `sort_date`, finds each paired service's stream on that day, checks all of them, and only then writes.
+- **It never writes over somebody.** Each value there has a version. `shepherds_sends` keeps, for each plan and stream, the version it sent, so a field that holds anything else is somebody's: nothing is written and the page shows both texts, with Replace and Keep. Replace sends back the version the person was shown, so text typed since is asked about again. Shepherd's Message checks the version too, which covers what changes between our check and the write.
+- **A plan that moved** goes to its new date, and the old one is cleared only while it still holds what was sent. One that cannot be reached stays in `shepherds_sends` for the next send.
+- **No service of its own that day** but an event: it asks which (`kind: "events"`), and goes there by itself from then on.
+- The plan shows when it was sent, and says when its songs have changed since: the page builds the text again and compares it with what was sent.
+- Each write, made or refused, is in `write_log` (kind `shepherds`), without its text.
+- **Tests** use `fakeShepherds` (`lib/shepherdsTesting.ts`), which keeps the real rules. Never test against the real one.
+
 ### Settings
 
 The app's settings are a typed registry in `lib/settings.ts` (pure). Each key has a parser, which turns a stored (JSON) or posted value into a valid one or says why not, and **a default that reproduces the app's text from before settings existed**, so nothing changes until something is saved (the one exception is `repeatWarningWeeks`, below). The keys:

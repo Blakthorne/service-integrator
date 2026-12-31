@@ -34,6 +34,7 @@ export const SETTINGS_CARD_TITLES = {
     email: "Email",
     repeatWarnings: "Repeat warnings",
     newSongCredits: "New songs' credits",
+    shepherds: "Shepherd's Message",
 } as const;
 
 /** What each setting is called on the page, and the card that edits it. */
@@ -54,6 +55,14 @@ export const SETTING_DESCRIPTIONS: Readonly<
     creditAutoLabelSince: {
         label: "Label new songs automatically",
         card: SETTINGS_CARD_TITLES.newSongCredits,
+    },
+    shepherdsField: {
+        label: "Shepherd's Message field",
+        card: SETTINGS_CARD_TITLES.shepherds,
+    },
+    shepherdsServices: {
+        label: "Shepherd's Message services",
+        card: SETTINGS_CARD_TITLES.shepherds,
     },
 };
 
@@ -77,6 +86,10 @@ function defaultInWords(key: SettingKey): string {
             return `${DEFAULT_SETTINGS.repeatWarningWeeks} weeks`;
         case "creditAutoLabelSince":
             return "off";
+        case "shepherdsField":
+            return "no field, so nothing can be sent";
+        case "shepherdsServices":
+            return "no services, so nothing can be sent";
         default:
             return JSON.stringify(DEFAULT_SETTINGS[key]);
     }
