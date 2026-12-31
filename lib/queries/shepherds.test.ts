@@ -188,13 +188,15 @@ describe("a first send", () => {
 
 describe("another send", () => {
     test("of the same songs changes nothing there", async () => {
-        await send();
+        const first = new Date("2026-10-01T12:00:00.000Z");
+        await sendPlanMusic(MORNING, PLAN, {}, first);
         const log = recentWrites(db).length;
         expect(await send()).toMatchObject({
             ok: true,
             message: "Already there: Sunday Morning, October 4.",
         });
         expect(recentWrites(db)).toHaveLength(log);
+        expect(sends()[0].sentAt).toBe(first.toISOString());
     });
 
     test("of changed songs replaces what this plan sent, with nothing to confirm", async () => {

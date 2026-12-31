@@ -305,7 +305,9 @@ async function runSend(
             const written = await writeStreamField(stream.id, field.id, text, held.version);
             const version = written.fields[field.id]?.version ?? null;
             const changed = version !== held.version;
-            if (version !== null) {
+            // What was there already keeps the time it was sent.
+            const last = sentBefore.get(stream.id);
+            if (version !== null && (changed || last?.version !== version)) {
                 saveShepherdsSend(
                     db,
                     planId,

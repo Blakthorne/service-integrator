@@ -169,7 +169,7 @@ export default function SendMusicAction() {
                 title={
                     asked?.kind === "events"
                         ? "Send it to an event?"
-                        : "Somebody has changed this in Shepherd's Message"
+                        : "Replace what's there now?"
                 }
                 returnFocusRef={button}
                 dismissible={!pending}
@@ -204,8 +204,8 @@ export default function SendMusicAction() {
                     <>
                         <p className="text-sm text-gray-900 dark:text-gray-100">
                             {asked.message !== null && `${asked.message} `}
-                            What is there now isn&apos;t what this plan last sent, so nothing was
-                            replaced.
+                            What&apos;s in Shepherd&apos;s Message now didn&apos;t come from this
+                            plan, so nothing was replaced.
                         </p>
                         <div className="mt-4 grid gap-4">
                             {asked.conflicts.map((conflict) => (
