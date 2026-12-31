@@ -52,6 +52,8 @@ describe("the registry", () => {
             "emailSubjectTemplate",
             "repeatWarningWeeks",
             "creditAutoLabelSince",
+            "shepherdsField",
+            "shepherdsServices",
         ]);
         for (const key of SETTING_KEYS) {
             expect(SETTINGS[key].defaultValue).toEqual(DEFAULT_SETTINGS[key]);
@@ -75,6 +77,8 @@ describe("the registry", () => {
             emailSubjectTemplate: "Songs for {date} · {service}",
             repeatWarningWeeks: 6,
             creditAutoLabelSince: null,
+            shepherdsField: null,
+            shepherdsServices: {},
         });
     });
 
@@ -627,5 +631,33 @@ describe("planTextSettings", () => {
             creditRoles: ["Text", "Tune"],
             creditPhrases: { Text: "Text by", Tune: "Tune by" },
         });
+    });
+});
+
+describe("the Shepherd's Message settings", () => {
+    const am = { id: "service-1", name: "Sunday Morning" };
+    const pm = { id: "service-2", name: "Sunday Evening" };
+
+    test("default to nothing chosen", () => {
+        expect(DEFAULT_SETTINGS.shepherdsField).toBeNull();
+        expect(DEFAULT_SETTINGS.shepherdsServices).toEqual({});
+    });
+
+    test("keep an id and the name it had, and drop anything else", () => {
+        expect(parseSetting("shepherdsField", { ...am, extra: 1 })).toEqual({ ok: true, value: am });
+        expect(parseSetting("shepherdsField", null)).toEqual({ ok: true, value: null });
+        for (const bad of [undefined, "service-1", {}, { id: "a" }, { id: "", name: "A" }, { id: "a\nb", name: "A" }, { id: "x".repeat(201), name: "A" }]) {
+            expect(parseSetting("shepherdsField", bad).ok, JSON.stringify(bad)).toBe(false);
+        }
+    });
+
+    test("pair a service type with one service, or two different ones", () => {
+        expect(parseSetting("shepherdsServices", { "1405391": [am, pm], "2": [] })).toEqual({
+            ok: true,
+            value: { "1405391": [am, pm] },
+        });
+        for (const bad of [null, [], { x: [am] }, { "1": am }, { "1": [am, am] }, { "1": [am, pm, { id: "3", name: "C" }] }, { "1": [{ id: "a" }] }]) {
+            expect(parseSetting("shepherdsServices", bad).ok, JSON.stringify(bad)).toBe(false);
+        }
     });
 });

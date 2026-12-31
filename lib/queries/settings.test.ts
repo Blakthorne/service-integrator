@@ -124,6 +124,8 @@ describe("saveSettings", () => {
             emailSubjectTemplate: DEFAULT_SETTINGS.emailSubjectTemplate,
             repeatWarningWeeks: DEFAULT_SETTINGS.repeatWarningWeeks,
             creditAutoLabelSince: DEFAULT_SETTINGS.creditAutoLabelSince,
+            shepherdsField: DEFAULT_SETTINGS.shepherdsField,
+            shepherdsServices: DEFAULT_SETTINGS.shepherdsServices,
         });
         expect(listStoredSettings(db)[0]).toMatchObject({ updatedAt: T0.toISOString() });
     });

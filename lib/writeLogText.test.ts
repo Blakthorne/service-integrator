@@ -821,3 +821,28 @@ describe("describeFailureLine", () => {
         );
     });
 });
+
+describe("a plan's music in Shepherd's Message", () => {
+    const row = (ok: boolean, payload: unknown, result: unknown = {}) =>
+        describeWrite({ kind: "shepherds", target: "plan 1", ok, payload, result });
+    const to = { serviceTypeId: "11", planId: "1", stream: "s", name: "Sunday Morning", date: "2026-10-04" };
+
+    test("says where it went, or did not, and leads to the plan", () => {
+        expect(row(true, to)).toMatchObject({
+            what: "Sent a plan's music to Sunday Morning, October 4",
+            place: { serviceTypeId: "11", planId: "1", itemId: null },
+            outcome: { ok: true },
+        });
+        expect(row(false, to, { error: "Somebody has changed this." })).toMatchObject({
+            what: "A plan's music was not sent to Sunday Morning, October 4",
+            outcome: { ok: false, message: "Somebody has changed this." },
+        });
+        expect(row(true, { ...to, cleared: true }).what).toBe(
+            "Cleared a plan's music from Sunday Morning, October 4"
+        );
+    });
+
+    test("keeps its kind when the payload is not one this build knows", () => {
+        expect(row(true, {}).what).toBe("Shepherd's Message write");
+    });
+});

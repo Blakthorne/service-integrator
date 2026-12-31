@@ -1,4 +1,5 @@
 import type { WriteLogEntry, WriteLogKind } from "./db/writeLog";
+import { streamLabel } from "./shepherdsText";
 
 /**
  * A row of the write log in words, for the Settings page's "Recent writes":
@@ -17,6 +18,7 @@ const KIND_WORDS: Readonly<Record<WriteLogKind, string>> = {
     item: "Plan item",
     tags: "Song tags",
     email: "Email",
+    shepherds: "Shepherd's Message",
 };
 
 /**
@@ -458,6 +460,43 @@ export function describeFailureLine(outcome: Extract<WriteOutcome, { ok: false }
         : `${message} (Planning Center answered ${status})`;
 }
 
+/**
+ * What a plan's music in Shepherd's Message says, from its payload: the
+ * stream it went to, or was cleared from when the plan moved (never its
+ * text: the log does not keep it). Null when the payload is not one this
+ * build knows.
+ */
+function describeShepherds(ok: boolean, payload: unknown): Described | null {
+    const record = asRecord(payload);
+    const name = asText(record?.name);
+    const date = asText(record?.date);
+    if (record === null || name === null || date === null) {
+        return null;
+    }
+    const where = streamLabel({ name, date });
+    const serviceTypeId = asText(record.serviceTypeId);
+    const planId = asText(record.planId);
+    return {
+        what:
+            record.cleared === true
+                ? headline(
+                      ok,
+                      `Cleared a plan's music from ${where}`,
+                      `Clearing a plan's music from ${where} failed`
+                  )
+                : headline(
+                      ok,
+                      `Sent a plan's music to ${where}`,
+                      `A plan's music was not sent to ${where}`
+                  ),
+        detail: null,
+        place:
+            serviceTypeId === null || planId === null
+                ? null
+                : { serviceTypeId, planId, itemId: null },
+    };
+}
+
 /** What a row says of what it did, by its kind; null for a kind, or a payload, this build cannot read. */
 function describeKind(row: WriteLogRow): Described | null {
     switch (row.kind) {
@@ -469,6 +508,8 @@ function describeKind(row: WriteLogRow): Described | null {
             return describeTags(row.ok, row.payload);
         case "email":
             return describeEmail(row.ok, row.payload, row.result);
+        case "shepherds":
+            return describeShepherds(row.ok, row.payload);
         default:
             return null;
     }

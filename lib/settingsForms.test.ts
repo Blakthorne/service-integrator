@@ -26,7 +26,10 @@ import {
     readNewSongCreditsForm,
     readRepeatWarningsForm,
     readScheduleTextForm,
+    readShepherdsForm,
     sameValues,
+    shepherdsRefValue,
+    shepherdsServiceField,
     splitRecipients,
     valuesAfterSave,
 } from "./settingsForms";
@@ -931,5 +934,58 @@ describe("isSaved", () => {
         const saved = formSuccess("Saved.", { numberSeparator: " | " });
         expect(isSaved(held, saved)).toBe(false);
         expect(isSaved(valuesAfterSave(held, saved), saved)).toBe(true);
+    });
+});
+
+describe("readShepherdsForm", () => {
+    const music = { id: "fld_music", name: "Music" };
+    const am = { id: "service-1", name: "Sunday Morning" };
+    const pm = { id: "service-2", name: "Sunday Evening" };
+    const parseId = (raw: string) => (/^[1-9][0-9]*$/.test(raw) ? raw : null);
+    const read = (fields: Record<string, string>, stored = {}) => {
+        const formData = new FormData();
+        for (const [name, value] of Object.entries(fields)) {
+            formData.append(name, value);
+        }
+        return readShepherdsForm(formData, stored, parseId);
+    };
+
+    test("reads the field, and each type's one or two services", () => {
+        const result = read({
+            shepherdsField: shepherdsRefValue(music),
+            [shepherdsServiceField("11", 1)]: shepherdsRefValue(am),
+            [shepherdsServiceField("11", 2)]: shepherdsRefValue(pm),
+            [shepherdsServiceField("12", 1)]: "",
+            [shepherdsServiceField("12", 2)]: shepherdsRefValue(pm),
+        });
+        expect(result).toMatchObject({
+            ok: true,
+            values: { shepherdsField: music, shepherdsServices: { "11": [am, pm], "12": [pm] } },
+        });
+    });
+
+    test("keeps a type the form did not list, and empties one it did", () => {
+        const stored = { "9": [am], "11": [am] };
+        const result = read(
+            { shepherdsField: "", [shepherdsServiceField("11", 1)]: "", [shepherdsServiceField("11", 2)]: "" },
+            stored
+        );
+        expect(result).toMatchObject({
+            ok: true,
+            values: { shepherdsField: null, shepherdsServices: { "9": [am], "11": [] } },
+        });
+    });
+
+    test("marks what is wrong where it is, and saves nothing", () => {
+        const twice = read({
+            shepherdsField: "not json",
+            [shepherdsServiceField("11", 1)]: shepherdsRefValue(am),
+            [shepherdsServiceField("11", 2)]: shepherdsRefValue(am),
+            [shepherdsServiceField("x", 1)]: shepherdsRefValue(am),
+        });
+        expect(twice.ok).toBe(false);
+        expect(!twice.ok && Object.keys(twice.fieldErrors).sort()).toEqual(
+            ["shepherdsField", shepherdsServiceField("11", 2), shepherdsServiceField("x", 1)].sort()
+        );
     });
 });
