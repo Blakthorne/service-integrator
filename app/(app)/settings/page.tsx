@@ -14,10 +14,12 @@ import ScheduleTextCard, {
     ScheduleTextCardFallback,
 } from "@/app/components/Settings/ScheduleTextCard";
 import SettingsIssuesCard from "@/app/components/Settings/SettingsIssuesCard";
+import ShepherdsCard, { ShepherdsCardFallback } from "@/app/components/Settings/ShepherdsCard";
 import PageHeader from "@/app/components/ui/PageHeader";
 import { withDeadline } from "@/lib/deadline";
 import { getCreditLabelSets } from "@/lib/queries/credits";
 import { getEmailStatus } from "@/lib/queries/email";
+import { getShepherdsStatus, readShepherdsChoices } from "@/lib/queries/shepherds";
 import {
     getRecentWrites,
     getSettings,
@@ -68,6 +70,10 @@ export default function SettingsPage() {
         ok: false as const,
         error: pcoTimedOutReason(PCO_WAIT_MS),
     }));
+    const shepherdsChoices = withDeadline(readShepherdsChoices(), PCO_WAIT_MS, () => ({
+        ok: false as const,
+        error: "Shepherd's Message did not answer in time.",
+    }));
 
     return (
         <div className="font-sans">
@@ -93,6 +99,14 @@ export default function SettingsPage() {
                     subjectTemplate={settings.emailSubjectTemplate}
                     status={emailStatus}
                 />
+                <Suspense fallback={<ShepherdsCardFallback />}>
+                    <ShepherdsCard
+                        settings={settings}
+                        status={getShepherdsStatus()}
+                        serviceTypes={serviceTypes}
+                        choices={shepherdsChoices}
+                    />
+                </Suspense>
                 <RecentWritesCard recent={recentWrites} />
                 <PcoSyncCard status={sync} />
                 <HistorySyncCard status={historySync} />

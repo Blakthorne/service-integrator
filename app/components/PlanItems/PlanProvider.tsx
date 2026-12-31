@@ -79,6 +79,8 @@ export interface PlanContextValue {
      * dated that day or later: show them through `warningsToShow`.
      */
     repeatWarnings: Record<string, RepeatWarning>;
+    /** Whether the plan's music can be sent to Shepherd's Message, and what was sent. */
+    shepherds: PlanDetail["shepherds"];
     /**
      * `items` with the Schedule tab's selections merged in: a song with
      * numbers starts on Numbers, every other item on Leave blank, unless a
@@ -174,6 +176,7 @@ export default function PlanProvider({ detail, children }: PlanProviderProps) {
         scheduleSettings,
         settingsError,
         repeatWarnings,
+        shepherds,
     } = detail;
     const [store] = useState(() => storeFor(detail));
     const { selections, saves } = useSyncExternalStore(
@@ -218,6 +221,7 @@ export default function PlanProvider({ detail, children }: PlanProviderProps) {
             scheduleSettings,
             settingsError,
             repeatWarnings,
+            shepherds,
             scheduleItems,
             saves,
             chooseOption,
@@ -235,6 +239,7 @@ export default function PlanProvider({ detail, children }: PlanProviderProps) {
             scheduleSettings,
             settingsError,
             repeatWarnings,
+            shepherds,
             scheduleItems,
             saves,
             chooseOption,

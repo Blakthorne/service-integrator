@@ -15,6 +15,7 @@ import {
     type SendPlanEmailResult,
 } from "@/lib/queries/email";
 import { reorderItems, type ReorderItemsResult } from "@/lib/queries/planItems";
+import { sendPlanMusic, type SendMusicChoice, type SendMusicResult } from "@/lib/queries/shepherds";
 import {
     SELECTION_NOT_SAVED_MESSAGE,
     saveScheduleSelection as saveSelection,
@@ -287,4 +288,82 @@ export async function reorderItemsAction(
         revalidatePath(routes.plan(st, plan), "layout");
     }
     return outcome;
+}
+
+/** Shown when the plan could not be read or the send stopped with no answer; the log has the details. */
+const MUSIC_FAILURE_MESSAGE =
+    "The music could not be sent. Try again; the server log has the details.";
+
+/** The longest id or version taken from the page. */
+const SHEPHERDS_ID_MAX = 200;
+
+/** The choice a page sends with a second press, or null when it is not one. */
+function readSendMusicChoice(value: unknown): SendMusicChoice | null {
+    const isText = (text: unknown): text is string =>
+        typeof text === "string" && text !== "" && text.length <= SHEPHERDS_ID_MAX;
+    if (typeof value !== "object" || value === null) {
+        return null;
+    }
+    const { events, replace } = value as Record<string, unknown>;
+    if (events !== undefined && !(Array.isArray(events) && events.length > 0 && events.length <= 10 && events.every(isText))) {
+        return null;
+    }
+    if (
+        replace !== undefined &&
+        !(
+            typeof replace === "object" &&
+            replace !== null &&
+            !Array.isArray(replace) &&
+            Object.entries(replace).every(
+                ([id, version]) => isText(id) && (version === null || isText(version))
+            )
+        )
+    ) {
+        return null;
+    }
+    return {
+        ...(events === undefined ? {} : { events: events as string[] }),
+        ...(replace === undefined ? {} : { replace: replace as Record<string, string | null> }),
+    };
+}
+
+/**
+ * Send plan `planId`'s music to Shepherd's Message (`sendPlanMusic`), and say
+ * what came of it. `choice` is what the person chose when the first press
+ * could not go through by itself: the event it goes to, or whose text it may
+ * replace, by the version they were shown. It comes from a browser, so its
+ * shape is read first.
+ *
+ * It waits on Planning Center and on Shepherd's Message, so the plan's page
+ * calls it from a click, with its pending state in `useState` (convention
+ * 15). A send that went through revalidates the plan's pages, which show when
+ * it was sent. It checks the session first and throws without one, then parses
+ * both ids; a failure is logged and comes back as a message.
+ */
+export async function sendPlanMusicAction(
+    serviceTypeId: string,
+    planId: string,
+    choice: SendMusicChoice = {}
+): Promise<SendMusicResult> {
+    const session = await auth();
+    if (!session) {
+        throw new Error("Not signed in");
+    }
+    const st = parsePcoId(serviceTypeId);
+    const plan = parsePcoId(planId);
+    const chosen = readSendMusicChoice(choice);
+    if (st === null || plan === null || chosen === null) {
+        return { ok: false, kind: "failed", message: NOT_A_PLAN_MESSAGE };
+    }
+    let result: SendMusicResult;
+    try {
+        result = await sendPlanMusic(st, plan, chosen);
+    } catch (error) {
+        console.error(`Failed to send the music of plan ${st}/${plan}:`, error);
+        return { ok: false, kind: "failed", message: MUSIC_FAILURE_MESSAGE };
+    }
+    if (result.ok) {
+        revalidatePath(routes.plan(st, plan), "layout");
+    }
+    return result;
 }

@@ -8,6 +8,7 @@ const {
     previewPlanEmail,
     sendPlanEmail,
     reorderItems,
+    sendPlanMusic,
 } = vi.hoisted(() => ({
     auth: vi.fn(),
     revalidatePath: vi.fn(),
@@ -15,11 +16,13 @@ const {
     previewPlanEmail: vi.fn(),
     sendPlanEmail: vi.fn(),
     reorderItems: vi.fn(),
+    sendPlanMusic: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth }));
 vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("@/lib/queries/email", () => ({ previewPlanEmail, sendPlanEmail }));
 vi.mock("@/lib/queries/planItems", () => ({ reorderItems }));
+vi.mock("@/lib/queries/shepherds", () => ({ sendPlanMusic }));
 // The real module's messages, with only the write mocked.
 vi.mock("@/lib/queries/selections", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/queries/selections")>()),
@@ -37,6 +40,7 @@ import {
     reorderItemsAction,
     saveScheduleSelection,
     sendPlanEmailAction,
+    sendPlanMusicAction,
 } from "./actions";
 
 const SESSION = {
@@ -56,6 +60,7 @@ beforeEach(() => {
         previewPlanEmail,
         sendPlanEmail,
         reorderItems,
+        sendPlanMusic,
     ]) {
         mock.mockReset();
     }
@@ -519,5 +524,60 @@ describe("reorderItemsAction", () => {
         });
         expect(console.error).toHaveBeenCalledWith(`Failed to reorder the items of plan ${ST}/${PLAN}:`, cause);
         expect(revalidatePath).not.toHaveBeenCalled();
+    });
+});
+
+describe("sendPlanMusicAction", () => {
+    const SENT = { ok: true, message: "Sent to Sunday Morning, October 4.", notes: [] };
+
+    test("sends the plan's music, and shows the plan again once it went", async () => {
+        auth.mockResolvedValue(SESSION);
+        sendPlanMusic.mockResolvedValue(SENT);
+        expect(await sendPlanMusicAction(ST, PLAN)).toEqual(SENT);
+        expect(sendPlanMusic).toHaveBeenCalledWith(ST, PLAN, {});
+        expect(revalidatePath).toHaveBeenCalledWith(`/plans/${ST}/${PLAN}`, "layout");
+    });
+
+    test("passes on what the person chose, and nothing else a page sends", async () => {
+        auth.mockResolvedValue(SESSION);
+        const asked = { ok: false, kind: "events", message: "", events: [] };
+        sendPlanMusic.mockResolvedValue(asked);
+        const choice = { events: ["oneoff:eve"], replace: { "service:am:2026-10-04": null }, extra: 1 };
+        expect(await sendPlanMusicAction(ST, PLAN, choice)).toEqual(asked);
+        expect(sendPlanMusic).toHaveBeenCalledWith(ST, PLAN, {
+            events: ["oneoff:eve"],
+            replace: { "service:am:2026-10-04": null },
+        });
+        expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    test("needs a session, a plan and a choice that is one", async () => {
+        auth.mockResolvedValue(null);
+        await expect(sendPlanMusicAction(ST, PLAN)).rejects.toThrow("Not signed in");
+        auth.mockResolvedValue(SESSION);
+        for (const [plan, choice] of [
+            ["x", {}],
+            [PLAN, null],
+            [PLAN, { events: [] }],
+            [PLAN, { events: [1] }],
+            [PLAN, { replace: ["a"] }],
+            [PLAN, { replace: { a: 1 } }],
+            [PLAN, { events: ["x".repeat(201)] }],
+        ] as const) {
+            const result = await sendPlanMusicAction(ST, plan, choice as never);
+            expect(result, JSON.stringify(choice)).toMatchObject({ ok: false, kind: "failed" });
+        }
+        expect(sendPlanMusic).not.toHaveBeenCalled();
+    });
+
+    test("says a failure without its reason, which the log has", async () => {
+        auth.mockResolvedValue(SESSION);
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+        sendPlanMusic.mockRejectedValue(new Error("SQLITE_BUSY"));
+        const result = await sendPlanMusicAction(ST, PLAN);
+        expect(result).toMatchObject({ ok: false, kind: "failed" });
+        expect(JSON.stringify(result)).not.toContain("SQLITE");
+        expect(log).toHaveBeenCalled();
+        log.mockRestore();
     });
 });

@@ -106,7 +106,7 @@ export default function RecentWritesCard({ recent }: RecentWritesCardProps) {
         <SettingsCard
             title="Recent writes"
             headingId="recent-writes-heading"
-            description={`The last ${RECENT_WRITES_LIMIT} changes this app made in Planning Center and emails it sent, newest first.`}
+            description={`The last ${RECENT_WRITES_LIMIT} changes this app made in Planning Center and Shepherd's Message, and emails it sent, newest first.`}
         >
             {!recent.ok ? (
                 <p className="text-sm text-gray-700 dark:text-gray-300 break-words">

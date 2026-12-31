@@ -33,6 +33,7 @@ import {
     readNewSongCreditsForm,
     readRepeatWarningsForm,
     readScheduleTextForm,
+    readShepherdsForm,
     type SettingsFormRead,
 } from "@/lib/settingsForms";
 import { CREDITS_NOT_REREAD_MESSAGE, describeRederivedCredits } from "@/lib/settingsText";
@@ -464,4 +465,18 @@ export async function saveCreditsAction(formData: FormData): Promise<SettingsFor
 export async function saveEmailAction(formData: FormData): Promise<SettingsFormState> {
     await requireSession();
     return saveRead(readEmailForm(formData), { revalidate: revalidateEmailPages });
+}
+
+/**
+ * Save the Shepherd's Message card: the field a plan's music goes in, and
+ * where each service type's plans go. It asks Shepherd's Message nothing: the
+ * form posts the ids and names it was offered. The plan pages are revalidated
+ * with Settings, since they show the button once both are chosen.
+ */
+export async function saveShepherdsAction(formData: FormData): Promise<SettingsFormState> {
+    await requireSession();
+    const { settings } = getSettings();
+    return saveRead(readShepherdsForm(formData, settings.shepherdsServices, parsePcoId), {
+        revalidate: revalidateRepeatWarningPages,
+    });
 }
