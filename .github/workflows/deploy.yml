@@ -217,7 +217,9 @@ jobs:
                   PLANNING_CENTER_TOKEN: ${{ secrets.PLANNING_CENTER_TOKEN }}
                   SMTP_URL: ${{ secrets.SMTP_URL }}
                   EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
-              # Email (SMTP_URL, EMAIL_FROM; see lib/email.ts) is optional: each is
+                  SHEPHERDS_MESSAGE_KEY: ${{ secrets.SHEPHERDS_MESSAGE_KEY }}
+              # Email (SMTP_URL, EMAIL_FROM; see lib/email.ts) and Shepherd's Message
+              # (SHEPHERDS_MESSAGE_KEY; see lib/shepherds.ts) are optional: each is
               # written only when its secret is set, so a secret that is not set
               # writes no empty value, which would hide one set in the server's
               # ~/service-integrator/.env.
@@ -232,6 +234,9 @@ jobs:
                     fi
                     if [ -n "$EMAIL_FROM" ]; then
                       printf 'EMAIL_FROM=%s\n' "$EMAIL_FROM"
+                    fi
+                    if [ -n "$SHEPHERDS_MESSAGE_KEY" ]; then
+                      printf 'SHEPHERDS_MESSAGE_KEY=%s\n' "$SHEPHERDS_MESSAGE_KEY"
                     fi
                   } \
                   | ssh -F ~/.ssh/config-ci \
