@@ -160,8 +160,8 @@ export async function previewPlanEmailAction(
  *
  * A send waits on the SMTP server, so the dialog calls it from its Send
  * button, with its pending state in `useState` (convention 15). It
- * revalidates nothing: no page shows what a send changes but Settings' list
- * of recent writes, which is read afresh whenever Settings is opened, and a
+ * revalidates nothing: no page shows what a send changes but Settings'
+ * Activity page, which is read afresh whenever it is opened, and a
  * revalidation would render the plan's page again, reading Planning Center,
  * while the person waits for the answer. It checks the session first and
  * throws without one, then parses both ids; a plan that cannot be read is

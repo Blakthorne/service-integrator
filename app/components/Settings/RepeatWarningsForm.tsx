@@ -2,10 +2,10 @@
 
 import { saveRepeatWarningsAction } from "@/app/(app)/settings/actions";
 import { fieldErrorOf } from "@/lib/forms";
-import { DEFAULT_SETTINGS, REPEAT_WARNING_WEEKS_MAX } from "@/lib/settings";
 import { REPEAT_WARNING_WEEKS_FIELD } from "@/lib/settingsForms";
 import { previewRepeatWarnings } from "@/lib/settingsText";
-import { SettingsFormFooter, SettingsTextField } from "./SettingsFields";
+import { SettingsFormFooter } from "./SettingsFields";
+import SettingsRow, { SettingsRowsFooter } from "./SettingsRow";
 import { useSettingsForm } from "./useSettingsForm";
 
 interface RepeatWarningsFormProps {
@@ -27,20 +27,23 @@ export default function RepeatWarningsForm({ repeatWarningWeeks }: RepeatWarning
     const weeks = form.values[REPEAT_WARNING_WEEKS_FIELD];
 
     return (
-        <form onSubmit={form.onSubmit} className="space-y-4">
-            <SettingsTextField
+        <form onSubmit={form.onSubmit} className="space-y-5">
+            <SettingsRow
                 id="repeat-warning-weeks"
                 name={REPEAT_WARNING_WEEKS_FIELD}
-                label="Weeks to look back"
-                hint={`A whole number from 0 to ${REPEAT_WARNING_WEEKS_MAX}; 0 turns the warnings off. The default is ${DEFAULT_SETTINGS.repeatWarningWeeks}.`}
+                label="Warn if sung within"
+                suffix="weeks (0 = off)"
                 value={weeks}
                 onChange={(value) => form.setValue(REPEAT_WARNING_WEEKS_FIELD, value)}
                 preview={previewRepeatWarnings(weeks)}
                 error={fieldErrorOf(form.state, REPEAT_WARNING_WEEKS_FIELD)}
+                width="short"
                 inputMode="numeric"
                 readOnly={form.pending}
             />
-            <SettingsFormFooter form={form} saveLabel="Save repeat warnings" />
+            <SettingsRowsFooter>
+                <SettingsFormFooter form={form} saveLabel="Save repeat warnings" />
+            </SettingsRowsFooter>
         </form>
     );
 }

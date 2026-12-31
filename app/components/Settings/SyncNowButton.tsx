@@ -45,6 +45,14 @@ const SYNCS: Readonly<
 interface SyncNowButtonProps {
     /** Which sync it runs: the song library's (the default) or the plan history's. */
     kind?: SyncKind;
+    /**
+     * What the button is beside, when it is one row of several (Settings'
+     * Data page): the button goes at the right of it, quieter, and what the
+     * sync says goes under it.
+     */
+    children?: React.ReactNode;
+    /** What the row is, which tells its button from the others' for a screen reader: "plan history". */
+    rowName?: string;
 }
 
 /**
@@ -60,7 +68,7 @@ interface SyncNowButtonProps {
  * every navigation (a link, Back) would wait for it (convention 15). While
  * it runs the button is `aria-disabled`, not `disabled`, so it keeps focus.
  */
-export default function SyncNowButton({ kind = "songs" }: SyncNowButtonProps) {
+export default function SyncNowButton({ kind = "songs", children, rowName }: SyncNowButtonProps) {
     const [pending, setPending] = useState(false);
     const [result, setResult] = useState<SyncNowResult | null>(null);
     const { action, label, reading } = SYNCS[kind];
@@ -81,26 +89,47 @@ export default function SyncNowButton({ kind = "songs" }: SyncNowButtonProps) {
         }
     }
 
+    const inRow = children !== undefined;
+    const button = (
+        <button
+            type="button"
+            onClick={handleClick}
+            aria-disabled={pending}
+            className={`shrink-0 self-start ${buttonClasses(inRow ? "secondary" : "primary", pending)}`}
+        >
+            {pending ? "Syncing…" : inRow ? "Sync now" : label}
+            {rowName && <span className="sr-only"> ({rowName})</span>}
+        </button>
+    );
+    // Always rendered, so a screen reader announces what appears in it.
+    const status = (
+        <p
+            role="status"
+            className={`text-sm ${
+                result?.ok === false
+                    ? "text-red-600 dark:text-red-400"
+                    : "text-gray-600 dark:text-gray-300"
+            }`}
+        >
+            {pending ? reading : result?.message}
+        </p>
+    );
+
+    if (inRow) {
+        return (
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:gap-6">
+                <div className="min-w-0 space-y-1">
+                    {children}
+                    {status}
+                </div>
+                {button}
+            </div>
+        );
+    }
     return (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-            <button
-                type="button"
-                onClick={handleClick}
-                aria-disabled={pending}
-                className={`shrink-0 self-start ${buttonClasses("primary", pending)}`}
-            >
-                {pending ? "Syncing…" : label}
-            </button>
-            <p
-                role="status"
-                className={`text-sm ${
-                    result?.ok === false
-                        ? "text-red-600 dark:text-red-400"
-                        : "text-gray-600 dark:text-gray-300"
-                }`}
-            >
-                {pending ? reading : result?.message}
-            </p>
+            {button}
+            {status}
         </div>
     );
 }

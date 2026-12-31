@@ -16,7 +16,8 @@ interface MoveButtonsProps {
     onMove: (direction: MoveDirection) => void;
 }
 
-const BUTTON_CLASS =
+/** The look of a small square button that holds an icon, in a row of a list. */
+export const ICON_BUTTON_CLASS =
     "relative z-10 inline-flex size-8 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-700 shadow-sm transition-colors cursor-pointer hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600 dark:focus:ring-blue-400 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-white dark:aria-disabled:hover:bg-gray-700";
 
 /** A chevron that points up or down. */
@@ -61,7 +62,7 @@ export default function MoveButtons({ name, upId, downId, first, last, pending, 
                         onMove("up");
                     }
                 }}
-                className={BUTTON_CLASS}
+                className={ICON_BUTTON_CLASS}
             >
                 <Chevron direction="up" />
             </button>
@@ -75,7 +76,7 @@ export default function MoveButtons({ name, upId, downId, first, last, pending, 
                         onMove("down");
                     }
                 }}
-                className={BUTTON_CLASS}
+                className={ICON_BUTTON_CLASS}
             >
                 <Chevron direction="down" />
             </button>

@@ -11,7 +11,7 @@ import { labelKey, parseCredits } from "./credits";
  * its page flags it. Planning Center keeps the authors as they are, so
  * saving the old roles again brings the credit lines back.
  *
- * So the Settings page's Credits form shows how many songs a change of the
+ * So Settings' Credit roles form shows how many songs a change of the
  * roles would do that to, and which labels, and asks to confirm it before
  * it saves; `saveCreditsAction` checks the same against the mirror and
  * refuses without that confirmation. Pure and safe on both sides.
@@ -155,7 +155,7 @@ export function rolesImpactLabels(impact: CreditRolesImpact): string {
 
 /** What the notice says those songs would print, and how to bring their credit lines back. */
 export const ROLES_IMPACT_EXPLANATION =
-    "Each of them would print its whole author, labels and all, in place of its credit line, and be flagged on its page until its credits are saved there with the new roles. Planning Center keeps every author as it is, so saving the old roles again brings the credit lines back.";
+    "Each would print its whole author, labels and all, in place of its credit line. Saving the old roles again undoes this.";
 
 /** The checkbox that confirms the change: "Change the copyright text of 40 songs". */
 export function confirmRolesImpactLabel(songs: number): string {

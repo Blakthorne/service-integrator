@@ -5,7 +5,7 @@ import { countHistory, type HistoryCounts } from "@/lib/db/history";
 import { appliedMigrations } from "@/lib/db/migrate";
 import { latestSyncRun, type SyncRun } from "@/lib/db/syncRuns";
 
-/** The database's state, for the Settings page. */
+/** The database's state, for Settings' Data page. */
 export type DatabaseStatus =
     | {
           ok: true;
@@ -48,7 +48,7 @@ export function getDatabaseStatus(): DatabaseStatus {
     }
 }
 
-/** The Planning Center song sync, for the Settings page: its latest run, or that it cannot be read. */
+/** The Planning Center song sync, for Settings' Data page: its latest run, or that it cannot be read. */
 export type PcoSongsSyncStatus =
     | {
           ok: true;
@@ -59,9 +59,8 @@ export type PcoSongsSyncStatus =
 
 /**
  * The latest run of the Planning Center song sync (`pco-songs`), for the
- * Settings page's sync card. Never throws: when the database cannot be read
- * it logs the error and gives `{ ok: false }`, and the Database card above
- * says why.
+ * Data page of Settings. Never throws: when the database cannot be read it
+ * logs the error and gives `{ ok: false }`, and the Database card says why.
  */
 export function getLastPcoSongsSync(): PcoSongsSyncStatus {
     try {
@@ -72,7 +71,7 @@ export function getLastPcoSongsSync(): PcoSongsSyncStatus {
     }
 }
 
-/** The plan history sync, for the Settings page: its latest run, and what the history holds. */
+/** The plan history sync, for Settings' Data page: its latest run, and what the history holds. */
 export type HistorySyncStatus =
     | {
           ok: true;
@@ -85,7 +84,7 @@ export type HistorySyncStatus =
 
 /**
  * The latest run of the plan history sync (`history`) and what the history
- * holds, for the Settings page's history card. Never throws: when the
+ * holds, for the Data page of Settings. Never throws: when the
  * database cannot be read it logs the error and gives `{ ok: false }`, and
  * the Database card says why.
  */

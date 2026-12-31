@@ -26,7 +26,7 @@ import {
 } from "./settings";
 
 /**
- * The Settings page's forms, one per card: the fields each posts, and how
+ * The Settings pages' forms, one per card: the fields each posts, and how
  * its action reads them. A reader parses every field with the registry's own
  * parser (lib/settings.ts), so the form, the action and the stored value
  * agree on what is valid, and it collects every field's problem at once, not
@@ -72,7 +72,7 @@ export const EMAIL_SUBJECT_FIELD = "emailSubjectTemplate" satisfies SettingKey;
 export const REPEAT_WARNING_WEEKS_FIELD = "repeatWarningWeeks" satisfies SettingKey;
 
 /**
- * The New songs' credits form's field, named for the setting it holds: a
+ * The New songs form's field, named for the setting it holds: a
  * checkbox that posts yes or no, which `readNewSongCreditsForm` turns into
  * when labelling new songs was turned on, or null.
  */
@@ -230,7 +230,7 @@ export function readScheduleTextForm(
 }
 
 /**
- * The New songs' credits form: whether to label new songs' authors
+ * The New songs form: whether to label new songs' authors
  * automatically, posted as yes or no. The setting keeps when it was turned
  * on: `current`, the stored value, when it is on already, so saving it on
  * again never moves that; else `now`. Off is null. Anything but yes or no

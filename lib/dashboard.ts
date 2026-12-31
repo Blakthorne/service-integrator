@@ -25,7 +25,7 @@ import type { ScheduleSongView } from "./scheduleCards";
 export type DashboardHref =
     | ReturnType<typeof routes.planSchedule>
     | ReturnType<typeof routes.catalogPcoSong>
-    | ReturnType<typeof routes.settings>
+    | ReturnType<typeof routes.settingsData>
     | ReturnType<typeof routes.catalogImport>
     | ReturnType<typeof routes.catalogCredits>;
 
@@ -111,7 +111,7 @@ function quotedList(titles: readonly string[]): string {
 }
 
 /** Where the song sync is run by hand. */
-const SYNC_NOW: DashboardLink = { label: "Sync now on Settings", href: routes.settings() };
+const SYNC_NOW: DashboardLink = { label: "Sync now on Settings", href: routes.settingsData() };
 
 /** The to-do as the dashboard lists it: what needs doing, and the link that fixes it. */
 export function todoView(todo: DashboardTodo): TodoView {

@@ -253,9 +253,7 @@ describe("describeEmailTransport", () => {
     test("says email is set up, without showing any value", () => {
         expect(describeEmailTransport({ configured: true })).toEqual({
             tone: "ok",
-            status: "Set up on the server",
-            detail:
-                "SMTP_URL and EMAIL_FROM are both set, so Email this plan can send. Their values are never shown.",
+            status: "Mail server set up",
             setup: null,
         });
     });
@@ -263,8 +261,7 @@ describe("describeEmailTransport", () => {
     test("says what is missing and how to set it up", () => {
         expect(describeEmailTransport({ configured: false, missing: ["SMTP_URL"] })).toEqual({
             tone: "warning",
-            status: "Not set up on the server",
-            detail: null,
+            status: "Mail server not set up",
             setup: describeEmailSetup(["SMTP_URL"]),
         });
     });

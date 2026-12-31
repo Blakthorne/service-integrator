@@ -349,7 +349,7 @@ describe("sendPlanEmailAction", () => {
                 ok: false,
                 kind: "busy",
                 message:
-                    "This plan's email is being sent already, so it was not sent again. Look at the recent writes in Settings to see how that send went.",
+                    "This plan's email is being sent already, so it was not sent again. Look at Activity in Settings to see how that send went.",
             },
         ],
         [

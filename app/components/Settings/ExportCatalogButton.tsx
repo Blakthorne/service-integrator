@@ -20,7 +20,7 @@ interface Failure {
 }
 
 /**
- * "Export catalog (JSON)": asks the server for the catalog's JSON and saves it
+ * "Download JSON": asks the server for the catalog's JSON and saves it
  * as `catalog-YYYY-MM-DD.json` (`catalogExportFileName`, by the browser's own
  * calendar), in the browser, from a Blob (`downloadJson`).
  *
@@ -75,7 +75,7 @@ export default function ExportCatalogButton() {
                     type="button"
                     onClick={handleClick}
                     aria-disabled={pending}
-                    className={`shrink-0 self-start ${buttonClasses("primary", pending)}`}
+                    className={`shrink-0 self-start ${buttonClasses("secondary", pending)}`}
                 >
                     {pending ? EXPORT_PENDING_LABEL : EXPORT_BUTTON_LABEL}
                 </button>

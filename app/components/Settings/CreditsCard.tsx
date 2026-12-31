@@ -18,18 +18,17 @@ interface CreditsCardProps {
 }
 
 /**
- * The Credits card of the Settings page: the roles a song's credits name
- * (Words, Music, Arr., Trans. by default) and the phrase the copyright text
- * prints before each one's names. It reads only the local database (the
- * roles, the phrases and the songs' labels come from the page), so it never
- * waits.
+ * Settings › Copyright: the roles a song's credits name (Words, Music, Arr.,
+ * Trans. by default) and the phrase the copyright text prints before each
+ * one's names. It reads only the local database (the roles, the phrases and
+ * the songs' labels come from the page), so it never waits.
  */
 export default function CreditsCard({ creditRoles, creditPhrases, labelSets }: CreditsCardProps) {
     return (
         <SettingsCard
             title={SETTINGS_CARD_TITLES.credits}
             headingId="credits-heading"
-            description='A song&apos;s author field in Planning Center can say who wrote its words and music, and who arranged or translated it, with a role before each name: "Words: Isaac Watts; Music: Lowell Mason". These are those roles, and the phrases the copyright text prints before their names.'
+            description="In print order. The first two are the words and the music."
         >
             <CreditsForm
                 creditRoles={creditRoles}

@@ -41,8 +41,8 @@ export interface SettingsForm {
  *
  * The action is called from the form's `onSubmit` and not run as a form
  * action: a form action's transition lasts until the page the action
- * revalidated has been rendered again, and this page reads Planning Center,
- * which would keep "Saving..." up for as long as Planning Center takes (see
+ * revalidated has been rendered again, and the Schedule page reads Planning
+ * Center, which would keep "Saving..." up for as long as Planning Center takes (see
  * `SettingsFormState`). Called from a handler, "Saved." appears when the
  * action returns, and the Planning Center card updates when its read is
  * back. An action that cannot be called at all (no session, a failed

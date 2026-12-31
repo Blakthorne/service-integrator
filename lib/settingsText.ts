@@ -1,11 +1,17 @@
+import type { Route } from "next";
 import { formatCopyrightText } from "./copyright";
+import { CREDIT_ROLES_MIN } from "./creditRows";
 import { renderCreditLine } from "./credits";
+// Types only: the module itself is server-only.
+import type { SyncRun } from "./db/syncRuns";
 import type { ServiceType } from "./domain";
 import { formatPlanEmailSubject } from "./planEmail";
 import { recipientCount } from "./planEmailText";
 import { describeRepeatWarning } from "./repeatWarnings";
+import { routes } from "./routes";
 import { formatScheduleNumbers, type ScheduleEntry } from "./serviceSchedule";
 import {
+    CREDIT_ROLES_MAX,
     DEFAULT_SETTINGS,
     defaultScheduleHeaderLabel,
     parseCreditPhrase,
@@ -19,50 +25,87 @@ import {
 import { splitRecipients } from "./settingsForms";
 
 /**
- * The Settings page's words: the previews of what a setting makes, the
- * header labels' defaults, and what a stored setting that no longer parses
- * is. Pure and safe on both
- * sides: the forms preview as the person types, and the cards are built from
- * what these return.
+ * The Settings pages' words: the previews of what a setting makes, what a
+ * blank field stands for, how a background run stands, and what a stored
+ * setting that no longer parses is. Pure and safe on both sides: the forms
+ * preview as the person types, and the cards are built from what these
+ * return.
+ *
+ * The pages say things with headings, labels, previews and status lines, not
+ * paragraphs: a hint is one short line, and only where the label and the
+ * preview leave something out. How a setting works is in
+ * docs/architecture.md.
  */
 
-/** The headings of the Settings page's cards that edit a setting, which the issues name. */
+/** The headings of the Settings cards that edit a setting, which the issues name. */
 export const SETTINGS_CARD_TITLES = {
-    copyright: "Copyright",
+    copyright: "CCLI license",
     scheduleText: "Schedule text",
-    credits: "Credits",
-    email: "Email",
+    credits: "Credit roles",
+    email: "Plan email",
     repeatWarnings: "Repeat warnings",
-    newSongCredits: "New songs' credits",
+    newSongCredits: "New songs",
     shepherds: "Shepherd's Message",
 } as const;
 
-/** What each setting is called on the page, and the card that edits it. */
+/** What each setting is called, the card that edits it, and the Settings page that card is on. */
 export const SETTING_DESCRIPTIONS: Readonly<
-    Record<SettingKey, { label: string; card: string }>
+    Record<SettingKey, { label: string; card: string; href: Route }>
 > = {
-    ccliLicenseNumber: { label: "CCLI license number", card: SETTINGS_CARD_TITLES.copyright },
+    ccliLicenseNumber: {
+        label: "CCLI license number",
+        card: SETTINGS_CARD_TITLES.copyright,
+        href: routes.settings(),
+    },
     scheduleHeaderLabels: {
         label: "Schedule header labels",
         card: SETTINGS_CARD_TITLES.scheduleText,
+        href: routes.settingsSchedule(),
     },
-    numberSeparator: { label: "Number separator", card: SETTINGS_CARD_TITLES.scheduleText },
-    creditRoles: { label: "Credit roles", card: SETTINGS_CARD_TITLES.credits },
-    creditPhrases: { label: "Credit phrases", card: SETTINGS_CARD_TITLES.credits },
-    emailRecipients: { label: "Email recipients", card: SETTINGS_CARD_TITLES.email },
-    emailSubjectTemplate: { label: "Email subject", card: SETTINGS_CARD_TITLES.email },
-    repeatWarningWeeks: { label: "Repeat warning window", card: SETTINGS_CARD_TITLES.repeatWarnings },
+    numberSeparator: {
+        label: "Number separator",
+        card: SETTINGS_CARD_TITLES.scheduleText,
+        href: routes.settingsSchedule(),
+    },
+    creditRoles: {
+        label: "Credit roles",
+        card: SETTINGS_CARD_TITLES.credits,
+        href: routes.settings(),
+    },
+    creditPhrases: {
+        label: "Credit phrases",
+        card: SETTINGS_CARD_TITLES.credits,
+        href: routes.settings(),
+    },
+    emailRecipients: {
+        label: "Email recipients",
+        card: SETTINGS_CARD_TITLES.email,
+        href: routes.settingsEmail(),
+    },
+    emailSubjectTemplate: {
+        label: "Email subject",
+        card: SETTINGS_CARD_TITLES.email,
+        href: routes.settingsEmail(),
+    },
+    repeatWarningWeeks: {
+        label: "Repeat warning window",
+        card: SETTINGS_CARD_TITLES.repeatWarnings,
+        href: routes.settingsSchedule(),
+    },
     creditAutoLabelSince: {
         label: "Label new songs automatically",
         card: SETTINGS_CARD_TITLES.newSongCredits,
+        href: routes.settings(),
     },
     shepherdsField: {
         label: "Shepherd's Message field",
         card: SETTINGS_CARD_TITLES.shepherds,
+        href: routes.settingsLiveStream(),
     },
     shepherdsServices: {
         label: "Shepherd's Message services",
         card: SETTINGS_CARD_TITLES.shepherds,
+        href: routes.settingsLiveStream(),
     },
 };
 
@@ -95,12 +138,14 @@ function defaultInWords(key: SettingKey): string {
     }
 }
 
-/** A stored setting that no longer parses, as the Settings page tells it. */
+/** A stored setting that no longer parses, as Settings tells it. */
 export interface SettingIssueText {
     /** What the setting is called: "CCLI license number". */
     label: string;
-    /** The heading of the card that edits it: "Copyright". */
+    /** The heading of the card that edits it: "CCLI license". */
     card: string;
+    /** The Settings page that card is on. */
+    href: Route;
     /** What is stored, as JSON text, cut short. */
     stored: string;
     /** Why it does not parse. */
@@ -110,10 +155,11 @@ export interface SettingIssueText {
 }
 
 export function describeSettingIssue(issue: SettingIssue): SettingIssueText {
-    const { label, card } = SETTING_DESCRIPTIONS[issue.key];
+    const { label, card, href } = SETTING_DESCRIPTIONS[issue.key];
     return {
         label,
         card,
+        href,
         stored:
             issue.stored.length > STORED_TEXT_MAX_LENGTH
                 ? `${issue.stored.slice(0, STORED_TEXT_MAX_LENGTH)}…`
@@ -159,14 +205,12 @@ export function previewCopyrightFooter(ccliLicenseNumber: string): string | null
     return text.split("\n").at(-1) ?? null;
 }
 
-/** The warning a preview shows, as a card would say it for a song sung 14 days before. */
-const SAMPLE_REPEAT_WARNING = describeRepeatWarning({ planDate: "2026-09-20", daysAgo: 14 });
-
 /**
- * What the Repeat warnings card's window does, in a sentence, as the form's
- * preview: how far back a song counts as sung lately, and the words a song's
- * card then says. Null when `weeks` is not one the setting accepts. 0 turns
- * the warnings off. The words come from the same function the card uses
+ * What a song's card says with this window, as the form's preview: the
+ * warning for a song sung two weeks before, or one week before when the
+ * window is a single week, which two would fall outside. Null when `weeks` is
+ * not one the setting accepts; with 0 there are no warnings, and it says so.
+ * The words come from the same function the card uses
  * (`describeRepeatWarning`), so the preview cannot drift from it.
  */
 export function previewRepeatWarnings(weeks: string): string | null {
@@ -175,10 +219,13 @@ export function previewRepeatWarnings(weeks: string): string | null {
         return null;
     }
     if (parsed.value === 0) {
-        return "The warnings are off: no song's card is flagged.";
+        return "No warnings";
     }
-    const window = parsed.value === 1 ? "week" : `${parsed.value} weeks`;
-    return `A song sung in the last ${window} is flagged on its card, for example "${SAMPLE_REPEAT_WARNING}".`;
+    return describeRepeatWarning(
+        parsed.value === 1
+            ? { planDate: "2026-09-27", daysAgo: 7 }
+            : { planDate: "2026-09-20", daysAgo: 14 }
+    );
 }
 
 /** A service type in the Schedule text card: the header label it has of its own, and the one it gets without. */
@@ -207,22 +254,20 @@ export function headerLabelRows(
     }));
 }
 
-/** What a blank label does, under its field: `Left blank, the header is "Sunday AM".` */
-export function headerLabelHint(defaultLabel: string | null): string {
-    return defaultLabel === null
-        ? "Left blank, the text has no header."
-        : `Left blank, the header is "${defaultLabel}".`;
+/** What a blank header label shows in its field: the default it gets, or that it gets no header. */
+export function headerLabelPlaceholder(defaultLabel: string | null): string {
+    return defaultLabel ?? "No header";
 }
 
 /**
- * How long the Settings page waits for Planning Center before it says so and
+ * How long Settings' Schedule page waits for Planning Center before it says so and
  * goes on without it. A page response that is still open holds up leaving
  * the page (the router's navigation waits for it), so a Planning Center
  * that hangs must not hold the page open for the 15 s of its timeout.
  */
 export const PCO_WAIT_MS = 5000;
 
-/** Why the Settings page stopped waiting for Planning Center: it is shown as the reason, beside what could not be read. */
+/** Why the Schedule page stopped waiting for Planning Center: it is shown as the reason, beside what could not be read. */
 export function pcoTimedOutReason(ms: number): string {
     return `Planning Center did not answer within ${Math.round(ms / 1000)} seconds.`;
 }
@@ -233,7 +278,7 @@ export function pcoTimedOutReason(ms: number): string {
  * Center may have answered with an error.
  */
 export const SERVICE_TYPES_UNAVAILABLE_TEXT =
-    "Could not read the service types from Planning Center, so they are not listed and their header labels cannot be edited now. The labels already saved are kept when you save.";
+    "Could not read the service types from Planning Center, so header labels cannot be edited now. Saved labels are kept.";
 
 /** What the Schedule text card says when Planning Center has no service types. */
 export const NO_SERVICE_TYPES_TEXT = "Planning Center has no service types.";
@@ -243,20 +288,32 @@ export function creditRoleLegend(index: number): string {
     return index === 0 ? "Role 1 (the words)" : index === 1 ? "Role 2 (the music)" : `Role ${index + 1}`;
 }
 
-/** What a blank phrase does, under its field: `Left blank, it reads "Words by".` */
-export function creditPhraseHint(role: string): string {
+/** What a blank phrase prints, shown in its field: "Words by". Nothing for a role with no name yet. */
+export function creditPhrasePlaceholder(role: string): string {
     const name = role.trim();
-    return `Left blank, it reads "${name === "" ? "the role" : name} by".`;
+    return name === "" ? "" : `${name} by`;
+}
+
+/** What a blank phrase for the first two roles together prints, shown in its field: "Words and Music by". */
+export function creditPairPhrasePlaceholder(firstRole: string, secondRole: string): string {
+    const [first, second] = [firstRole.trim(), secondRole.trim()];
+    return first === "" || second === "" ? "" : `${first} and ${second} by`;
 }
 
 /**
- * What a blank phrase for the first two roles together does, under its
- * field: `Left blank, it reads "Words and Music by".`
+ * What the row for the first two roles together is called: "Words & Music",
+ * as Planning Center's author names both. A role with no name yet is its place.
  */
-export function creditPairPhraseHint(firstRole: string, secondRole: string): string {
-    const first = firstRole.trim() === "" ? "the first role" : firstRole.trim();
-    const second = secondRole.trim() === "" ? "the second role" : secondRole.trim();
-    return `Left blank, it reads "${first} and ${second} by".`;
+export function creditPairLabel(firstRole: string, secondRole: string): string {
+    return `${firstRole.trim() || "Role 1"} & ${secondRole.trim() || "Role 2"}`;
+}
+
+/** Why a role cannot be added, or removed, when there are `count`; "" when both can be. */
+export function creditRolesLimitHint(count: number): string {
+    if (count >= CREDIT_ROLES_MAX) {
+        return `At most ${CREDIT_ROLES_MAX} roles.`;
+    }
+    return count <= CREDIT_ROLES_MIN ? `At least ${CREDIT_ROLES_MIN} roles.` : "";
 }
 
 /** The names a credit preview gives each role in turn: no two next to each other are the same. */
@@ -378,26 +435,21 @@ export function describeRederivedCredits(counts: RederivedCreditCounts): string 
 }
 
 /** What the subject field explains: its two placeholders. */
-export const EMAIL_SUBJECT_HINT =
-    "{date} becomes the plan's date, such as 10/4/26, and {service} its service type's name, such as Sunday Morning.";
+export const EMAIL_SUBJECT_HINT = "{date} and {service} come from the plan.";
 
 /** What the recipients field explains: how to list them. */
-export const EMAIL_RECIPIENTS_HINT =
-    "One email address on each line, or separated by commas. Email this plan sends to all of them.";
+export const EMAIL_RECIPIENTS_HINT = "One address on each line.";
 
 /** The plan a subject preview is for. */
 const SAMPLE_PLAN = { dates: "October 4, 2026", sortDate: "2026-10-04T11:00:00Z" } as const;
 const SAMPLE_SERVICE_TYPE = { name: "Sunday Morning" } as const;
 
-/** What a subject preview is about, in words: "a Sunday Morning plan for October 4, 2026". */
-export const EMAIL_SUBJECT_SAMPLE_PLAN = `a ${SAMPLE_SERVICE_TYPE.name} plan for ${SAMPLE_PLAN.dates}`;
-
 /**
- * The subject of a plan's email with this template, for a sample plan (see
- * `EMAIL_SUBJECT_SAMPLE_PLAN`): "Songs for 10/4/26 · Sunday Morning", from
- * the email's own function (`formatPlanEmailSubject`). Null when
- * `template` is not one the setting accepts (blank, too long, an unknown
- * placeholder), so there is nothing to show.
+ * The subject of a plan's email with this template, for a sample plan
+ * (`SAMPLE_PLAN`): "Songs for 10/4/26 · Sunday Morning", from the email's
+ * own function (`formatPlanEmailSubject`). Null when `template` is not one
+ * the setting accepts (blank, too long, an unknown placeholder), so there is
+ * nothing to show.
  */
 export function previewEmailSubject(template: string): string | null {
     const parsed = parseSetting("emailSubjectTemplate", template);
@@ -405,8 +457,7 @@ export function previewEmailSubject(template: string): string | null {
 }
 
 /** What the recipients field says under it while nothing is typed. */
-export const NO_RECIPIENTS_PREVIEW =
-    "No recipients yet: Email this plan sends nothing until there is at least one.";
+export const NO_RECIPIENTS_PREVIEW = "No recipients yet, so nothing is sent.";
 
 /** The most entries a preview names. */
 const NAMED_ENTRIES_MAX = 3;
@@ -432,5 +483,34 @@ export function previewRecipients(text: string): string {
         return `Not an email address: ${named.join(", ")}${more}.`;
     }
     const parsed = parseSetting("emailRecipients", entries);
-    return parsed.ok ? `The email goes to ${recipientCount(entries.length)}.` : parsed.message;
+    return parsed.ok ? recipientCount(entries.length) : parsed.message;
+}
+
+/** How a background run stands, for a status line: a colour's tone, the words that say the same, and the time. */
+export interface RunStatusText {
+    tone: "ok" | "error" | "neutral";
+    /** "Synced", "Failed", "Running since" or "Not run yet": what goes before the time. */
+    words: string;
+    /** When, as an ISO instant, or null before the first run. */
+    at: string | null;
+    /** Why a run failed, when it said; null otherwise. */
+    reason: string | null;
+}
+
+/**
+ * A background job's latest run (null before the first) as Settings' Data
+ * page says it in one line, with `done` the word for a run that worked:
+ * "Synced", "Backed up". What a run that worked did is left to the pages that
+ * are about it; why one failed is always said.
+ */
+export function describeRun(run: SyncRun | null, done: string): RunStatusText {
+    if (run === null) {
+        return { tone: "neutral", words: "Not run yet", at: null, reason: null };
+    }
+    if (run.finishedAt === null) {
+        return { tone: "neutral", words: "Running since", at: run.startedAt, reason: null };
+    }
+    return run.ok
+        ? { tone: "ok", words: done, at: run.finishedAt, reason: null }
+        : { tone: "error", words: "Failed", at: run.finishedAt, reason: run.message };
 }

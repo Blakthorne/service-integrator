@@ -11,23 +11,18 @@ import {
 } from "@/lib/writeLogText";
 import LocalTime from "../ui/LocalTime";
 import SettingsCard from "./SettingsCard";
+import StatusText from "./StatusText";
 
 interface RecentWritesCardProps {
     recent: RecentWrites;
 }
 
-/** Whether a write was made: "ok" in green, or "Failed" in red, in words as well as colour. */
+/** Whether a write was made: "OK" in green, or "Failed" in red, in words as well as colour. */
 function Outcome({ outcome }: { outcome: WriteOutcome }) {
     return outcome.ok ? (
-        <span className="inline-flex items-center gap-2 text-sm font-medium text-green-700 dark:text-green-400">
-            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-green-500" />
-            ok
-        </span>
+        <StatusText tone="ok">OK</StatusText>
     ) : (
-        <span className="inline-flex items-center gap-2 text-sm font-medium text-red-600 dark:text-red-400">
-            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-red-500" />
-            Failed
-        </span>
+        <StatusText tone="error">Failed</StatusText>
     );
 }
 
@@ -65,23 +60,24 @@ function Place({ place, target }: Pick<WriteDescription, "place" | "target">) {
     );
 }
 
-/** One row of the log: when, what, where and how it went. */
+/** One row of the log: what and how it went, then where and when. */
 function WriteRow({ entry }: { entry: WriteLogEntry }) {
     const { what, detail, place, target, outcome } = describeWrite(entry);
     return (
         <li className="py-3 first:pt-0 last:pb-0">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="text-sm text-gray-600 dark:text-gray-400">
-                    <LocalTime iso={entry.at} />
-                </span>
-                <Outcome outcome={outcome} />
+            <div className="flex items-baseline justify-between gap-x-4">
+                <p className="min-w-0 text-sm font-medium text-gray-900 dark:text-gray-100 break-words">
+                    {what}
+                </p>
+                <div className="shrink-0">
+                    <Outcome outcome={outcome} />
+                </div>
             </div>
-            <p className="mt-1 font-medium text-gray-900 dark:text-gray-100 break-words">{what}</p>
             {detail && (
                 <p className="text-sm text-gray-700 dark:text-gray-300 break-words">{detail}</p>
             )}
             <p className="text-sm text-gray-600 dark:text-gray-400 break-words">
-                <Place place={place} target={target} />
+                <LocalTime iso={entry.at} /> · <Place place={place} target={target} />
             </p>
             {!outcome.ok && (
                 <p className="mt-1 text-sm text-red-700 dark:text-red-300 break-words">
@@ -93,29 +89,31 @@ function WriteRow({ entry }: { entry: WriteLogEntry }) {
 }
 
 /**
- * The "Recent writes" card of the Settings page: the latest rows of the
- * write log, newest first, each with when (in the viewer's time zone), what
- * was done and to which plan and item, and whether Planning Center made the
- * change or why it did not. The log holds the emails the app sent too (to
- * whom and with what subject, never the text), so a plan's email can be
- * checked here. It reads only the local database; when the log cannot be
- * read it says so.
+ * Settings › Activity: the latest rows of the write log
+ * (`RECENT_WRITES_LIMIT`), newest first, each with what was done, whether
+ * Planning Center or Shepherd's Message made the change or why it did not,
+ * and to which plan and item and when (in the viewer's time zone). The log holds the emails the
+ * app sent too (to whom and with what subject, never the text), so a plan's
+ * email can be checked here. It reads only the local database; when the log
+ * cannot be read it says so.
  */
 export default function RecentWritesCard({ recent }: RecentWritesCardProps) {
     return (
         <SettingsCard
-            title="Recent writes"
+            title="Changes and emails sent"
             headingId="recent-writes-heading"
-            description={`The last ${RECENT_WRITES_LIMIT} changes this app made in Planning Center and Shepherd's Message, and emails it sent, newest first.`}
+            status={
+                <span className="text-sm text-gray-600 dark:text-gray-300">
+                    Last {RECENT_WRITES_LIMIT}
+                </span>
+            }
         >
             {!recent.ok ? (
                 <p className="text-sm text-gray-700 dark:text-gray-300 break-words">
-                    The write log cannot be read: {recent.error}
+                    The log cannot be read: {recent.error}
                 </p>
             ) : recent.writes.length === 0 ? (
-                <p className="text-sm text-gray-700 dark:text-gray-300">
-                    The app has not written to Planning Center or sent an email yet.
-                </p>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Nothing yet</p>
             ) : (
                 <ol role="list" className="divide-y divide-gray-200 dark:divide-gray-700">
                     {recent.writes.map((entry) => (

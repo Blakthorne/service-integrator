@@ -67,11 +67,11 @@ function run(ok: boolean, message: string | null) {
 }
 
 /** The pages a song sync revalidates. */
-const SYNC_PAGES = [["/settings"], ["/catalog", "layout"], ["/plans", "layout"]];
+const SYNC_PAGES = [["/settings", "layout"], ["/catalog", "layout"], ["/plans", "layout"]];
 
 /** The pages a history sync revalidates: it also changes Reports and the dashboard. */
 const HISTORY_SYNC_PAGES = [
-    ["/settings"],
+    ["/settings", "layout"],
     ["/reports"],
     ["/catalog", "layout"],
     ["/plans", "layout"],
@@ -279,19 +279,19 @@ describe("syncPlanHistoryAction", () => {
 });
 
 /** Every page a saved setting revalidates: Settings, the plan pages and the dashboard. */
-const SETTINGS_PAGES = [["/settings"], ["/plans", "layout"], ["/"]];
+const SETTINGS_PAGES = [["/settings", "layout"], ["/plans", "layout"], ["/"]];
 
 /** What saving the credits revalidates: Settings, the plan pages and the catalog's, not the dashboard. */
-const CREDIT_PAGES = [["/settings"], ["/plans", "layout"], ["/catalog", "layout"]];
+const CREDIT_PAGES = [["/settings", "layout"], ["/plans", "layout"], ["/catalog", "layout"]];
 
 /** What saving the repeat warning window revalidates: Settings and the plan pages, whose Schedule tabs warn. */
-const REPEAT_WARNING_PAGES = [["/settings"], ["/plans", "layout"]];
+const REPEAT_WARNING_PAGES = [["/settings", "layout"], ["/plans", "layout"]];
 
 /** What saving whether new songs are labelled revalidates: Settings, the Credits page and the dashboard. */
-const NEW_SONG_CREDIT_PAGES = [["/settings"], ["/catalog/credits"], ["/"]];
+const NEW_SONG_CREDIT_PAGES = [["/settings", "layout"], ["/catalog/credits"], ["/"]];
 
 /** What saving the email settings revalidates: Settings alone. */
-const EMAIL_PAGES = [["/settings"]];
+const EMAIL_PAGES = [["/settings", "layout"]];
 
 /** The message above the Save button when a field needs fixing. */
 const FIX_FIELDS = "Nothing was saved. Fix the fields that have an error message, then try again.";
@@ -814,7 +814,7 @@ describe("saveCreditsAction", () => {
             expect(saveSettings).not.toHaveBeenCalled();
             expect(rederiveAllCredits).not.toHaveBeenCalled();
             // Settings again, so its notice shows the songs as they are now.
-            expect(revalidatePath.mock.calls).toEqual([["/settings"]]);
+            expect(revalidatePath.mock.calls).toEqual([["/settings", "layout"]]);
         });
 
         test("saves them once exactly those songs are confirmed, then reads the credits again", async () => {
@@ -843,7 +843,7 @@ describe("saveCreditsAction", () => {
                 },
             });
             expect(saveSettings).not.toHaveBeenCalled();
-            expect(revalidatePath.mock.calls).toEqual([["/settings"]]);
+            expect(revalidatePath.mock.calls).toEqual([["/settings", "layout"]]);
         });
 
         test("takes a confirmation that is not a number of songs as none", async () => {
