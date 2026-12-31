@@ -44,7 +44,7 @@ export interface CreditLabelSetsRead {
 /**
  * The labels the mirrored songs' authors use, read with the stored
  * `creditRoles` setting (its default when the stored value does not parse)
- * and grouped by `creditLabelSets`: what the Settings page's Credits form
+ * and grouped by `creditLabelSets`: what Settings' Credit roles form
  * shows the impact of new roles from, and what `saveCreditsAction` checks
  * that impact against before it saves. Songs that Planning Center no longer
  * has are left out: they print no copyright text. It reads the database

@@ -119,7 +119,7 @@ export type RecentWrites =
     | { ok: true; writes: WriteLogEntry[] }
     | { ok: false; error: string };
 
-/** How many writes the Settings page lists. */
+/** How many writes Settings' Activity page lists. */
 export const RECENT_WRITES_LIMIT = 20;
 
 /**

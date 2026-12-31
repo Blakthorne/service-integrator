@@ -115,8 +115,8 @@ export default function SendMusicAction() {
             ) : (
                 <p className="text-sm text-gray-600 dark:text-gray-300">
                     To send this plan to Shepherd&apos;s Message,{" "}
-                    {/* prefetch={false}: Settings reads Planning Center and Shepherd's Message. */}
-                    <Link href={routes.settings()} prefetch={false} className={LINK_CLASS}>
+                    {/* prefetch={false}: the page reads Planning Center and Shepherd's Message. */}
+                    <Link href={routes.settingsLiveStream()} prefetch={false} className={LINK_CLASS}>
                         choose where it goes in Settings
                     </Link>
                     .
@@ -140,7 +140,7 @@ export default function SendMusicAction() {
                     <p className="text-red-600 dark:text-red-400">
                         {problem.message}{" "}
                         {problem.kind === "settings" && (
-                            <Link href={routes.settings()} prefetch={false} className={LINK_CLASS}>
+                            <Link href={routes.settingsLiveStream()} prefetch={false} className={LINK_CLASS}>
                                 Open Settings
                             </Link>
                         )}

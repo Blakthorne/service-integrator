@@ -3,30 +3,40 @@ interface SettingsCardProps {
     title: string;
     /** The heading's id, unique on the page. */
     headingId: string;
-    /** What the card is for, under its heading. Inline content only: it renders inside a `<p>`. */
+    /** One short line under the heading, only for what the heading and the labels cannot say. Inline content only. */
     description?: React.ReactNode;
+    /** How what the card is about stands, at the right of the heading (a `StatusText`). */
+    status?: React.ReactNode;
     children: React.ReactNode;
 }
 
-/**
- * A card of the Settings page, as the Database and Planning Center sync
- * cards look: a titled section with a sentence about it, then its content.
- */
-export default function SettingsCard({ title, headingId, description, children }: SettingsCardProps) {
+/** A card of a Settings page: a titled section, how it stands, then its rows. */
+export default function SettingsCard({
+    title,
+    headingId,
+    description,
+    status,
+    children,
+}: SettingsCardProps) {
     return (
         <section
             aria-labelledby={headingId}
-            className="max-w-3xl mx-auto bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6"
+            className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6"
         >
-            <h2
-                id={headingId}
-                className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2"
-            >
-                {title}
-            </h2>
-            {description && (
-                <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">{description}</p>
-            )}
+            <div className="mb-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <h2
+                        id={headingId}
+                        className="text-lg font-semibold text-gray-900 dark:text-gray-100"
+                    >
+                        {title}
+                    </h2>
+                    {status}
+                </div>
+                {description && (
+                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{description}</p>
+                )}
+            </div>
             {children}
         </section>
     );

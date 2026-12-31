@@ -2,7 +2,7 @@ import type { WriteLogEntry, WriteLogKind } from "./db/writeLog";
 import { streamLabel } from "./shepherdsText";
 
 /**
- * A row of the write log in words, for the Settings page's "Recent writes":
+ * A row of the write log in words, for Settings' Activity page:
  * what was done, to which plan and item, and how it went.
  * The log keeps what each write asked for (`payload`) and what came of it
  * (`result`) as JSON, written by the `lib/queries` function that made the

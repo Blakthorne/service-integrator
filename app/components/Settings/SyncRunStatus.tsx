@@ -7,11 +7,11 @@ interface SyncRunStatusProps {
 }
 
 /**
- * How a background job's latest run went, as Settings and Reconcile show
- * the song sync's: not run yet, running since a time, failed at a time and
- * why, or finished at a time with what it did. Times render in the viewer's
- * time zone (`LocalTime`). Inline content only: it renders inside a `<p>`
- * or a `<dd>`.
+ * How a background job's latest run went, and what it did, on the pages that
+ * are about it (Unmatched, Reports): not run yet, running since a time,
+ * failed at a time and why, or finished at a time with what it did. Times
+ * render in the viewer's time zone (`LocalTime`). Inline content only: it
+ * renders inside a `<p>` or a `<dd>`.
  */
 export default function SyncRunStatus({ run }: SyncRunStatusProps) {
     if (run === null) {

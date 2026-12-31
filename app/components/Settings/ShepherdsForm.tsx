@@ -8,8 +8,9 @@ import {
     shepherdsServiceField,
 } from "@/lib/settingsForms";
 import type { ShepherdsOption, ShepherdsView } from "@/lib/shepherdsText";
-import { FormPart } from "../Catalog/SongForm/Fields";
+import { FieldErrorText, HINT_CLASS, INPUT_CLASS } from "../Catalog/SongForm/Fields";
 import { SettingsFormFooter } from "./SettingsFields";
+import { GROUP_HEADING_CLASS, SettingsRowFrame, SettingsRowsFooter } from "./SettingsRow";
 import { useSettingsForm } from "./useSettingsForm";
 
 const valueOf = (option: ShepherdsOption | null) =>
@@ -30,9 +31,6 @@ function initialValues(view: ShepherdsView): FormValues {
 interface ChoiceProps {
     id: string;
     name: string;
-    label: string;
-    /** Whether the label is for screen readers only, beside one that says more. */
-    quiet?: boolean;
     none: string;
     options: readonly ShepherdsOption[];
     value: string;
@@ -43,35 +41,11 @@ interface ChoiceProps {
     pending: boolean;
 }
 
-/** One choice of what Shepherd's Message has. */
-function Choice({
-    id,
-    name,
-    label,
-    quiet = false,
-    none,
-    options,
-    value,
-    onChange,
-    error,
-    hint,
-    pending,
-}: ChoiceProps) {
-    const notes = [hint === undefined ? null : `${id}-hint`, error === undefined ? null : `${id}-error`]
-        .filter((note) => note !== null)
-        .join(" ");
+/** One choice of what Shepherd's Message has. Its label is the caller's. */
+function Choice({ id, name, none, options, value, onChange, error, hint, pending }: ChoiceProps) {
+    const notes = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
     return (
-        <div className="min-w-0">
-            <label
-                htmlFor={id}
-                className={
-                    quiet
-                        ? "mb-1 block text-sm text-gray-600 dark:text-gray-300"
-                        : "mb-1 block text-sm font-medium text-gray-900 dark:text-gray-100"
-                }
-            >
-                {label}
-            </label>
+        <>
             <select
                 id={id}
                 name={name}
@@ -82,8 +56,8 @@ function Choice({
                     }
                 }}
                 aria-invalid={error !== undefined}
-                aria-describedby={notes === "" ? undefined : notes}
-                className="w-full cursor-pointer rounded-md border border-gray-400 bg-white px-3 py-2 text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:border-gray-500 dark:bg-gray-900 dark:text-gray-100 dark:focus:ring-blue-400"
+                aria-describedby={notes || undefined}
+                className={`${INPUT_CLASS} cursor-pointer`}
             >
                 <option value="">{none}</option>
                 {options.map((option) => (
@@ -92,17 +66,13 @@ function Choice({
                     </option>
                 ))}
             </select>
-            {hint !== undefined && (
-                <p id={`${id}-hint`} className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+            {hint && (
+                <p id={`${id}-hint`} className={HINT_CLASS}>
                     {hint}
                 </p>
             )}
-            {error !== undefined && (
-                <p id={`${id}-error`} className="mt-1 text-sm text-red-600 dark:text-red-400">
-                    {error.message}
-                </p>
-            )}
-        </div>
+            <FieldErrorText id={`${id}-error`} error={error} />
+        </>
     );
 }
 
@@ -117,37 +87,44 @@ export default function ShepherdsForm({ view }: { view: ShepherdsView }) {
     const { values, state, pending } = form;
     const suggested = "Suggested by its name. Save to use it.";
     return (
-        <form onSubmit={form.onSubmit} className="space-y-6">
-            <Choice
-                id="shepherds-field"
-                name={SHEPHERDS_FIELD_FIELD}
-                label="Field for the music"
-                none="Choose a field"
-                options={view.fields}
-                value={values[SHEPHERDS_FIELD_FIELD] ?? ""}
-                onChange={(value) => form.setValue(SHEPHERDS_FIELD_FIELD, value)}
-                error={fieldErrorOf(state, SHEPHERDS_FIELD_FIELD)}
-                hint={view.fieldSuggested && !form.saved ? suggested : undefined}
-                pending={pending}
-            />
+        <form onSubmit={form.onSubmit} className="space-y-5">
+            <SettingsRowFrame controlId="shepherds-field" label="Field">
+                <Choice
+                    id="shepherds-field"
+                    name={SHEPHERDS_FIELD_FIELD}
+                    none="Choose a field"
+                    options={view.fields}
+                    value={values[SHEPHERDS_FIELD_FIELD] ?? ""}
+                    onChange={(value) => form.setValue(SHEPHERDS_FIELD_FIELD, value)}
+                    error={fieldErrorOf(state, SHEPHERDS_FIELD_FIELD)}
+                    hint={view.fieldSuggested && !form.saved ? suggested : undefined}
+                    pending={pending}
+                />
+            </SettingsRowFrame>
             {view.rows.length > 0 && (
-                <FormPart
-                    legend="Where each service type goes"
-                    description="Leave one alone if its plans are never streamed."
-                >
-                    <div className="space-y-5">
+                <fieldset className="min-w-0 border-t border-gray-200 pt-5 dark:border-gray-700">
+                    {/* Floated, so that it sits below the rule and not on it, as a legend otherwise does. */}
+                    <legend className={`float-left mb-3 w-full ${GROUP_HEADING_CLASS}`}>
+                        Service for each service type
+                    </legend>
+                    <div className="clear-both space-y-4">
                         {view.rows.map((row) => {
                             const first = shepherdsServiceField(row.serviceTypeId, 1);
                             const second = shepherdsServiceField(row.serviceTypeId, 2);
+                            const firstId = `shepherds-${row.serviceTypeId}-1`;
+                            const secondId = `shepherds-${row.serviceTypeId}-2`;
                             const firstValue = values[first] ?? "";
                             const secondValue = values[second] ?? "";
                             const more = row.options.length > 1 && (firstValue !== "" || secondValue !== "");
                             return (
-                                <div key={row.serviceTypeId} className="grid gap-3 sm:grid-cols-2">
+                                <SettingsRowFrame
+                                    key={row.serviceTypeId}
+                                    controlId={firstId}
+                                    label={row.serviceTypeName}
+                                >
                                     <Choice
-                                        id={`shepherds-${row.serviceTypeId}-1`}
+                                        id={firstId}
                                         name={first}
-                                        label={row.serviceTypeName}
                                         none="Not sent"
                                         options={row.options}
                                         value={firstValue}
@@ -157,28 +134,33 @@ export default function ShepherdsForm({ view }: { view: ShepherdsView }) {
                                         pending={pending}
                                     />
                                     {more ? (
-                                        <Choice
-                                            id={`shepherds-${row.serviceTypeId}-2`}
-                                            name={second}
-                                            label={`Also to, when ${row.serviceTypeName} is used twice`}
-                                            quiet
-                                            none="Nowhere else"
-                                            options={row.options}
-                                            value={secondValue}
-                                            onChange={(value) => form.setValue(second, value)}
-                                            error={fieldErrorOf(state, second)}
-                                            pending={pending}
-                                        />
+                                        <>
+                                            <label htmlFor={secondId} className={`block pt-1 ${HINT_CLASS}`}>
+                                                Also to, when {row.serviceTypeName} is used twice
+                                            </label>
+                                            <Choice
+                                                id={secondId}
+                                                name={second}
+                                                none="Nowhere else"
+                                                options={row.options}
+                                                value={secondValue}
+                                                onChange={(value) => form.setValue(second, value)}
+                                                error={fieldErrorOf(state, second)}
+                                                pending={pending}
+                                            />
+                                        </>
                                     ) : (
                                         <input type="hidden" name={second} value="" />
                                     )}
-                                </div>
+                                </SettingsRowFrame>
                             );
                         })}
                     </div>
-                </FormPart>
+                </fieldset>
             )}
-            <SettingsFormFooter form={form} saveLabel="Save Shepherd's Message" />
+            <SettingsRowsFooter>
+                <SettingsFormFooter form={form} saveLabel="Save Shepherd's Message" />
+            </SettingsRowsFooter>
         </form>
     );
 }

@@ -3,7 +3,7 @@ import type { FormValues } from "./forms";
 import { CREDIT_ROLES_MAX, type CreditPhrases } from "./settings";
 
 /**
- * The rows of the Settings page's Credits form: one for each credit role,
+ * The rows of Settings' Credit roles form: one for each credit role,
  * in the order they are written and printed, each with the phrase the
  * copyright text prints before the role's names. The form's fields are a
  * flat `FormValues` like every Settings form's (`creditRole-0`,

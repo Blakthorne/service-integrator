@@ -81,7 +81,7 @@ describe("todoView", () => {
             context: null,
             text: "The Planning Center song sync failed: Planning Center did not respond.",
             time: { label: "Last run", iso: "2026-10-04T08:00:05.000Z" },
-            action: { label: "Sync now on Settings", href: "/settings" },
+            action: { label: "Sync now on Settings", href: "/settings/data" },
         });
     });
 
@@ -119,7 +119,7 @@ describe("todoView", () => {
             key: "sync-stale",
             text: "The Planning Center song sync is overdue: it runs every 15 minutes.",
             time: { label: "Last success", iso: "2026-10-04T08:00:05.000Z" },
-            action: { label: "Sync now on Settings", href: "/settings" },
+            action: { label: "Sync now on Settings", href: "/settings/data" },
         });
     });
 
@@ -127,7 +127,7 @@ describe("todoView", () => {
         expect(todoView({ kind: "sync-stale", run: null })).toMatchObject({
             text: "The Planning Center song sync has never run.",
             time: null,
-            action: { href: "/settings" },
+            action: { href: "/settings/data" },
         });
     });
 

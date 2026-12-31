@@ -6,16 +6,11 @@ import { EMAIL_RECIPIENTS_FIELD, EMAIL_SUBJECT_FIELD } from "@/lib/settingsForms
 import {
     EMAIL_RECIPIENTS_HINT,
     EMAIL_SUBJECT_HINT,
-    EMAIL_SUBJECT_SAMPLE_PLAN,
     previewEmailSubject,
     previewRecipients,
 } from "@/lib/settingsText";
-import {
-    PreviewSample,
-    SettingsFormFooter,
-    SettingsTextArea,
-    SettingsTextField,
-} from "./SettingsFields";
+import { SettingsFormFooter } from "./SettingsFields";
+import SettingsRow, { SettingsRowsFooter } from "./SettingsRow";
 import { useSettingsForm } from "./useSettingsForm";
 
 interface EmailFormProps {
@@ -26,7 +21,7 @@ interface EmailFormProps {
 }
 
 /**
- * The Email card's form: the recipients, one address on each line or
+ * The Plan email card's form: the recipients, one address on each line or
  * separated by commas, with how many people the email goes to (or which
  * entries are not addresses) as they are typed, and the subject's template,
  * with the subject it makes for a sample plan. Its action (`saveEmailAction`)
@@ -42,41 +37,38 @@ export default function EmailForm({ recipients, subjectTemplate }: EmailFormProp
         saveEmailAction
     );
     const { values, state } = form;
-    const subject = previewEmailSubject(values[EMAIL_SUBJECT_FIELD]);
 
     return (
-        <form onSubmit={form.onSubmit} className="space-y-6">
-            <SettingsTextArea
+        <form onSubmit={form.onSubmit} className="space-y-5">
+            <SettingsRow
                 id="email-recipients"
                 name={EMAIL_RECIPIENTS_FIELD}
                 label="Recipients"
                 hint={EMAIL_RECIPIENTS_HINT}
                 value={values[EMAIL_RECIPIENTS_FIELD]}
                 onChange={(value) => form.setValue(EMAIL_RECIPIENTS_FIELD, value)}
-                preview={previewRecipients(values[EMAIL_RECIPIENTS_FIELD])}
+                note={previewRecipients(values[EMAIL_RECIPIENTS_FIELD])}
                 error={fieldErrorOf(state, EMAIL_RECIPIENTS_FIELD)}
+                rows={4}
+                inputMode="email"
+                autoCapitalize="none"
                 placeholder="pastor@example.org"
                 readOnly={form.pending}
             />
-            <SettingsTextField
+            <SettingsRow
                 id="email-subject"
                 name={EMAIL_SUBJECT_FIELD}
                 label="Subject"
                 hint={EMAIL_SUBJECT_HINT}
                 value={values[EMAIL_SUBJECT_FIELD]}
                 onChange={(value) => form.setValue(EMAIL_SUBJECT_FIELD, value)}
-                preview={
-                    subject === null ? undefined : (
-                        <>
-                            For {EMAIL_SUBJECT_SAMPLE_PLAN} it reads:{" "}
-                            <PreviewSample>{subject}</PreviewSample>
-                        </>
-                    )
-                }
+                preview={previewEmailSubject(values[EMAIL_SUBJECT_FIELD])}
                 error={fieldErrorOf(state, EMAIL_SUBJECT_FIELD)}
                 readOnly={form.pending}
             />
-            <SettingsFormFooter form={form} saveLabel="Save email" />
+            <SettingsRowsFooter>
+                <SettingsFormFooter form={form} saveLabel="Save email" />
+            </SettingsRowsFooter>
         </form>
     );
 }

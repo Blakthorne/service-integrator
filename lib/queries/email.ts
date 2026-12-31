@@ -23,7 +23,7 @@ import { getSettings } from "./settings";
  */
 
 /**
- * Whether email is set up on the server, for Settings' Email card:
+ * Whether email is set up on the server, for Settings' Email page:
  * `{ configured: true }`, or the variables (`SMTP_URL`, `EMAIL_FROM`) that
  * are not set or not usable. Reads only the environment: it connects to
  * nothing and gives no value.
@@ -155,7 +155,7 @@ function sameRecipients(a: readonly string[], b: readonly string[]): boolean {
 
 /** What `sendPlanEmail` says to a send of a plan whose email is being sent already. */
 export const SEND_IN_PROGRESS_MESSAGE =
-    "This plan's email is being sent already, so it was not sent again. Look at the recent writes in Settings to see how that send went.";
+    "This plan's email is being sent already, so it was not sent again. Look at Activity in Settings to see how that send went.";
 
 /**
  * The plan emails being sent, by plan id. They live on globalThis, not in a

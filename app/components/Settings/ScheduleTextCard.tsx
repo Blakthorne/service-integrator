@@ -34,9 +34,8 @@ interface ScheduleTextCardProps {
 }
 
 /**
- * The Schedule text card of the Settings page: the header label of each
- * service type and the number separator of the Service Schedule tab's text.
- * It lists the service types from Planning Center, so it waits for them, in
+ * Settings › Schedule: the header label of each service type and the number
+ * separator of the Service Schedule tab's text. It lists the service types from Planning Center, so it waits for them, in
  * a Suspense boundary of the page's; when Planning Center cannot be reached
  * it says so, never fails the page, and the separator can still be saved,
  * which keeps every label already saved.
@@ -46,16 +45,12 @@ export default async function ScheduleTextCard({ settings, serviceTypes }: Sched
     const rows = read.ok ? headerLabelRows(read.serviceTypes, settings.scheduleHeaderLabels) : [];
 
     return (
-        <SettingsCard
-            title={SETTINGS_CARD_TITLES.scheduleText}
-            headingId={HEADING_ID}
-            description="The text the Service Schedule tab copies for each plan: its header line, and how a song's numbers are joined."
-        >
+        <SettingsCard title={SETTINGS_CARD_TITLES.scheduleText} headingId={HEADING_ID}>
             {!read.ok && (
                 <div className="mb-4">
                     <FormNotice tone="warning">
                         <p>{SERVICE_TYPES_UNAVAILABLE_TEXT}</p>
-                        <p className="break-words">The reason: {read.error}</p>
+                        <p className="break-words">{read.error}</p>
                     </FormNotice>
                 </div>
             )}

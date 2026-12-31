@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
+import type { SyncRun } from "./db/syncRuns";
 import { describeRepeatWarning } from "./repeatWarnings";
+import { SETTINGS_SECTIONS, routes } from "./routes";
 import {
     DEFAULT_SETTINGS,
     SETTING_KEYS,
@@ -10,7 +12,7 @@ import {
     SETTINGS_CARD_TITLES,
     SETTING_DESCRIPTIONS,
     describeSettingIssue,
-    headerLabelHint,
+    headerLabelPlaceholder,
     headerLabelRows,
     PCO_WAIT_MS,
     pcoTimedOutReason,
@@ -20,12 +22,14 @@ import {
     CREDITS_NOT_REREAD_MESSAGE,
     EMAIL_RECIPIENTS_HINT,
     EMAIL_SUBJECT_HINT,
-    EMAIL_SUBJECT_SAMPLE_PLAN,
     NO_RECIPIENTS_PREVIEW,
-    creditPairPhraseHint,
-    creditPhraseHint,
+    creditPairLabel,
+    creditPairPhrasePlaceholder,
+    creditPhrasePlaceholder,
     creditRoleLegend,
+    creditRolesLimitHint,
     describeRederivedCredits,
+    describeRun,
     previewCreditLines,
     previewEmailSubject,
     previewRecipients,
@@ -44,15 +48,25 @@ describe("SETTING_DESCRIPTIONS", () => {
             expect(cards).toContain(card);
         }
     });
+
+    test("links each to a Settings section, the same one for every setting of a card", () => {
+        const sections = SETTINGS_SECTIONS.map(({ href }) => href);
+        const pageOfCard = new Map<string, string>();
+        for (const { card, href } of Object.values(SETTING_DESCRIPTIONS)) {
+            expect(sections).toContain(href);
+            expect(pageOfCard.get(card) ?? href).toBe(href);
+            pageOfCard.set(card, href);
+        }
+    });
 });
 
 describe("the setting that labels new songs automatically", () => {
-    test("is named, and edited by the New songs' credits card", () => {
+    test("is named, and edited by the New songs card on Copyright", () => {
         expect(SETTING_DESCRIPTIONS.creditAutoLabelSince).toEqual({
             label: "Label new songs automatically",
-            card: "New songs' credits",
+            card: "New songs",
+            href: routes.settings(),
         });
-        expect(SETTINGS_CARD_TITLES.newSongCredits).toBe("New songs' credits");
     });
 
     test("says it is off when its stored value no longer parses", () => {
@@ -63,18 +77,19 @@ describe("the setting that labels new songs automatically", () => {
 });
 
 describe("the repeat warning setting", () => {
-    test("is named, and edited by the Repeat warnings card", () => {
+    test("is named, and edited by the Repeat warnings card on Schedule", () => {
         expect(SETTING_DESCRIPTIONS.repeatWarningWeeks).toEqual({
             label: "Repeat warning window",
             card: "Repeat warnings",
+            href: routes.settingsSchedule(),
         });
-        expect(SETTINGS_CARD_TITLES.repeatWarnings).toBe("Repeat warnings");
     });
 
     test("names itself and its default when its stored value no longer parses", () => {
         expect(describeSettingIssue(issue("repeatWarningWeeks", "99", "Too many."))).toEqual({
             label: "Repeat warning window",
             card: "Repeat warnings",
+            href: "/settings/schedule",
             stored: "99",
             message: "Too many.",
             usingDefault: "The default is in use: 6 weeks.",
@@ -83,24 +98,22 @@ describe("the repeat warning setting", () => {
 });
 
 describe("previewRepeatWarnings", () => {
-    test("says how far back a song counts as sung lately, and the words its card then says", () => {
-        expect(previewRepeatWarnings("6")).toBe(
-            'A song sung in the last 6 weeks is flagged on its card, for example "Sung Sep 20 (2 weeks ago)".'
-        );
-        expect(previewRepeatWarnings("52")).toContain("in the last 52 weeks");
+    test("gives the words a song's card then says", () => {
+        expect(previewRepeatWarnings("6")).toBe("Sung Sep 20 (2 weeks ago)");
+        expect(previewRepeatWarnings("52")).toBe("Sung Sep 20 (2 weeks ago)");
     });
 
-    test("says a week in the singular", () => {
-        expect(previewRepeatWarnings("1")).toContain("in the last week is");
+    test("gives one a single week takes in, and not one from two weeks ago", () => {
+        expect(previewRepeatWarnings("1")).toBe("Sung Sep 27 (1 week ago)");
     });
 
-    test("says the warnings are off for 0", () => {
-        expect(previewRepeatWarnings("0")).toBe("The warnings are off: no song's card is flagged.");
-        expect(previewRepeatWarnings(" 0 ")).toBe("The warnings are off: no song's card is flagged.");
+    test("says there are none for 0", () => {
+        expect(previewRepeatWarnings("0")).toBe("No warnings");
+        expect(previewRepeatWarnings(" 0 ")).toBe("No warnings");
     });
 
     test("takes the digits as the form posts them, with spaces around", () => {
-        expect(previewRepeatWarnings("  8 ")).toContain("in the last 8 weeks");
+        expect(previewRepeatWarnings("  8 ")).toBe("Sung Sep 20 (2 weeks ago)");
     });
 
     test.each(["", "  ", "abc", "-1", "1.5", "53", "6 weeks", "1e2"])(
@@ -112,7 +125,7 @@ describe("previewRepeatWarnings", () => {
 
     test("uses the words a card uses", () => {
         // The same function, so the preview cannot drift from the card.
-        expect(previewRepeatWarnings("6")).toContain(describeRepeatWarning({ planDate: "2026-09-20", daysAgo: 14 }));
+        expect(previewRepeatWarnings("6")).toBe(describeRepeatWarning({ planDate: "2026-09-20", daysAgo: 14 }));
     });
 });
 
@@ -120,7 +133,8 @@ describe("describeSettingIssue", () => {
     test("names the setting, its card, what is stored, why it is refused and what is used", () => {
         expect(describeSettingIssue(issue("ccliLicenseNumber", '"abc"', "Digits only."))).toEqual({
             label: "CCLI license number",
-            card: "Copyright",
+            card: "CCLI license",
+            href: "/settings",
             stored: '"abc"',
             message: "Digits only.",
             usingDefault: 'The default is in use: "1564484".',
@@ -236,10 +250,10 @@ describe("headerLabelRows", () => {
     });
 });
 
-describe("headerLabelHint", () => {
-    test("says what a blank label does", () => {
-        expect(headerLabelHint("Sunday AM")).toBe('Left blank, the header is "Sunday AM".');
-        expect(headerLabelHint(null)).toBe("Left blank, the text has no header.");
+describe("headerLabelPlaceholder", () => {
+    test("shows what a blank label gives", () => {
+        expect(headerLabelPlaceholder("Sunday AM")).toBe("Sunday AM");
+        expect(headerLabelPlaceholder(null)).toBe("No header");
     });
 });
 
@@ -265,21 +279,92 @@ describe("creditRoleLegend", () => {
     });
 });
 
-describe("creditPhraseHint", () => {
-    test("says what a blank phrase prints", () => {
-        expect(creditPhraseHint("Words")).toBe('Left blank, it reads "Words by".');
-        expect(creditPhraseHint("  Arr. ")).toBe('Left blank, it reads "Arr. by".');
-        expect(creditPhraseHint("")).toBe('Left blank, it reads "the role by".');
+describe("creditPhrasePlaceholder", () => {
+    test("shows what a blank phrase prints, and nothing for a role with no name", () => {
+        expect(creditPhrasePlaceholder("Words")).toBe("Words by");
+        expect(creditPhrasePlaceholder("  Arr. ")).toBe("Arr. by");
+        expect(creditPhrasePlaceholder(" ")).toBe("");
     });
 });
 
-describe("creditPairPhraseHint", () => {
-    test("says what a blank phrase for the first two roles together prints", () => {
-        expect(creditPairPhraseHint("Words", "Music")).toBe('Left blank, it reads "Words and Music by".');
-        expect(creditPairPhraseHint(" Lyrics ", "Tune")).toBe('Left blank, it reads "Lyrics and Tune by".');
-        expect(creditPairPhraseHint("", " ")).toBe(
-            'Left blank, it reads "the first role and the second role by".'
-        );
+describe("creditPairPhrasePlaceholder", () => {
+    test("shows what a blank phrase for the first two roles together prints", () => {
+        expect(creditPairPhrasePlaceholder("Words", "Music")).toBe("Words and Music by");
+        expect(creditPairPhrasePlaceholder(" Lyrics ", "Tune")).toBe("Lyrics and Tune by");
+        expect(creditPairPhrasePlaceholder("Words", " ")).toBe("");
+    });
+
+    test("is what the preview prints for a blank phrase", () => {
+        const preview = previewCreditLines([{ role: "Lyrics", phrase: "" }, { role: "Tune", phrase: "" }], "");
+        expect(preview?.together.startsWith(creditPairPhrasePlaceholder("Lyrics", "Tune"))).toBe(true);
+        expect(preview?.apart.startsWith(creditPhrasePlaceholder("Lyrics"))).toBe(true);
+    });
+});
+
+describe("creditPairLabel", () => {
+    test("names the first two roles as an author does, or their places while they have no name", () => {
+        expect(creditPairLabel("Words", " Music ")).toBe("Words & Music");
+        expect(creditPairLabel("", "Music")).toBe("Role 1 & Music");
+        expect(creditPairLabel(" ", "")).toBe("Role 1 & Role 2");
+    });
+});
+
+describe("creditRolesLimitHint", () => {
+    test("says why a role cannot be added or removed, only when it cannot", () => {
+        expect(creditRolesLimitHint(2)).toBe("At least 2 roles.");
+        expect(creditRolesLimitHint(3)).toBe("");
+        expect(creditRolesLimitHint(11)).toBe("");
+        expect(creditRolesLimitHint(12)).toBe("At most 12 roles.");
+    });
+});
+
+describe("describeRun", () => {
+    const run = (fields: Partial<SyncRun>): SyncRun => ({
+        id: 1,
+        kind: "pco-songs",
+        startedAt: "2026-10-04T12:00:00.000Z",
+        finishedAt: "2026-10-04T12:00:05.000Z",
+        ok: true,
+        message: "Synced 397 songs: no changes",
+        counts: null,
+        ...fields,
+    });
+
+    test("says there has been no run", () => {
+        expect(describeRun(null, "Synced")).toEqual({
+            tone: "neutral",
+            words: "Not run yet",
+            at: null,
+            reason: null,
+        });
+    });
+
+    test("says a run is under way, since when it started", () => {
+        expect(describeRun(run({ finishedAt: null, ok: null, message: null }), "Synced")).toEqual({
+            tone: "neutral",
+            words: "Running since",
+            at: "2026-10-04T12:00:00.000Z",
+            reason: null,
+        });
+    });
+
+    test("says when a run that worked ended, in the word it is given", () => {
+        expect(describeRun(run({}), "Backed up")).toEqual({
+            tone: "ok",
+            words: "Backed up",
+            at: "2026-10-04T12:00:05.000Z",
+            reason: null,
+        });
+    });
+
+    test("says when a run failed, and why when it said", () => {
+        expect(describeRun(run({ ok: false, message: "timed out" }), "Synced")).toEqual({
+            tone: "error",
+            words: "Failed",
+            at: "2026-10-04T12:00:05.000Z",
+            reason: "timed out",
+        });
+        expect(describeRun(run({ ok: false, message: null }), "Synced").reason).toBeNull();
     });
 });
 
@@ -404,7 +489,6 @@ describe("previewEmailSubject", () => {
         expect(previewEmailSubject(DEFAULT_SETTINGS.emailSubjectTemplate)).toBe(
             "Songs for 10/4/26 \u00b7 Sunday Morning"
         );
-        expect(EMAIL_SUBJECT_SAMPLE_PLAN).toBe("a Sunday Morning plan for October 4, 2026");
     });
 
     test("fills in each placeholder, and leaves a template without any as it is", () => {
@@ -428,16 +512,14 @@ describe("previewEmailSubject", () => {
 
 describe("previewRecipients", () => {
     test("says how many people the email goes to", () => {
-        expect(previewRecipients("a@example.org")).toBe("The email goes to 1 recipient.");
-        expect(previewRecipients("a@example.org\nb@example.org, c@example.org")).toBe(
-            "The email goes to 3 recipients."
-        );
+        expect(previewRecipients("a@example.org")).toBe("1 recipient");
+        expect(previewRecipients("a@example.org\nb@example.org, c@example.org")).toBe("3 recipients");
     });
 
     test("says that nothing is sent until there are recipients", () => {
         expect(previewRecipients("")).toBe(NO_RECIPIENTS_PREVIEW);
         expect(previewRecipients(" \n, ")).toBe(NO_RECIPIENTS_PREVIEW);
-        expect(NO_RECIPIENTS_PREVIEW).toContain("sends nothing");
+        expect(NO_RECIPIENTS_PREVIEW).toContain("nothing is sent");
     });
 
     test("names the entries that are not addresses, the first few", () => {

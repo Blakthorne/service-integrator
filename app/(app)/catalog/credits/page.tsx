@@ -74,10 +74,11 @@ export default function CreditLabelsPage() {
                         A label names the same people in the same roles as the copyright text
                         does now, so labelling a song changes what Planning Center&apos;s author
                         says, and the copyright text only where a song&apos;s row says so. Each
-                        write is listed under Recent writes on{" "}
-                        <Link href={routes.settings()} className={TEXT_LINK_CLASS}>
-                            Settings
-                        </Link>
+                        write is listed on Settings&apos;{" "}
+                        <Link href={routes.settingsActivity()} className={TEXT_LINK_CLASS}>
+                            Activity
+                        </Link>{" "}
+                        page
                         .
                     </p>
                 </section>

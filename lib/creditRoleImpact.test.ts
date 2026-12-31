@@ -210,9 +210,9 @@ describe("the notice's words", () => {
         );
     });
 
-    test("say what those songs would print, and that nothing changes in Planning Center", () => {
+    test("say what those songs would print, and how to undo it", () => {
         expect(ROLES_IMPACT_EXPLANATION).toContain("in place of its credit line");
-        expect(ROLES_IMPACT_EXPLANATION).toContain("saving the old roles again brings the credit lines back");
+        expect(ROLES_IMPACT_EXPLANATION).toContain("Saving the old roles again undoes this");
     });
 
     test("label the checkbox with the songs it confirms", () => {

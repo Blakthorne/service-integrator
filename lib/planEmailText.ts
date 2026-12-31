@@ -59,16 +59,14 @@ export function describeEmailSetup(missing: readonly EmailVariable[]): EmailSetu
 export interface EmailTransportText {
     /** Fine, or to be fixed. */
     tone: "ok" | "warning";
-    /** A few words that do not rely on colour: "Set up on the server". */
+    /** A few words that do not rely on colour: "Mail server set up". */
     status: string;
-    /** What to know, or null when the status says it all. */
-    detail: string | null;
     /** What is missing and how to set it up, when it is not set up. */
     setup: EmailSetupText | null;
 }
 
 /**
- * Whether email can be sent, in words, for the Email card: set up on the
+ * Whether email can be sent, in words, for Settings' Email page: set up on the
  * server (both variables are set and usable; their values are never
  * shown), or not, with what is missing (`describeEmailSetup`).
  */
@@ -76,15 +74,13 @@ export function describeEmailTransport(status: EmailStatus): EmailTransportText 
     if (status.configured) {
         return {
             tone: "ok",
-            status: "Set up on the server",
-            detail: "SMTP_URL and EMAIL_FROM are both set, so Email this plan can send. Their values are never shown.",
+            status: "Mail server set up",
             setup: null,
         };
     }
     return {
         tone: "warning",
-        status: "Not set up on the server",
-        detail: null,
+        status: "Mail server not set up",
         setup: describeEmailSetup(status.missing),
     };
 }

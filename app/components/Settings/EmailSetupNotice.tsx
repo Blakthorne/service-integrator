@@ -9,7 +9,7 @@ interface EmailSetupNoticeProps {
  * Why email cannot be sent, and what to do: which of `SMTP_URL` and
  * `EMAIL_FROM` are not set or not usable, what each holds, and that the
  * server's `.env.production` needs them. The plan's Email dialog and
- * Settings' Email card both show it, from `describeEmailSetup`.
+ * Settings' Email page both show it, from `describeEmailSetup`.
  */
 export default function EmailSetupNotice({ setup }: EmailSetupNoticeProps) {
     return (

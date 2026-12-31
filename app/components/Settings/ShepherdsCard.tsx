@@ -7,10 +7,10 @@ import { shepherdsRows } from "@/lib/shepherdsText";
 import { FormNotice } from "../Catalog/SongForm/Fields";
 import SettingsCard, { SettingsCardFallback } from "./SettingsCard";
 import ShepherdsForm from "./ShepherdsForm";
+import StatusText from "./StatusText";
 
 const HEADING_ID = "shepherds-heading";
-const DESCRIPTION =
-    "Send to Shepherd's Message, on each plan's page, puts the plan's copyright text in one field of that day's live stream, which its YouTube description shows. Choose once where it goes; renaming anything there changes nothing here.";
+const DESCRIPTION = "Where a plan's copyright text goes.";
 
 /** What the card shows while Shepherd's Message and Planning Center are asked for what there is. */
 export function ShepherdsCardFallback() {
@@ -33,8 +33,8 @@ interface ShepherdsCardProps {
 }
 
 /**
- * The Shepherd's Message card of the Settings page: the field there that a
- * plan's music goes in, and the service each service type's plans go to. It
+ * Settings › Live stream: the field in Shepherd's Message that a plan's music
+ * goes in, and the service each service type's plans go to. It
  * opens on a suggestion for each that is not chosen yet, which counts for
  * nothing until it is saved. When either system cannot be reached it says so,
  * and what is saved stays.
@@ -51,6 +51,7 @@ export default async function ShepherdsCard({
                 title={SETTINGS_CARD_TITLES.shepherds}
                 headingId={HEADING_ID}
                 description={DESCRIPTION}
+                status={<StatusText tone="warning">Not set up</StatusText>}
             >
                 <FormNotice tone="warning">
                     <p>It is not set up on the server. {status.problem}</p>
@@ -75,6 +76,13 @@ export default async function ShepherdsCard({
             title={SETTINGS_CARD_TITLES.shepherds}
             headingId={HEADING_ID}
             description={DESCRIPTION}
+            status={
+                there.ok ? (
+                    <StatusText tone="ok">Connected</StatusText>
+                ) : (
+                    <StatusText tone="warning">Not answering</StatusText>
+                )
+            }
         >
             {!there.ok && (
                 <div className="mb-4">
@@ -83,7 +91,7 @@ export default async function ShepherdsCard({
                             Shepherd&apos;s Message could not be read, so only what is saved is
                             listed.
                         </p>
-                        <p className="break-words">The reason: {there.error}</p>
+                        <p className="break-words">{there.error}</p>
                     </FormNotice>
                 </div>
             )}
@@ -91,7 +99,7 @@ export default async function ShepherdsCard({
                 <div className="mb-4">
                     <FormNotice tone="warning">
                         <p>{SERVICE_TYPES_UNAVAILABLE_TEXT}</p>
-                        <p className="break-words">The reason: {types.error}</p>
+                        <p className="break-words">{types.error}</p>
                     </FormNotice>
                 </div>
             )}

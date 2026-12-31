@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db";
 import { readCatalogExport } from "@/lib/db/export";
 
 /**
- * Settings › Data › "Export catalog (JSON)": the whole catalog as its
+ * Settings › Data › Export catalog: the whole catalog as its
  * deterministic JSON document (lib/catalog/exportJson.ts), read in one go,
  * for the browser to download (`catalogExportFileName` names it). Throws
  * when the database cannot be read.

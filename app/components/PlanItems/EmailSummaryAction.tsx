@@ -40,13 +40,13 @@ const PREVIEW_NO_ANSWER: PreviewPlanEmailState = {
 
 /**
  * Shown when the send's action never answered. The email may have gone, so
- * it says to look before trying again: the send is on Settings' recent writes.
+ * it says to look before trying again: the send is on Settings' Activity page.
  */
 const SEND_NO_ANSWER: SendPlanEmailState = {
     ok: false,
     kind: "failed",
     message:
-        "The server did not answer, so it is not known whether the email was sent. Look at the recent writes in Settings before sending it again.",
+        "The server did not answer, so it is not known whether the email was sent. Look at Activity in Settings before sending it again.",
 };
 
 /**
@@ -64,11 +64,11 @@ const SUMMARY_TONES = {
     error: { alert: true, quiet: false },
 } as const;
 
-/** A link to Settings, where the recipients are set. */
+/** A link to Settings' Email page, where the recipients are set. */
 function SettingsLink() {
     return (
-        // prefetch={false}: Settings reads every service type's categories from Planning Center.
-        <Link href={routes.settings()} prefetch={false} className={LINK_CLASS}>
+        // Default prefetch: the Email page reads only the local database.
+        <Link href={routes.settingsEmail()} className={LINK_CLASS}>
             Add recipients in Settings
         </Link>
     );

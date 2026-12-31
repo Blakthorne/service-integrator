@@ -6,6 +6,7 @@ import {
     NAV_ITEMS,
     NAV_UTILITY_ITEMS,
     PLAN_TABS,
+    SETTINGS_SECTIONS,
     catalogSectionFor,
     navAriaCurrent,
     pcoWebUrls,
@@ -17,6 +18,11 @@ describe("routes", () => {
         expect(routes.home()).toBe("/");
         expect(routes.plans()).toBe("/plans");
         expect(routes.settings()).toBe("/settings");
+        expect(routes.settingsSchedule()).toBe("/settings/schedule");
+        expect(routes.settingsEmail()).toBe("/settings/email");
+        expect(routes.settingsLiveStream()).toBe("/settings/live-stream");
+        expect(routes.settingsData()).toBe("/settings/data");
+        expect(routes.settingsActivity()).toBe("/settings/activity");
         expect(routes.reports()).toBe("/reports");
         expect(routes.catalog()).toBe("/catalog");
         expect(routes.catalogTunes()).toBe("/catalog/tunes");
@@ -87,6 +93,11 @@ describe("routes", () => {
             routes.plan("1", "2"),
             routes.planSchedule("1", "2"),
             routes.settings(),
+            routes.settingsSchedule(),
+            routes.settingsEmail(),
+            routes.settingsLiveStream(),
+            routes.settingsData(),
+            routes.settingsActivity(),
             routes.reports(),
             routes.catalog(),
             routes.catalogSong(1),
@@ -315,6 +326,41 @@ describe("CATALOG_SECTIONS", () => {
     test("no segment belongs to two sections", () => {
         const segments = CATALOG_SECTIONS.flatMap((section) => section.segments);
         expect(new Set(segments).size).toBe(segments.length);
+    });
+});
+
+describe("SETTINGS_SECTIONS", () => {
+    test("lists Copyright, Schedule, Email, Live stream, Data and Activity, linked by the builders", () => {
+        expect(SETTINGS_SECTIONS.map(({ label, href }) => [label, href])).toEqual([
+            ["Copyright", routes.settings()],
+            ["Schedule", routes.settingsSchedule()],
+            ["Email", routes.settingsEmail()],
+            ["Live stream", routes.settingsLiveStream()],
+            ["Data", routes.settingsData()],
+            ["Activity", routes.settingsActivity()],
+        ]);
+    });
+
+    test("each section is the current page on its own page, and no other is current there", () => {
+        for (const section of SETTINGS_SECTIONS) {
+            const current = SETTINGS_SECTIONS.filter((other) => navAriaCurrent(other, section.href));
+            expect(current).toEqual([section]);
+            expect(navAriaCurrent(section, section.href)).toBe("page");
+        }
+    });
+
+    test.each(["/settingsx", "/settings/schedules", "/", "/catalog"])(
+        "none is current at %j",
+        (pathname) => {
+            expect(SETTINGS_SECTIONS.some((section) => section.isActive(pathname))).toBe(false);
+        }
+    );
+
+    test("every section keeps the gear the current one", () => {
+        const [settings] = NAV_UTILITY_ITEMS;
+        for (const { href } of SETTINGS_SECTIONS) {
+            expect(settings.isActive(href)).toBe(true);
+        }
     });
 });
 

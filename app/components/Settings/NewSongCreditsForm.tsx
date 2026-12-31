@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { saveNewSongCreditsAction } from "@/app/(app)/settings/actions";
 import LocalTime from "@/app/components/ui/LocalTime";
 import { fieldErrorOf } from "@/lib/forms";
+import { routes } from "@/lib/routes";
 import { CREDIT_AUTO_LABEL_FIELD, NO, YES } from "@/lib/settingsForms";
 import { FieldErrorText, HINT_CLASS } from "../Catalog/SongForm/Fields";
 import { SettingsFormFooter } from "./SettingsFields";
+import { SettingsRowsFooter } from "./SettingsRow";
 import { useSettingsForm } from "./useSettingsForm";
 
 interface NewSongCreditsFormProps {
@@ -14,7 +17,7 @@ interface NewSongCreditsFormProps {
 }
 
 /**
- * The New songs' credits card's form: whether the app labels new songs'
+ * The New songs card's form: whether the app labels new songs'
  * authors by itself. The yes or no is posted through a hidden field, since
  * an unchecked box posts nothing; the action turns it into when it was
  * turned on.
@@ -27,7 +30,7 @@ export default function NewSongCreditsForm({ since }: NewSongCreditsFormProps) {
     const error = fieldErrorOf(state, CREDIT_AUTO_LABEL_FIELD);
 
     return (
-        <form onSubmit={form.onSubmit} className="space-y-4">
+        <form onSubmit={form.onSubmit} className="space-y-5">
             <div className="space-y-1">
                 <input type="hidden" name={CREDIT_AUTO_LABEL_FIELD} value={checked ? YES : NO} />
                 <label className="flex items-start gap-3 text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -49,20 +52,30 @@ export default function NewSongCreditsForm({ since }: NewSongCreditsFormProps) {
                     <span>Label new songs automatically</span>
                 </label>
                 <p id="new-song-credits-hint" className={`pl-7 ${HINT_CLASS}`}>
-                    {since === null ? (
-                        "Off: new songs wait on the Credits page, like the rest."
-                    ) : (
-                        <>
-                            On since <LocalTime iso={since} />: songs created in Planning Center
-                            since then are labelled within about a quarter of an hour.
-                        </>
+                    Labels the author in Planning Center when it is one name, or two joined by
+                    “and”. The rest wait on{" "}
+                    <Link
+                        href={routes.catalogCredits()}
+                        // In a line of text, blue against the grey around it is under the 3:1
+                        // a link needs to be told apart by colour alone, so it is underlined.
+                        className="text-blue-600 underline underline-offset-2 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                    >
+                        Credits
+                    </Link>
+                    .
+                    {since !== null && (
+                        <span className="block">
+                            On since <LocalTime iso={since} />
+                        </span>
                     )}
                 </p>
                 <div className="pl-7">
                     <FieldErrorText id="new-song-credits-error" error={error} />
                 </div>
             </div>
-            <SettingsFormFooter form={form} saveLabel="Save new songs' credits" />
+            <SettingsRowsFooter>
+                <SettingsFormFooter form={form} saveLabel="Save automatic labelling" />
+            </SettingsRowsFooter>
         </form>
     );
 }

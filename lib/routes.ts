@@ -45,7 +45,13 @@ export const routes = {
         `/plans/${serviceTypeId}/${planId}` as const,
     planSchedule: (serviceTypeId: string, planId: string) =>
         `/plans/${serviceTypeId}/${planId}/schedule` as const,
+    /** Settings opens on its first section, Copyright (see `SETTINGS_SECTIONS`). */
     settings: () => "/settings" as const,
+    settingsSchedule: () => "/settings/schedule" as const,
+    settingsEmail: () => "/settings/email" as const,
+    settingsLiveStream: () => "/settings/live-stream" as const,
+    settingsData: () => "/settings/data" as const,
+    settingsActivity: () => "/settings/activity" as const,
     reports: () => "/reports" as const,
     catalog: () => "/catalog" as const,
     /** A song's page by its catalog id; `plan` adds the "Back to the plan" link. */
@@ -169,6 +175,44 @@ export const NAV_UTILITY_ITEMS: readonly NavUtilityItem[] = [
         label: "Settings",
         icon: "gear",
         isActive: (pathname) => isAtOrBelow(pathname, routes.settings()),
+    },
+];
+
+/**
+ * The sections of Settings, in display order. Each is one page, and Copyright
+ * is the one at `/settings` itself, so it is current there alone. A new
+ * section adds its folder plus an entry here.
+ */
+export const SETTINGS_SECTIONS: readonly NavItem[] = [
+    {
+        href: routes.settings(),
+        label: "Copyright",
+        isActive: (pathname) => pathname === routes.settings(),
+    },
+    {
+        href: routes.settingsSchedule(),
+        label: "Schedule",
+        isActive: (pathname) => isAtOrBelow(pathname, routes.settingsSchedule()),
+    },
+    {
+        href: routes.settingsEmail(),
+        label: "Email",
+        isActive: (pathname) => isAtOrBelow(pathname, routes.settingsEmail()),
+    },
+    {
+        href: routes.settingsLiveStream(),
+        label: "Live stream",
+        isActive: (pathname) => isAtOrBelow(pathname, routes.settingsLiveStream()),
+    },
+    {
+        href: routes.settingsData(),
+        label: "Data",
+        isActive: (pathname) => isAtOrBelow(pathname, routes.settingsData()),
+    },
+    {
+        href: routes.settingsActivity(),
+        label: "Activity",
+        isActive: (pathname) => isAtOrBelow(pathname, routes.settingsActivity()),
     },
 ];
 

@@ -94,7 +94,7 @@ async function runSyncNow(
 export async function syncPcoSongsAction(): Promise<SyncNowResult> {
     await requireSession();
     return runSyncNow("the Planning Center songs", syncPcoSongsNow, () => {
-        revalidatePath(routes.settings());
+        revalidatePath(routes.settings(), "layout");
         revalidatePath(routes.catalog(), "layout");
         revalidatePath(routes.plans(), "layout");
     });
@@ -117,7 +117,7 @@ export async function syncPcoSongsAction(): Promise<SyncNowResult> {
 export async function syncPlanHistoryAction(): Promise<SyncNowResult> {
     await requireSession();
     return runSyncNow("the plan history", syncPlanHistoryNow, () => {
-        revalidatePath(routes.settings());
+        revalidatePath(routes.settings(), "layout");
         revalidatePath(routes.reports());
         revalidatePath(routes.catalog(), "layout");
         revalidatePath(routes.plans(), "layout");
@@ -129,7 +129,7 @@ export async function syncPlanHistoryAction(): Promise<SyncNowResult> {
 export type ExportCatalogResult = { ok: true; json: string } | { ok: false; message: string };
 
 /**
- * Settings' "Export catalog (JSON)": read the whole catalog as its
+ * Settings' "Download JSON" (Data › Export catalog): read the whole catalog as its
  * deterministic JSON document (`exportCatalogJson`) and hand it to the button,
  * which saves it as a file in the browser (a Blob named with
  * `catalogExportFileName`): there is no download route, since nothing the
@@ -164,7 +164,8 @@ export async function exportCatalogAction(): Promise<ExportCatalogResult> {
  * pending flag in `useState` (see `useSettingsForm`). The actions write only
  * to the local database and take milliseconds, but a save revalidates the
  * pages, and any `revalidatePath` makes the response re-render the page that
- * called, which here reads Planning Center for the service types. A form
+ * called, which on Settings' Schedule page reads Planning Center for the
+ * service types. A form
  * action's transition is not over until that render is, so "Saving..."
  * would stay up for as long as Planning Center took (up to its 15 s timeout
  * when it hangs), and "Saved." with it. Called from a handler, the action's
@@ -202,12 +203,13 @@ async function requireSession(): Promise<void> {
 }
 
 /**
- * Every page that shows what a setting changes: Settings itself, the plan
- * pages (the copyright and schedule text) and the dashboard, which shows
+ * Every page that shows what a setting changes: Settings' own pages (its
+ * layout, so every section: a stored value that no longer parses is warned
+ * of on each), the plan pages (the copyright and schedule text) and the dashboard, which shows
  * the plans' numbers.
  */
 function revalidateSettingsPages(): void {
-    revalidatePath(routes.settings());
+    revalidatePath(routes.settings(), "layout");
     revalidatePath(routes.plans(), "layout");
     revalidatePath(routes.home());
 }
@@ -219,7 +221,7 @@ function revalidateSettingsPages(): void {
  * dashboard, which shows no credits.
  */
 function revalidateCreditPages(): void {
-    revalidatePath(routes.settings());
+    revalidatePath(routes.settings(), "layout");
     revalidatePath(routes.plans(), "layout");
     revalidatePath(routes.catalog(), "layout");
 }
@@ -229,7 +231,7 @@ function revalidateCreditPages(): void {
  * dialog reads them afresh each time it opens.
  */
 function revalidateEmailPages(): void {
-    revalidatePath(routes.settings());
+    revalidatePath(routes.settings(), "layout");
 }
 
 /**
@@ -238,7 +240,7 @@ function revalidateEmailPages(): void {
  * when a plan page is rendered). Not the dashboard, which shows none.
  */
 function revalidateRepeatWarningPages(): void {
-    revalidatePath(routes.settings());
+    revalidatePath(routes.settings(), "layout");
     revalidatePath(routes.plans(), "layout");
 }
 
@@ -314,7 +316,7 @@ function saveRead(read: SettingsFormRead, options: SaveOptions = {}): SettingsFo
     return formSuccess(followUp?.message ?? SAVED_MESSAGE, read.shown);
 }
 
-/** The Copyright card's action: save the CCLI license number. */
+/** The CCLI license card's action: save the license number. */
 export async function saveCopyrightAction(formData: FormData): Promise<SettingsFormState> {
     await requireSession();
     return saveRead(readCopyrightForm(formData));
@@ -354,13 +356,13 @@ export async function saveRepeatWarningsAction(formData: FormData): Promise<Sett
  * too.
  */
 function revalidateNewSongCreditPages(): void {
-    revalidatePath(routes.settings());
+    revalidatePath(routes.settings(), "layout");
     revalidatePath(routes.catalogCredits());
     revalidatePath(routes.home());
 }
 
 /**
- * The New songs' credits card's action: turn labelling new songs' authors
+ * The New songs card's action: turn labelling new songs' authors
  * automatically on or off. On, the setting keeps when it was first turned
  * on (`readNewSongCreditsForm`), which needs the stored value: when it
  * cannot be read, nothing is saved rather than move it (`getSettings` has
@@ -421,7 +423,7 @@ function refuseUnconfirmedImpact(
     if (check.ok) {
         return null;
     }
-    revalidatePath(routes.settings());
+    revalidatePath(routes.settings(), "layout");
     return formError(FIX_FIELDS_MESSAGE, {
         fieldErrors: { [CREDIT_ROLES_CONFIRM_FIELD]: { message: check.message } },
         values: posted,
@@ -429,7 +431,7 @@ function refuseUnconfirmedImpact(
 }
 
 /**
- * The Credits card's action: save the credit roles, in order, and the
+ * The Credit roles card's action: save the credit roles, in order, and the
  * phrase for each, then read every song's author again with the new roles
  * (`rederiveAllCredits`) so the credits follow at once and not at the next
  * song sync, and say how many songs that was. A refused form saves nothing
@@ -458,7 +460,7 @@ export async function saveCreditsAction(formData: FormData): Promise<SettingsFor
 }
 
 /**
- * The Email card's action: save the recipients, one address each, and the
+ * The Plan email card's action: save the recipients, one address each, and the
  * subject's template. It reads nothing from Planning Center and sends
  * nothing: the plan's Email dialog does, with what is saved here.
  */
