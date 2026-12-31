@@ -37,7 +37,6 @@ import {
     exportCatalogAction,
     saveCopyrightAction,
     saveCreditsAction,
-    saveEmailAction,
     saveNewSongCreditsAction,
     saveRepeatWarningsAction,
     saveScheduleTextAction,
@@ -290,9 +289,6 @@ const REPEAT_WARNING_PAGES = [["/settings", "layout"], ["/plans", "layout"]];
 /** What saving whether new songs are labelled revalidates: Settings, the Credits page and the dashboard. */
 const NEW_SONG_CREDIT_PAGES = [["/settings", "layout"], ["/catalog/credits"], ["/"]];
 
-/** What saving the email settings revalidates: Settings alone. */
-const EMAIL_PAGES = [["/settings", "layout"]];
-
 /** The message above the Save button when a field needs fixing. */
 const FIX_FIELDS = "Nothing was saved. Fix the fields that have an error message, then try again.";
 
@@ -325,12 +321,6 @@ const FORM_ACTIONS = [
             creditPairPhrase: "Words and Music by",
         },
         CREDIT_PAGES,
-    ],
-    [
-        "saveEmailAction",
-        saveEmailAction,
-        { emailRecipients: "pastor@example.org", emailSubjectTemplate: "Songs for {date}" },
-        EMAIL_PAGES,
     ],
     ["saveRepeatWarningsAction", saveRepeatWarningsAction, { repeatWarningWeeks: "6" }, REPEAT_WARNING_PAGES],
     [
@@ -923,61 +913,5 @@ describe("saveCreditsAction", () => {
             expect(getCreditLabelSets).not.toHaveBeenCalled();
             expect(saveSettings).not.toHaveBeenCalled();
         });
-    });
-});
-
-describe("saveEmailAction", () => {
-    test("saves the recipients as a list and the subject as a template", async () => {
-        const state = await saveEmailAction(
-            formWith({
-                emailRecipients: " pastor@example.org,\r\nmusic@example.org ;  ",
-                emailSubjectTemplate: "  Songs for {date} \u00b7 {service} ",
-            })
-        );
-
-        expect(saveSettings).toHaveBeenCalledWith({
-            emailRecipients: ["pastor@example.org", "music@example.org"],
-            emailSubjectTemplate: "Songs for {date} \u00b7 {service}",
-        });
-        expect(state).toEqual({
-            status: "success",
-            message: "Saved.",
-            values: {
-                emailRecipients: "pastor@example.org\nmusic@example.org",
-                emailSubjectTemplate: "Songs for {date} \u00b7 {service}",
-            },
-        });
-        expect(rederiveAllCredits).not.toHaveBeenCalled();
-    });
-
-    test("saves a blank field as no recipients", async () => {
-        await saveEmailAction(formWith({ emailRecipients: "  \n", emailSubjectTemplate: "Songs" }));
-
-        expect(saveSettings).toHaveBeenCalledWith({
-            emailRecipients: [],
-            emailSubjectTemplate: "Songs",
-        });
-    });
-
-    test("marks the entries that are not addresses, and the subject, at once, and saves nothing", async () => {
-        const state = await saveEmailAction(
-            formWith({ emailRecipients: "pastor@example.org\nnope", emailSubjectTemplate: "{when}" })
-        );
-
-        expect(state).toMatchObject({
-            status: "error",
-            message: FIX_FIELDS,
-            fieldErrors: {
-                emailRecipients: {
-                    message: '"nope" is not an email address, such as name@example.org.',
-                },
-                emailSubjectTemplate: {
-                    message: expect.stringContaining('"{when}" is not a placeholder'),
-                },
-            },
-            values: { emailRecipients: "pastor@example.org\nnope", emailSubjectTemplate: "{when}" },
-        });
-        expect(saveSettings).not.toHaveBeenCalled();
-        expect(revalidatePath).not.toHaveBeenCalled();
     });
 });

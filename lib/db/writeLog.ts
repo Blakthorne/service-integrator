@@ -12,7 +12,7 @@ import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
  * The kinds of write, as stored in `write_log.kind`. They are checked here
  * rather than by a CHECK in the schema, so a new kind needs no migration.
  */
-export const WRITE_LOG_KINDS = ["song", "item", "tags", "email", "shepherds"] as const;
+export const WRITE_LOG_KINDS = ["song", "item", "tags", "shepherds"] as const;
 
 export type WriteLogKind = (typeof WRITE_LOG_KINDS)[number];
 

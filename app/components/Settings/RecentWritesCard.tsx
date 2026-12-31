@@ -92,15 +92,13 @@ function WriteRow({ entry }: { entry: WriteLogEntry }) {
  * Settings › Activity: the latest rows of the write log
  * (`RECENT_WRITES_LIMIT`), newest first, each with what was done, whether
  * Planning Center or Shepherd's Message made the change or why it did not,
- * and to which plan and item and when (in the viewer's time zone). The log holds the emails the
- * app sent too (to whom and with what subject, never the text), so a plan's
- * email can be checked here. It reads only the local database; when the log
- * cannot be read it says so.
+ * and to which plan and item and when (in the viewer's time zone). It reads
+ * only the local database; when the log cannot be read it says so.
  */
 export default function RecentWritesCard({ recent }: RecentWritesCardProps) {
     return (
         <SettingsCard
-            title="Changes and emails sent"
+            title="Changes"
             headingId="recent-writes-heading"
             status={
                 <span className="text-sm text-gray-600 dark:text-gray-300">

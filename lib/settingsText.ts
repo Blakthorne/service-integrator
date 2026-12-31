@@ -5,8 +5,6 @@ import { renderCreditLine } from "./credits";
 // Types only: the module itself is server-only.
 import type { SyncRun } from "./db/syncRuns";
 import type { ServiceType } from "./domain";
-import { formatPlanEmailSubject } from "./planEmail";
-import { recipientCount } from "./planEmailText";
 import { describeRepeatWarning } from "./repeatWarnings";
 import { routes } from "./routes";
 import { formatScheduleNumbers, type ScheduleEntry } from "./serviceSchedule";
@@ -16,13 +14,11 @@ import {
     defaultScheduleHeaderLabel,
     parseCreditPhrase,
     parseCreditRole,
-    parseEmailAddress,
     parseSetting,
     type ScheduleHeaderLabels,
     type SettingIssue,
     type SettingKey,
 } from "./settings";
-import { splitRecipients } from "./settingsForms";
 
 /**
  * The Settings pages' words: the previews of what a setting makes, what a
@@ -42,7 +38,6 @@ export const SETTINGS_CARD_TITLES = {
     copyright: "CCLI license",
     scheduleText: "Schedule text",
     credits: "Credit roles",
-    email: "Plan email",
     repeatWarnings: "Repeat warnings",
     newSongCredits: "New songs",
     shepherds: "Shepherd's Message",
@@ -76,16 +71,6 @@ export const SETTING_DESCRIPTIONS: Readonly<
         label: "Credit phrases",
         card: SETTINGS_CARD_TITLES.credits,
         href: routes.settings(),
-    },
-    emailRecipients: {
-        label: "Email recipients",
-        card: SETTINGS_CARD_TITLES.email,
-        href: routes.settingsEmail(),
-    },
-    emailSubjectTemplate: {
-        label: "Email subject",
-        card: SETTINGS_CARD_TITLES.email,
-        href: routes.settingsEmail(),
     },
     repeatWarningWeeks: {
         label: "Repeat warning window",
@@ -123,8 +108,6 @@ function defaultInWords(key: SettingKey): string {
             return Object.entries(DEFAULT_SETTINGS.creditPhrases)
                 .map(([role, phrase]) => `${role}: "${phrase}"`)
                 .join(", ");
-        case "emailRecipients":
-            return "no recipients";
         case "repeatWarningWeeks":
             return `${DEFAULT_SETTINGS.repeatWarningWeeks} weeks`;
         case "creditAutoLabelSince":
@@ -432,58 +415,6 @@ export function describeRederivedCredits(counts: RederivedCreditCounts): string 
         );
     }
     return `Saved. Read the credits of ${songCount(counts.songs)} again: ${listedParts(parts)}.`;
-}
-
-/** What the subject field explains: its two placeholders. */
-export const EMAIL_SUBJECT_HINT = "{date} and {service} come from the plan.";
-
-/** What the recipients field explains: how to list them. */
-export const EMAIL_RECIPIENTS_HINT = "One address on each line.";
-
-/** The plan a subject preview is for. */
-const SAMPLE_PLAN = { dates: "October 4, 2026", sortDate: "2026-10-04T11:00:00Z" } as const;
-const SAMPLE_SERVICE_TYPE = { name: "Sunday Morning" } as const;
-
-/**
- * The subject of a plan's email with this template, for a sample plan
- * (`SAMPLE_PLAN`): "Songs for 10/4/26 · Sunday Morning", from the email's
- * own function (`formatPlanEmailSubject`). Null when `template` is not one
- * the setting accepts (blank, too long, an unknown placeholder), so there is
- * nothing to show.
- */
-export function previewEmailSubject(template: string): string | null {
-    const parsed = parseSetting("emailSubjectTemplate", template);
-    return parsed.ok ? formatPlanEmailSubject(parsed.value, SAMPLE_PLAN, SAMPLE_SERVICE_TYPE) : null;
-}
-
-/** What the recipients field says under it while nothing is typed. */
-export const NO_RECIPIENTS_PREVIEW = "No recipients yet, so nothing is sent.";
-
-/** The most entries a preview names. */
-const NAMED_ENTRIES_MAX = 3;
-
-/**
- * What the recipients typed come to, as they are typed: how many people the
- * email goes to, or which entries are not email addresses, or what is wrong
- * with the list (an address twice, too many). Said quietly under the field:
- * the save marks the field.
- */
-export function previewRecipients(text: string): string {
-    const entries = splitRecipients(text);
-    if (entries.length === 0) {
-        return NO_RECIPIENTS_PREVIEW;
-    }
-    const refused = entries.filter((entry) => !parseEmailAddress(entry).ok);
-    if (refused.length > 0) {
-        const named = refused
-            .slice(0, NAMED_ENTRIES_MAX)
-            .map((entry) => JSON.stringify(entry.length > 40 ? `${entry.slice(0, 40)}…` : entry));
-        const more =
-            refused.length > NAMED_ENTRIES_MAX ? ` and ${refused.length - NAMED_ENTRIES_MAX} more` : "";
-        return `Not an email address: ${named.join(", ")}${more}.`;
-    }
-    const parsed = parseSetting("emailRecipients", entries);
-    return parsed.ok ? recipientCount(entries.length) : parsed.message;
 }
 
 /** How a background run stands, for a status line: a colour's tone, the words that say the same, and the time. */

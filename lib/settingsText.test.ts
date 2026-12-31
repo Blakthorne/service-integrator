@@ -20,9 +20,6 @@ import {
     previewNumbers,
     previewRepeatWarnings,
     CREDITS_NOT_REREAD_MESSAGE,
-    EMAIL_RECIPIENTS_HINT,
-    EMAIL_SUBJECT_HINT,
-    NO_RECIPIENTS_PREVIEW,
     creditPairLabel,
     creditPairPhrasePlaceholder,
     creditPhrasePlaceholder,
@@ -31,8 +28,6 @@ import {
     describeRederivedCredits,
     describeRun,
     previewCreditLines,
-    previewEmailSubject,
-    previewRecipients,
 } from "./settingsText";
 
 function issue(key: SettingKey, stored: string, message = "It is not valid."): SettingIssue {
@@ -481,57 +476,5 @@ describe("describeRederivedCredits", () => {
     test("has a message for credits that could not be read again, which says when they will be", () => {
         expect(CREDITS_NOT_REREAD_MESSAGE).toContain("roles were saved");
         expect(CREDITS_NOT_REREAD_MESSAGE).toContain("next song sync");
-    });
-});
-
-describe("previewEmailSubject", () => {
-    test("gives the default subject for a sample plan", () => {
-        expect(previewEmailSubject(DEFAULT_SETTINGS.emailSubjectTemplate)).toBe(
-            "Songs for 10/4/26 \u00b7 Sunday Morning"
-        );
-    });
-
-    test("fills in each placeholder, and leaves a template without any as it is", () => {
-        expect(previewEmailSubject("{service}: {date}")).toBe("Sunday Morning: 10/4/26");
-        expect(previewEmailSubject("  This week's songs  ")).toBe("This week's songs");
-    });
-
-    test("is null for a subject the setting does not accept", () => {
-        expect(previewEmailSubject("")).toBeNull();
-        expect(previewEmailSubject("Songs for {when}")).toBeNull();
-        expect(previewEmailSubject("a\nb")).toBeNull();
-        expect(previewEmailSubject("x".repeat(151))).toBeNull();
-    });
-
-    test("explains both placeholders", () => {
-        expect(EMAIL_SUBJECT_HINT).toContain("{date}");
-        expect(EMAIL_SUBJECT_HINT).toContain("{service}");
-        expect(EMAIL_RECIPIENTS_HINT).toContain("each line");
-    });
-});
-
-describe("previewRecipients", () => {
-    test("says how many people the email goes to", () => {
-        expect(previewRecipients("a@example.org")).toBe("1 recipient");
-        expect(previewRecipients("a@example.org\nb@example.org, c@example.org")).toBe("3 recipients");
-    });
-
-    test("says that nothing is sent until there are recipients", () => {
-        expect(previewRecipients("")).toBe(NO_RECIPIENTS_PREVIEW);
-        expect(previewRecipients(" \n, ")).toBe(NO_RECIPIENTS_PREVIEW);
-        expect(NO_RECIPIENTS_PREVIEW).toContain("nothing is sent");
-    });
-
-    test("names the entries that are not addresses, the first few", () => {
-        expect(previewRecipients("a@example.org, pastor")).toBe('Not an email address: "pastor".');
-        expect(previewRecipients("one, two, three, four, five")).toBe(
-            'Not an email address: "one", "two", "three" and 2 more.'
-        );
-    });
-
-    test("says what is wrong with the list when each entry is an address", () => {
-        expect(previewRecipients("a@example.org, A@example.org")).toBe('"A@example.org" is listed twice.');
-        const many = Array.from({ length: 26 }, (_, i) => `p${i}@example.org`).join(", ");
-        expect(previewRecipients(many)).toBe("List at most 25 recipients.");
     });
 });

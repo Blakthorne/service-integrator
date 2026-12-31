@@ -12,8 +12,6 @@ import {
     CREDIT_PHRASES_FIELD,
     CREDIT_ROLES_CONFIRM_FIELD,
     CREDIT_ROLES_FIELD,
-    EMAIL_RECIPIENTS_FIELD,
-    EMAIL_SUBJECT_FIELD,
     NUMBER_SEPARATOR_FIELD,
     REPEAT_WARNING_WEEKS_FIELD,
     creditRolesOf,
@@ -22,7 +20,6 @@ import {
     readCopyrightForm,
     readCreditRolesConfirmation,
     readCreditsForm,
-    readEmailForm,
     readNewSongCreditsForm,
     readRepeatWarningsForm,
     readScheduleTextForm,
@@ -30,14 +27,12 @@ import {
     sameValues,
     shepherdsRefValue,
     shepherdsServiceField,
-    splitRecipients,
     valuesAfterSave,
 } from "./settingsForms";
 import {
     CREDIT_PHRASE_MAX_LENGTH,
     CREDIT_ROLES_MAX,
     DEFAULT_SETTINGS,
-    EMAIL_RECIPIENTS_MAX,
     HEADER_LABEL_MAX_LENGTH,
     NUMBER_SEPARATOR_MAX_LENGTH,
     SETTING_KEYS,
@@ -79,8 +74,6 @@ describe("the forms' field names", () => {
             NUMBER_SEPARATOR_FIELD,
             CREDIT_ROLES_FIELD,
             CREDIT_PHRASES_FIELD,
-            EMAIL_RECIPIENTS_FIELD,
-            EMAIL_SUBJECT_FIELD,
         ];
         for (const field of settingFields) {
             expect(SETTING_KEYS).toContain(field);
@@ -710,159 +703,6 @@ describe("readCreditRolesConfirmation", () => {
         const read = readCreditsForm(formData);
         expect(read.ok && Object.keys(read.shown)).not.toContain(CREDIT_ROLES_CONFIRM_FIELD);
         expect(Object.keys(read.posted)).not.toContain(CREDIT_ROLES_CONFIRM_FIELD);
-    });
-});
-
-describe("splitRecipients", () => {
-    test("splits at line breaks, commas and semicolons, trims, and leaves blanks out", () => {
-        expect(
-            splitRecipients(" a@x.org\r\nb@x.org ,c@x.org;; d@x.org\n\n  \n,")
-        ).toEqual(["a@x.org", "b@x.org", "c@x.org", "d@x.org"]);
-        expect(splitRecipients("")).toEqual([]);
-        expect(splitRecipients("  \n , ")).toEqual([]);
-    });
-});
-
-/** The Email form with this recipients text and this subject. */
-function emailForm(recipients: string, subject = "Songs for {date} \u00b7 {service}"): FormData {
-    const formData = new FormData();
-    formData.set(EMAIL_RECIPIENTS_FIELD, recipients);
-    formData.set(EMAIL_SUBJECT_FIELD, subject);
-    return formData;
-}
-
-describe("readEmailForm", () => {
-    test("reads the recipients one to a line, and shows them one to a line", () => {
-        expect(readEmailForm(emailForm("pastor@example.org\nmusic@example.org"))).toEqual({
-            ok: true,
-            values: {
-                emailRecipients: ["pastor@example.org", "music@example.org"],
-                emailSubjectTemplate: "Songs for {date} \u00b7 {service}",
-            },
-            shown: {
-                emailRecipients: "pastor@example.org\nmusic@example.org",
-                emailSubjectTemplate: "Songs for {date} \u00b7 {service}",
-            },
-            posted: {
-                emailRecipients: "pastor@example.org\nmusic@example.org",
-                emailSubjectTemplate: "Songs for {date} \u00b7 {service}",
-            },
-        });
-    });
-
-    test("reads commas, semicolons, spaces and Windows line breaks too", () => {
-        const read = readEmailForm(
-            emailForm(" a@example.org, b@example.org;c@example.org\r\n  d@example.org \r\n")
-        );
-        expect(read.ok && read.values.emailRecipients).toEqual([
-            "a@example.org",
-            "b@example.org",
-            "c@example.org",
-            "d@example.org",
-        ]);
-        expect(read.ok && read.shown.emailRecipients).toBe(
-            "a@example.org\nb@example.org\nc@example.org\nd@example.org"
-        );
-    });
-
-    test("takes a blank field as no recipients: nothing is emailed until there are some", () => {
-        const read = readEmailForm(emailForm("  \n "));
-        expect(read).toMatchObject({
-            ok: true,
-            values: { emailRecipients: [] },
-            shown: { emailRecipients: "" },
-        });
-    });
-
-    test("trims the subject", () => {
-        const read = readEmailForm(emailForm("a@example.org", "  Songs for {date}  "));
-        expect(read.ok && read.values.emailSubjectTemplate).toBe("Songs for {date}");
-        expect(read.ok && read.shown.emailSubjectTemplate).toBe("Songs for {date}");
-    });
-
-    test("names the one entry that is not an address, as the registry words it", () => {
-        expect(readEmailForm(emailForm("a@example.org\npastor@@example"))).toMatchObject({
-            ok: false,
-            fieldErrors: {
-                emailRecipients: {
-                    message: '"pastor@@example" is not an email address, such as name@example.org.',
-                },
-            },
-        });
-    });
-
-    test("names every entry that is not an address, the first few, all at once", () => {
-        const read = readEmailForm(emailForm("a@example.org, one, two, three, four, five"));
-        expect(read).toMatchObject({
-            ok: false,
-            fieldErrors: {
-                emailRecipients: {
-                    message:
-                        '5 entries are not email addresses: "one", "two", "three" and 2 more. Each is like name@example.org.',
-                },
-            },
-        });
-    });
-
-    test("cuts a long entry short in the message", () => {
-        const read = readEmailForm(emailForm(`${"x".repeat(60)}, y`));
-        const message = read.ok ? "" : (read.fieldErrors.emailRecipients?.message ?? "");
-        expect(message).toContain(`"${"x".repeat(40)}\u2026"`);
-        expect(message).not.toContain("x".repeat(41));
-    });
-
-    test("refuses an address listed twice, without regard to case", () => {
-        expect(readEmailForm(emailForm("a@example.org\nA@Example.org"))).toMatchObject({
-            ok: false,
-            fieldErrors: { emailRecipients: { message: '"A@Example.org" is listed twice.' } },
-        });
-    });
-
-    test("refuses more than the most recipients", () => {
-        const many = Array.from({ length: EMAIL_RECIPIENTS_MAX + 1 }, (_, i) => `p${i}@example.org`);
-        expect(readEmailForm(emailForm(many.join("\n")))).toMatchObject({
-            ok: false,
-            fieldErrors: {
-                emailRecipients: { message: `List at most ${EMAIL_RECIPIENTS_MAX} recipients.` },
-            },
-        });
-        expect(readEmailForm(emailForm(many.slice(0, EMAIL_RECIPIENTS_MAX).join("\n"))).ok).toBe(true);
-    });
-
-    test.each([
-        ["blank", "  ", "Enter the subject, such as Songs for {date} \u00b7 {service}."],
-        [
-            "with a placeholder it does not know",
-            "Songs for {when}",
-            '"{when}" is not a placeholder the subject can hold: use {date} or {service}.',
-        ],
-        ["on more than one line", "Songs\nfor {date}", "The subject must be on one line."],
-    ])("refuses a subject that is %s, on its field", (_name, subject, message) => {
-        expect(readEmailForm(emailForm("a@example.org", subject))).toMatchObject({
-            ok: false,
-            fieldErrors: { emailSubjectTemplate: { message } },
-        });
-    });
-
-    test("marks the recipients and the subject at once, with what was posted", () => {
-        const read = readEmailForm(emailForm("nope", "  "));
-        expect(read.ok).toBe(false);
-        expect(read.ok ? [] : Object.keys(read.fieldErrors).sort()).toEqual([
-            "emailRecipients",
-            "emailSubjectTemplate",
-        ]);
-        expect(read.posted).toEqual({ emailRecipients: "nope", emailSubjectTemplate: "  " });
-    });
-
-    test("takes a field that is missing, or a file, as blank", () => {
-        const formData = new FormData();
-        formData.set(EMAIL_SUBJECT_FIELD, new File(["x"], "x.txt"));
-        const read = readEmailForm(formData);
-        expect(read).toMatchObject({
-            ok: false,
-            fieldErrors: { emailSubjectTemplate: { message: expect.stringContaining("Enter the subject") } },
-        });
-        expect(read.posted).toEqual({ emailRecipients: "", emailSubjectTemplate: "" });
     });
 });
 

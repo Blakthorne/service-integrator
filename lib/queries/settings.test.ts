@@ -120,8 +120,6 @@ describe("saveSettings", () => {
             scheduleHeaderLabels: { "1405391": "Morning Worship", "1486055": "" },
             creditRoles: DEFAULT_SETTINGS.creditRoles,
             creditPhrases: DEFAULT_SETTINGS.creditPhrases,
-            emailRecipients: DEFAULT_SETTINGS.emailRecipients,
-            emailSubjectTemplate: DEFAULT_SETTINGS.emailSubjectTemplate,
             repeatWarningWeeks: DEFAULT_SETTINGS.repeatWarningWeeks,
             creditAutoLabelSince: DEFAULT_SETTINGS.creditAutoLabelSince,
             shepherdsField: DEFAULT_SETTINGS.shepherdsField,
@@ -140,23 +138,19 @@ describe("saveSettings", () => {
         expect(getSettings().settings.repeatWarningWeeks).toBe(0);
     });
 
-    test("saves the credit and email settings, lists and phrases included, as they parse", () => {
+    test("saves the credit settings, lists and phrases included, as they parse", () => {
         expect(
             saveSettings({
                 creditRoles: ["Words", "Music", " Descant "],
                 creditPhrases: { Words: "Text by", "Words&Music": "Text and tune by" },
-                emailRecipients: [" pastor@example.org "],
-                emailSubjectTemplate: " {service}: {date} ",
             })
         ).toEqual({
             ok: true,
-            saved: ["creditRoles", "creditPhrases", "emailRecipients", "emailSubjectTemplate"],
+            saved: ["creditRoles", "creditPhrases"],
         });
         expect(getSettings().settings).toMatchObject({
             creditRoles: ["Words", "Music", "Descant"],
             creditPhrases: { Words: "Text by", "Words & Music": "Text and tune by" },
-            emailRecipients: ["pastor@example.org"],
-            emailSubjectTemplate: "{service}: {date}",
         });
         expect(getSettingsIssues()).toEqual([]);
     });

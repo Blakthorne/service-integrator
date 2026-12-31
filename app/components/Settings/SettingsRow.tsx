@@ -53,16 +53,12 @@ interface SettingsRowProps {
     hint?: string;
     /** What the value makes, word for word, under the control: "R-396 / G-317". */
     preview?: string | null;
-    /** What the typed value comes to, when that is not a sample of text: "3 recipients". */
-    note?: string;
     /** What the action found wrong with the field. */
     error?: FieldError;
     /** What follows the control, on its line: "weeks". It is read out with the control. */
     suffix?: string;
     width?: keyof typeof WIDTH_CLASSES;
-    /** How many lines, for a list typed one entry to a line; one line of text without it. */
-    rows?: number;
-    inputMode?: "text" | "numeric" | "email";
+    inputMode?: "text" | "numeric";
     /** What a blank field gives, or an example. */
     placeholder?: string;
     autoCapitalize?: "none" | "sentences";
@@ -75,11 +71,10 @@ interface SettingsRowProps {
  * and under the control what the value makes. On a phone the label is above.
  *
  * The value lives in the form's state (`useSettingsForm`), so the preview
- * follows what is typed. The suffix, hint, preview, note and error all
- * describe the control (`aria-describedby`), so they are read when it gets
- * focus, not at every keystroke. The value is never trimmed here: a
- * separator's spaces are part of it. The browser sends a text area's line
- * breaks as CRLF, which the form's reader takes like LF.
+ * follows what is typed. The suffix, hint, preview and error all describe
+ * the control (`aria-describedby`), so they are read when it gets focus,
+ * not at every keystroke. The value is never trimmed here: a separator's
+ * spaces are part of it.
  */
 export default function SettingsRow({
     id,
@@ -89,11 +84,9 @@ export default function SettingsRow({
     onChange,
     hint,
     preview,
-    note,
     error,
     suffix,
     width = "full",
-    rows,
     inputMode,
     placeholder,
     autoCapitalize,
@@ -104,48 +97,35 @@ export default function SettingsRow({
             suffix && `${id}-suffix`,
             hint && `${id}-hint`,
             preview && `${id}-preview`,
-            note && `${id}-note`,
             error && `${id}-error`,
         ]
             .filter(Boolean)
             .join(" ") || undefined;
-    const control = {
-        id,
-        name,
-        value,
-        inputMode,
-        placeholder,
-        autoComplete: "off",
-        autoCapitalize,
-        readOnly,
-        spellCheck: false,
-        "aria-describedby": describedBy,
-        "aria-invalid": error ? true : undefined,
-    } as const;
     return (
         <SettingsRowFrame controlId={id} label={label}>
-            {rows === undefined ? (
-                <div className="flex items-center gap-3">
-                    <input
-                        {...control}
-                        type="text"
-                        onChange={(event) => onChange(event.target.value)}
-                        className={`${SETTINGS_INPUT_CLASS} ${WIDTH_CLASSES[width]}`}
-                    />
-                    {suffix && (
-                        <span id={`${id}-suffix`} className={HINT_CLASS}>
-                            {suffix}
-                        </span>
-                    )}
-                </div>
-            ) : (
-                <textarea
-                    {...control}
-                    rows={rows}
+            <div className="flex items-center gap-3">
+                <input
+                    id={id}
+                    name={name}
+                    type="text"
+                    value={value}
                     onChange={(event) => onChange(event.target.value)}
-                    className={`${SETTINGS_INPUT_CLASS} block resize-y`}
+                    inputMode={inputMode}
+                    placeholder={placeholder}
+                    autoComplete="off"
+                    autoCapitalize={autoCapitalize}
+                    readOnly={readOnly}
+                    spellCheck={false}
+                    aria-describedby={describedBy}
+                    aria-invalid={error ? true : undefined}
+                    className={`${SETTINGS_INPUT_CLASS} ${WIDTH_CLASSES[width]}`}
                 />
-            )}
+                {suffix && (
+                    <span id={`${id}-suffix`} className={HINT_CLASS}>
+                        {suffix}
+                    </span>
+                )}
+            </div>
             {hint && (
                 <p id={`${id}-hint`} className={HINT_CLASS}>
                     {hint}
@@ -154,11 +134,6 @@ export default function SettingsRow({
             {preview && (
                 <p id={`${id}-preview`} className={HINT_CLASS}>
                     Preview: <PreviewSample>{preview}</PreviewSample>
-                </p>
-            )}
-            {note && (
-                <p id={`${id}-note`} className={HINT_CLASS}>
-                    {note}
                 </p>
             )}
             <FieldErrorText id={`${id}-error`} error={error} />

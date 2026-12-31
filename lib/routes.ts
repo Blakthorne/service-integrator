@@ -48,7 +48,6 @@ export const routes = {
     /** Settings opens on its first section, Copyright (see `SETTINGS_SECTIONS`). */
     settings: () => "/settings" as const,
     settingsSchedule: () => "/settings/schedule" as const,
-    settingsEmail: () => "/settings/email" as const,
     settingsLiveStream: () => "/settings/live-stream" as const,
     settingsData: () => "/settings/data" as const,
     settingsActivity: () => "/settings/activity" as const,
@@ -193,11 +192,6 @@ export const SETTINGS_SECTIONS: readonly NavItem[] = [
         href: routes.settingsSchedule(),
         label: "Schedule",
         isActive: (pathname) => isAtOrBelow(pathname, routes.settingsSchedule()),
-    },
-    {
-        href: routes.settingsEmail(),
-        label: "Email",
-        isActive: (pathname) => isAtOrBelow(pathname, routes.settingsEmail()),
     },
     {
         href: routes.settingsLiveStream(),

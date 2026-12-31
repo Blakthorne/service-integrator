@@ -5,7 +5,7 @@ import { SETTINGS_SECTIONS, navAriaCurrent } from "@/lib/routes";
 import SectionNav from "../ui/SectionNav";
 
 /**
- * Settings' sections (Copyright · Schedule · Email · Live stream · Data ·
+ * Settings' sections (Copyright · Schedule · Live stream · Data ·
  * Activity), one link per entry of `SETTINGS_SECTIONS`, in the same row as the catalog's.
  */
 export default function SettingsSectionNav() {
