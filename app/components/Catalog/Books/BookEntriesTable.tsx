@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { moveEntryAction } from "@/app/(app)/catalog/books/actions";
 import EmptyState from "@/app/components/ui/EmptyState";
+import { useMoveAnimation } from "@/app/components/ui/useMoveAnimation";
 import { entryRowId } from "@/lib/catalog/bookText";
 import type { BookRow } from "@/lib/catalog/bookRows";
 import type { MoveDirection } from "@/lib/catalog/validation";
@@ -55,6 +56,7 @@ export default function BookEntriesTable({
         rows,
         buttonId: moveButtonId,
     });
+    const bodyRef = useMoveAnimation<HTMLTableSectionElement>(rows.map((row, index) => row.entryId ?? index));
 
     if (rows.length === 0) {
         return (
@@ -97,7 +99,7 @@ export default function BookEntriesTable({
                             )}
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                    <tbody ref={bodyRef} className="divide-y divide-gray-200 dark:divide-gray-700">
                         {rows.map((row, index) => (
                             // `relative` makes the row the box the link's
                             // overlay fills; `transform-gpu` does the same in
@@ -110,7 +112,7 @@ export default function BookEntriesTable({
                             <tr
                                 key={row.entryId ?? index}
                                 id={row.number === null ? undefined : entryRowId(row.number)}
-                                className="relative transform-gpu hover:bg-gray-50 focus-within:bg-blue-50 dark:hover:bg-gray-700 dark:focus-within:bg-blue-950 transition-colors cursor-pointer"
+                                className="relative transform-gpu bg-white focus-within:z-10 hover:bg-gray-50 focus-within:bg-blue-50 dark:bg-gray-800 dark:hover:bg-gray-700 dark:focus-within:bg-blue-950 transition-colors cursor-pointer"
                             >
                                 <td className="px-3 sm:px-6 py-3 text-sm font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap tabular-nums align-top">
                                     {row.placement}

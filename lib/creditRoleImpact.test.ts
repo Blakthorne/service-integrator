@@ -7,11 +7,13 @@ import {
     creditLabelSets,
     creditRolesImpact,
     describeLostLabels,
+    removeRoleQuestion,
     rolesImpactChangedMessage,
     rolesImpactHeadline,
     rolesImpactKey,
     rolesImpactLabels,
     rolesImpactNotConfirmedMessage,
+    songsWithRole,
     type CreditLabelSet,
 } from "./creditRoleImpact";
 import { creditLineOf, parseCredits } from "./credits";
@@ -155,6 +157,41 @@ describe("creditRolesImpact", () => {
         expect(line(AUTHORS[0], after)).toBe(
             "Words and Music by Words: Thomas Ken; Music: Louis Bourgeois."
         );
+    });
+});
+
+describe("songsWithRole", () => {
+    test("counts every song labelled with the role, alone or with others, whatever its case", () => {
+        const sets: CreditLabelSet[] = [
+            { labels: ["Words", "Music"], songs: 5 },
+            { labels: ["Words", "Trans.", "Music"], songs: 2 },
+            { labels: ["Words"], songs: 1 },
+        ];
+        expect(songsWithRole(sets, "Words")).toBe(8);
+        expect(songsWithRole(sets, " music ")).toBe(7);
+        expect(songsWithRole(sets, "Trans.")).toBe(2);
+        expect(songsWithRole(sets, "Arr.")).toBe(0);
+        expect(songsWithRole(sets, "")).toBe(0);
+    });
+});
+
+describe("removeRoleQuestion", () => {
+    test("names the role, and says how many songs removing it changes", () => {
+        expect(removeRoleQuestion(" Translator ", 2)).toEqual({
+            title: 'Remove "Translator"?',
+            description: "2 songs use it. Their copyright text changes once you save.",
+        });
+        expect(removeRoleQuestion("Adapter", 1).description).toBe(
+            "1 song uses it. Its copyright text changes once you save."
+        );
+        expect(removeRoleQuestion("Adapter", 0).description).toBe("No song uses it.");
+    });
+
+    test("says when the songs could not be counted, and asks about a role with no name", () => {
+        expect(removeRoleQuestion("  ", null)).toEqual({
+            title: "Remove this role?",
+            description: "The songs that use it could not be counted.",
+        });
     });
 });
 

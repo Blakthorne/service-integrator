@@ -14,6 +14,7 @@ import {
 } from "@/lib/planItemOrderText";
 import MoveButtons from "../Catalog/Books/MoveButtons";
 import { buttonClasses } from "../ui/buttonClasses";
+import { useMoveAnimation } from "../ui/useMoveAnimation";
 import { usePlan } from "./PlanProvider";
 import ReorderItemsDialog, {
     MoveTag,
@@ -84,6 +85,7 @@ export default function ReorderItems({ onDone }: ReorderItemsProps) {
     const writingRef = useRef(false);
 
     const rows = useMemo(() => orderRows(items, shown, order), [items, shown, order]);
+    const listRef = useMoveAnimation<HTMLOListElement>(rows.map(({ id }) => id));
     const moved = movedCount(shown, order);
     const writing = dialog.phase === "writing";
     /** Review new order has nothing to show before an item has moved, and must not replace the write in flight. */
@@ -220,12 +222,16 @@ export default function ReorderItems({ onDone }: ReorderItemsProps) {
             </p>
             {/* role="list": a list with its markers removed loses its semantics in Safari. */}
             <ol
+                ref={listRef}
                 role="list"
                 aria-label="Plan items, in the order you are choosing"
                 className="list-none divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800"
             >
                 {rows.map((row, index) => (
-                    <li key={row.id} className="flex items-center gap-3 px-3 py-3 sm:px-6">
+                    <li
+                        key={row.id}
+                        className="relative flex items-center gap-3 bg-white px-3 py-3 focus-within:z-10 dark:bg-gray-800 sm:px-6"
+                    >
                         <span
                             aria-hidden="true"
                             className="w-6 shrink-0 text-right text-sm tabular-nums text-gray-500 dark:text-gray-400"

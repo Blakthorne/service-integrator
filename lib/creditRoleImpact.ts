@@ -116,6 +116,41 @@ export function creditRolesImpact(
     return { labels, songs };
 }
 
+/** How many songs of `sets` are labelled with `role`, matched as `parseCredits` matches a label. */
+export function songsWithRole(sets: readonly CreditLabelSet[], role: string): number {
+    const key = labelKey(role);
+    return sets
+        .filter(({ labels }) => labels.some((label) => labelKey(label) === key))
+        .reduce((total, { songs }) => total + songs, 0);
+}
+
+/** What asks before a role is removed from the list: the dialog's title, and what removing it does. */
+export interface RemoveRoleQuestion {
+    title: string;
+    description: string;
+}
+
+/**
+ * What the Credit roles form asks before it removes `role` (as typed, which
+ * may be blank), which `songs` songs are labelled with (null when they could
+ * not be counted).
+ */
+export function removeRoleQuestion(role: string, songs: number | null): RemoveRoleQuestion {
+    const name = role.trim();
+    const title = name === "" ? "Remove this role?" : `Remove "${name}"?`;
+    if (songs === null) {
+        return { title, description: "The songs that use it could not be counted." };
+    }
+    if (songs === 0) {
+        return { title, description: "No song uses it." };
+    }
+    const [use, whose] = songs === 1 ? ["uses", "Its"] : ["use", "Their"];
+    return {
+        title,
+        description: `${songCount(songs)} ${use} it. ${whose} copyright text changes once you save.`,
+    };
+}
+
 /**
  * A key that is the same for two impacts exactly when they name the same
  * labels with the same songs: the form's confirmation holds for the impact
